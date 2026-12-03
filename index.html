@@ -1082,6 +1082,20 @@ const TILEDEF = {
   sat:     { label:"Satellite (Esri)",         url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", max:18, kb:28 },
   seamark: { label:"Balises (OpenSeaMap)",     url:"https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png", max:18, kb:3 }
 };
+// ============ Cartes marines SHOM (RasterMarine, flux WMTS officiel data.shom.fr) ============
+// RasterMarine est un produit SOUS LICENCE (WMTS « soumis à abonnement »). Pas de clé = pas de couche.
+// SHOM_ENABLED : interrupteur général (false = couche coupée pour tout le monde, même avec une clé).
+// SHOM_KEY : clé d'abonnement personnelle obtenue auprès du Shom (diffusion.shom.fr / data-support@shom.fr).
+//   Laisser vide dans le dépôt public : la clé se saisit dans l'espace développeur (stockée sur l'appareil seulement).
+//   Ne pas utiliser la clé « clevisu » du visualiseur data.shom.fr : elle est réservée au site du Shom.
+const SHOM_ENABLED = true, SHOM_KEY = "";
+const SHOM_ATTR = "Cartes marines © Shom · reproduction non vérifiée par le Shom · ne pas utiliser pour la navigation";
+function shomKey() { let k = SHOM_KEY; try { k = localStorage.getItem("marwind_shom_key") || k; } catch (e) {} return (k || "").trim(); }
+function shomOn() { return SHOM_ENABLED && /^[A-Za-z0-9_-]{4,}$/.test(shomKey()); }
+function shomLayer() {
+  return L.tileLayer("https://services.data.shom.fr/" + encodeURIComponent(shomKey()) + "/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=RASTER_MARINE_3857_WMTS&STYLE=normal&TILEMATRIXSET=3857&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",
+    { maxZoom:19, maxNativeZoom:17, attribution:SHOM_ATTR });
+}
 const TILES = { keys:null, dl:{ on:false, stop:false, done:0, total:0, msg:"", err:"" }, sel:{ clair:true, seamark:true }, area:"view", zmax:12 }, TEMPTY = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 function tdb() { return TILES.p || (TILES.p = new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error("idb")); const r = indexedDB.open("marwind-tiles", 1); r.onupgradeneeded = () => r.result.createObjectStore("t"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); }
 async function tPut(k, v) { const d = await tdb(); return new Promise((res, rej) => { const t = d.transaction("t", "readwrite"); t.objectStore("t").put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
@@ -1600,7 +1614,7 @@ function moreUi() {
   const order = FAVS.filter(t => all.includes(t)).concat(rest);
   $("#panel").innerHTML = `<div class="menu">${rest.map(t => `<button class="mi" onclick="goTab('${t}')"><span class="mic">${ALLTABS[t][0]}</span><span><b>${lab(t)}</b></span><span class="chev">›</span></button>`).join("")}</div>
     <div class="card" style="margin-top:12px"><h3>⭐ Ma barre</h3>${order.map(t => { const f = FAVS.indexOf(t) >= 0; return `<div class="row" style="align-items:center;gap:6px"><span style="flex:1">${ALLTABS[t][0]} ${lab(t)}</span>${f ? `<button class="mini" onclick="favMove('${t}',-1)" aria-label="Monter">▲</button><button class="mini" onclick="favMove('${t}',1)" aria-label="Descendre">▼</button>` : ""}<button class="mini" onclick="favToggle('${t}')" aria-label="Favori" style="font-size:16px">${f ? "★" : "☆"}</button></div>`; }).join("")}</div>
-    <p class="muted" style="font-size:10px;text-align:center;margin:12px 4px 4px;line-height:1.4">Marwindapp ${APP_VERSION} · Aide à la navigation : ne remplace pas les cartes marines officielles.<br>Données : © OpenStreetMap (ODbL), Esri, OpenSeaMap, EMODnet, Open-Meteo.</p>`;
+    <p class="muted" style="font-size:10px;text-align:center;margin:12px 4px 4px;line-height:1.4">Marwindapp ${APP_VERSION} · Aide à la navigation : ne remplace pas les cartes marines officielles.<br>Données : © OpenStreetMap (ODbL), Esri, OpenSeaMap, EMODnet, Open-Meteo${shomOn() ? ", cartes marines © Shom (reproduction non vérifiée par le Shom)" : ""}.</p>`;
 }
 // ================== AIS : autres bateaux (via le relais du développeur, sans clé pour l'utilisateur) ==================
 const AIS_RELAY_BAKED = "";   // URL du relais Cloudflare, ex. "https://marwind-ais.moncompte.workers.dev"
@@ -1773,6 +1787,7 @@ async function devTests() {
   out.push(await devPing("EMODnet bathymétrie (WCS)", `${EMOD_WCS}?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities`));
   out.push(await devPing("Tuiles Esri", "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/5/11/15"));
   out.push(await devPing("Balises OpenSeaMap", "https://tiles.openseamap.org/seamark/5/15/11.png"));
+  if (shomOn()) out.push(await devPing("Cartes marines SHOM", "https://services.data.shom.fr/" + encodeURIComponent(shomKey()) + "/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=RASTER_MARINE_3857_WMTS&STYLE=normal&TILEMATRIXSET=3857&FORMAT=image/png&TILEMATRIX=8&TILEROW=89&TILECOL=123"));
   out.push(await devPing("Overpass (ports OSM)", "https://overpass-api.de/api/status"));
   out.push(aiKey() ? "🔑 Clé API Anthropic présente (non testée pour éviter un coût)" : "ℹ️ Pas de clé API Anthropic : l'IA de pêche est inactive");
   DEV.tests = out; devUi();
@@ -1782,6 +1797,12 @@ async function devStats() {
   let ls = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls += k.length + (localStorage.getItem(k) || "").length; } } catch (e) {} s.ls = Math.round(ls / 1024);
   try { const e = await navigator.storage.estimate(); s.use = Math.round(e.usage / 1048576); s.quota = Math.round(e.quota / 1048576); } catch (e) {}
   DEV.stats = s; if (TAB === "dev") devUi();
+}
+function devShomSave(save) {
+  const v = save ? ($("#dShomKey").value || "").trim() : "";
+  if (save && !/^[A-Za-z0-9_-]{4,}$/.test(v)) { flashBanner("Clé Shom invalide"); return; }
+  try { if (v) localStorage.setItem("marwind_shom_key", v); else localStorage.removeItem("marwind_shom_key"); if (!v && localStorage.getItem("marwind_base") === "shom") localStorage.setItem("marwind_base", "uni"); } catch (e) {}
+  flashBanner(v ? "Clé Shom enregistrée : rechargement de la carte…" : "Clé Shom effacée : rechargement…"); setTimeout(() => location.reload(), 900);
 }
 function devUi() {
   if (TAB !== "dev") return; const p = $("#panel"), keep = p.scrollTop;
@@ -1794,6 +1815,9 @@ function devUi() {
       <button class="btn" style="background:#334155;margin-top:6px" onclick="goTab('meteo');setTimeout(meteoDiag,200)">🔍 Diagnostic météo détaillé</button></div>
     <div class="card"><h3>🚢 Relais AIS</h3>${AIS_RELAY_BAKED ? "" : `<label class="flab">Adresse du relais</label><input id="dRelayUrl" placeholder="https://….workers.dev" value="${esc(DEV.rurl || relayUrl())}">`}
       <label class="flab">Jeton administrateur</label><input id="dTok" type="password" autocomplete="off" placeholder="${devTok() ? "•••• enregistré" : "Jeton du relais"}"><button class="btn" style="margin-top:6px" onclick="devRelaySave()">Vérifier le relais</button>${DEV.relay ? `<div style="font-size:12px;margin-top:6px;line-height:1.5">${esc(DEV.relay)}</div>` : ""}</div>
+    <div class="card"><h3>⚓ Cartes marines SHOM</h3><p class="muted" style="font-size:11px;margin:4px 0">${!SHOM_ENABLED ? "Couche coupée dans le code (SHOM_ENABLED = false)." : shomOn() ? "Couche active sur cet appareil." : "Inactive : saisir la clé d'abonnement Shom."} Produit sous licence : clé personnelle obtenue auprès du Shom, enregistrée sur cet appareil uniquement.</p>
+      <label class="flab">Clé d'abonnement Shom</label><input id="dShomKey" type="password" autocomplete="off" placeholder="${shomKey() ? "•••• enregistrée" : "Clé fournie par le Shom"}">
+      <div style="display:flex;gap:6px;margin-top:6px"><button class="btn" onclick="devShomSave(true)">Enregistrer</button><button class="btn" style="background:#334155" onclick="devShomSave(false)">Effacer</button></div></div>
     <div class="card"><h3>🧪 Simulation</h3>
       <label class="trow"><input type="checkbox" id="dOff" ${DEV.offline ? "checked" : ""}> Simuler « hors ligne » (bloque tout le réseau)</label>
       <label class="flab">Position GPS simulée (lat, lon)</label><div style="display:flex;gap:6px"><input id="dLat" placeholder="47.55" value="${DEV.fake ? DEV.fake.lat : ""}"><input id="dLon" placeholder="-3.00" value="${DEV.fake ? DEV.fake.lon : ""}"></div>
@@ -1862,11 +1886,17 @@ function initMap() {
   map.createPane("seamark").style.zIndex = 260;
   const uni = L.layerGroup();
   BASEL = { uni, clair, rues, carto, osm, sat };
+  const baseCtl = { "Aucun fond (carte marine hors ligne)": uni, "Plan clair (Esri) · idéal pour les profondeurs": clair, "Plan rues (Esri)": rues, "Plan CARTO": carto, "Plan OSM": osm, "Satellite": sat };
+  if (shomOn()) {   // carte marine SHOM : seulement si l'interrupteur est actif ET une clé d'abonnement est saisie
+    const shom = shomLayer(); let shomErr = 0;
+    shom.on("tileerror", () => { if (++shomErr === 8 && map.hasLayer(shom)) flashBanner("⚠️ Le Shom refuse les tuiles : clé d'abonnement absente, expirée ou non autorisée pour ce site"); });
+    BASEL.shom = shom; baseCtl["⚓ Carte marine SHOM"] = shom;
+  }
   { let bk = "uni"; try { bk = localStorage.getItem("marwind_base") || "uni"; } catch (e) {} (BASEL[bk] || uni).addTo(map); }
   seamark.addTo(map);
   // CARTO / OSM refusent parfois les requêtes sans origine (page ouverte depuis un fichier, aperçu intégré) et renvoient une tuile grise : on la détecte et on bascule
   map.on("baselayerchange", e => { for (const n in BASEL) if (BASEL[n] === e.layer) { try { localStorage.setItem("marwind_base", n); } catch (x) {} } if (e.layer === osm || e.layer === carto) planCheck(e.layer); });
-  L.control.layers({ "Aucun fond (carte marine hors ligne)": uni, "Plan clair (Esri) · idéal pour les profondeurs": clair, "Plan rues (Esri)": rues, "Plan CARTO": carto, "Plan OSM": osm, "Satellite": sat }, { "⚓ Balises OpenSeaMap": seamark, "🐟 Mes prises": FISH.layer }).addTo(map);
+  L.control.layers(baseCtl, { "⚓ Balises OpenSeaMap": seamark, "🐟 Mes prises": FISH.layer }).addTo(map);
   L.control.scale({ metric:true }).addTo(map);
   favsLoad(); aisLoad(); navBuild(); aisInit(); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
   initBathy(); watchMapSize(); tilesInit(); setTimeout(() => { if (BATHY.on) bathyBuild(); bnavSync(); welcome(); }, 500); map.createPane("fish").style.zIndex = 650; FISH.layer.addTo(map); fishInit();
