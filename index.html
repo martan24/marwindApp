@@ -146,7 +146,7 @@
   table.wg td.sel,table.wg th.sel{outline:2px solid #22d3ee;outline-offset:-2px}
   .wgd{font-size:9px;font-weight:400;opacity:.8}
   .aisI{background:none;border:none} .aisI svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
-  .leaflet-control-attribution{display:none!important}
+  .leaflet-control-attribution{background:rgba(15,23,42,.55)!important;color:#94a3b8!important;font-size:9px!important;line-height:1.3;padding:0 4px!important;border-radius:4px 0 0 0;max-width:75vw;text-align:right} .leaflet-control-attribution a{color:#cbd5e1!important}
 </style>
 </head>
 <body>
@@ -1511,7 +1511,8 @@ function moreUi() {
   const all = Object.keys(ALLTABS).filter(t => t !== "dev" || isDev()), rest = all.filter(t => !FAVS.includes(t));
   const order = FAVS.filter(t => all.includes(t)).concat(rest);
   $("#panel").innerHTML = `<div class="menu">${rest.map(t => `<button class="mi" onclick="goTab('${t}')"><span class="mic">${ALLTABS[t][0]}</span><span><b>${lab(t)}</b></span><span class="chev">›</span></button>`).join("")}</div>
-    <div class="card" style="margin-top:12px"><h3>⭐ Ma barre</h3>${order.map(t => { const f = FAVS.indexOf(t) >= 0; return `<div class="row" style="align-items:center;gap:6px"><span style="flex:1">${ALLTABS[t][0]} ${lab(t)}</span>${f ? `<button class="mini" onclick="favMove('${t}',-1)" aria-label="Monter">▲</button><button class="mini" onclick="favMove('${t}',1)" aria-label="Descendre">▼</button>` : ""}<button class="mini" onclick="favToggle('${t}')" aria-label="Favori" style="font-size:16px">${f ? "★" : "☆"}</button></div>`; }).join("")}</div>`;
+    <div class="card" style="margin-top:12px"><h3>⭐ Ma barre</h3>${order.map(t => { const f = FAVS.indexOf(t) >= 0; return `<div class="row" style="align-items:center;gap:6px"><span style="flex:1">${ALLTABS[t][0]} ${lab(t)}</span>${f ? `<button class="mini" onclick="favMove('${t}',-1)" aria-label="Monter">▲</button><button class="mini" onclick="favMove('${t}',1)" aria-label="Descendre">▼</button>` : ""}<button class="mini" onclick="favToggle('${t}')" aria-label="Favori" style="font-size:16px">${f ? "★" : "☆"}</button></div>`; }).join("")}</div>
+    <p class="muted" style="font-size:10px;text-align:center;margin:12px 4px 4px;line-height:1.4">Marwindapp ${APP_VERSION} · Aide à la navigation : ne remplace pas les cartes marines officielles.<br>Données : © OpenStreetMap (ODbL), Esri, OpenSeaMap, EMODnet, Open-Meteo.</p>`;
 }
 // ================== AIS : autres bateaux (via le relais du développeur, sans clé pour l'utilisateur) ==================
 const AIS_RELAY_BAKED = "";   // URL du relais Cloudflare, ex. "https://marwind-ais.moncompte.workers.dev"
@@ -1746,7 +1747,8 @@ function welcome() {
   if (lsGet("marwind_seen", false) || authUser()) return; const d = document.createElement("div"); d.id = "welcome";
   d.innerHTML = `<div class="wbox"><div style="font-size:42px">⚓</div><h2>Bienvenue sur Marwindapp</h2>
     <ul><li>🗺️ <b>Carte marine</b> : terre en jaune, profondeurs en couleur</li><li>🌬️ <b>Météo, vent et marées</b> à votre position</li><li>🧭 <b>Routes</b> sûres le long des côtes</li><li>🎣 <b>Carnet de pêche</b> avec photo et conditions</li></ul>
-    <button class="btn" id="wReg">Créer un compte</button><button class="btn" style="background:#334155;margin-top:6px" id="wLog">J'ai déjà un compte</button><button class="btn" style="background:none;color:#94a3b8;margin-top:2px" id="wSkip">Continuer sans compte</button></div>`;
+    <button class="btn" id="wReg">Créer un compte</button><button class="btn" style="background:#334155;margin-top:6px" id="wLog">J'ai déjà un compte</button><button class="btn" style="background:none;color:#94a3b8;margin-top:2px" id="wSkip">Continuer sans compte</button>
+    <p style="font-size:10px;color:#94a3b8;margin:8px 0 0">Aide à la navigation : ne remplace pas les cartes marines officielles ni le jugement du chef de bord.</p></div>`;
   document.body.appendChild(d); const end = () => { lsSet("marwind_seen", true); d.remove(); };
   $("#wSkip").onclick = end; $("#wReg").onclick = () => { end(); AUTH.mode = "reg"; goTab("account"); navShow(); }; $("#wLog").onclick = () => { end(); AUTH.mode = "log"; goTab("account"); navShow(); };
 }
@@ -1754,7 +1756,8 @@ function navShow() { if (isMobile()) sheetSet("half"); else if ($("#left").class
 
 authLoad();
 function initMap() {
-  map = L.map("map", { center:[48.3,-3.2], zoom:8, zoomControl:true, attributionControl:false });
+  map = L.map("map", { center:[48.3,-3.2], zoom:8, zoomControl:true });
+  map.attributionControl.setPrefix(false);
   if (window.innerWidth < 900) $("#left").classList.add("hidden"); // panneau replié par défaut sur mobile
   const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:19, attribution:"© OpenStreetMap" });
   const carto = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { subdomains:"abcd", maxZoom:20, attribution:"© OpenStreetMap contributors © CARTO" });
