@@ -7,25 +7,35 @@ jobs:
   d:
     runs-on: ubuntu-latest
     steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libeccodes-tools > /dev/null
       - run: |
-          for ds in paquets-arome-resolution-0-025deg paquets-arpege-resolution-0-1deg paquets-arpege-resolution-0-25deg; do
-            echo "=== $ds"; curl -s "https://www.data.gouv.fr/api/1/datasets/$ds/" | python3 -c "
-          import json,sys
-          try: d=json.load(sys.stdin)
-          except Exception as e: print('ERR',e); sys.exit()
-          print(d.get('license'), len(d.get('resources',[])))
-          for r in d['resources'][:40]: print(r['title'], r['url'], r.get('filesize'))
-          "; done
-          echo "=== search wave"
-          for q in vague MFWAM "modele vagues" houle; do curl -s "https://www.data.gouv.fr/api/1/datasets/?q=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$q")&organization=534fff8ba3a7292c64a77ed4&page_size=20" | python3 -c "
-          import json,sys
-          d=json.load(sys.stdin)
-          for x in d.get('data',[]): print(x['slug'], len(x.get('resources',[])))
-          "; done
-          echo "=== MF org datasets"
-          curl -s "https://www.data.gouv.fr/api/1/organizations/meteo-france/datasets/?page_size=100" | python3 -c "
-          import json,sys
-          d=json.load(sys.stdin)
-          print(d.get('total'))
-          for x in d.get('data',[]): print(x['slug'])
-          "
+          cat > d.py <<'PY'
+          import json, urllib.request, subprocess, os, collections
+          def ds(slug): return json.load(urllib.request.urlopen(f"https://www.data.gouv.fr/api/1/datasets/{slug}/"))
+          for slug, pk in [("paquets-arome-resolution-0-025deg", ["SP1","SP2","SP3"]), ("paquets-arpege-resolution-0-1deg", ["SP1","SP2"]), ("paquets-de-modele-de-vagues-mfwam-resolution-0-1deg", None)]:
+              d = ds(slug); rs = d["resources"]
+              print("=====", slug, d.get("license"), len(rs))
+              groups = collections.OrderedDict()
+              for r in rs:
+                  t = r["title"]; parts = t.split("__")
+                  key = parts[2] if len(parts) > 3 else t
+                  groups.setdefault(key, []).append((t, r["url"], r.get("filesize")))
+              for k, v in groups.items(): print(k, len(v), v[0][0], v[0][2], v[-1][0])
+              keys = pk or list(groups.keys())[1:2]
+              for k in keys:
+                  if k not in groups: print("no", k); continue
+                  t, u, sz = groups[k][0]
+                  print(">>> download", t, sz)
+                  if sz and sz > 1.5e9: continue
+                  subprocess.run(["curl", "-s", "-o", "f.grib2", u], check=True)
+                  out = subprocess.run(["grib_ls", "-p", "shortName,typeOfLevel,level,stepRange,Ni,Nj,latitudeOfFirstGridPointInDegrees,longitudeOfFirstGridPointInDegrees,iDirectionIncrementInDegrees", "f.grib2"], capture_output=True, text=True).stdout.splitlines()
+                  seen = collections.OrderedDict()
+                  for line in out[2:]:
+                      f = line.split()
+                      if len(f) < 4: continue
+                      seen.setdefault((f[0], f[1], f[2]), []).append(f[3])
+                  for kk, steps in seen.items(): print("  ", kk, "steps:", ",".join(steps[:8]), "..." if len(steps) > 8 else "")
+                  print("   grid:", out[2] if len(out) > 2 else "")
+                  os.remove("f.grib2")
+          PY
+          python3 d.py
