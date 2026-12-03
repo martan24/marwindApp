@@ -2313,17 +2313,21 @@ async function landMask(z, x, y) {
   } catch (e) { blob = null; }
   if (!blob || !blob.size) return null;
   let d; try { const im = await createImageBitmap(blob), cv = document.createElement("canvas"); cv.width = cv.height = 256; const g = cv.getContext("2d"); g.drawImage(im, 0, 0, 256, 256); d = g.getImageData(0, 0, 256, 256).data; } catch (e) { return null; }
-  // deux couleurs dominantes : la plus bleutée est la mer, l'autre la terre (s'adapte tout seul à la palette du plan)
-  const cnt = new Map(); for (let i = 0; i < d.length; i += 4) { const q = (d[i] >> 3) << 10 | (d[i + 1] >> 3) << 5 | (d[i + 2] >> 3); cnt.set(q, (cnt.get(q) || 0) + 1); }
-  const top = [...cnt.entries()].sort((a, b) => b[1] - a[1]), col = q => [(q >> 10 & 31) * 8 + 4, (q >> 5 & 31) * 8 + 4, (q & 31) * 8 + 4], blu = c => c[2] - c[0];
-  const m = new Uint8Array(65536); let A = col(top[0][0]), B = null;
-  for (let t = 1; t < top.length && t < 24; t++) { const c = col(top[t][0]); if (top[t][1] >= 12 && Math.abs(blu(c) - blu(A)) >= 6) { B = c; break; } }
-  if (!B) {   // tuile d'une seule couleur : tout terre ou tout mer, d'après sa teinte et les polygones intégrés
-    const c = pxLL(x * 256 + 128, y * 256 + 128, z), g = gshhgMask(z, x, y); let land = 0; for (let i = 0; i < 65536; i += 97) land += g[i];
-    const isLand = blu(A) < 6 && (land > 0 || !pointOnLand(c)); m.fill(isLand ? 1 : 0); return plRemember(k, m);
-  }
-  const W = blu(A) > blu(B) ? A : B, Lc = W === A ? B : A;
-  for (let i = 0, j = 0; j < 65536; i += 4, j++) { const dw = (d[i] - W[0]) ** 2 + (d[i + 1] - W[1]) ** 2 + (d[i + 2] - W[2]) ** 2, dl = (d[i] - Lc[0]) ** 2 + (d[i + 1] - Lc[1]) ** 2 + (d[i + 2] - Lc[2]) ** 2; m[j] = dl <= dw ? 1 : 0; }
+  // deux couleurs dominantes du plan ; laquelle est la mer ? celle qui tombe le plus souvent en mer d'après les polygones intégrés
+  // (aucune hypothèse sur la palette du plan). Garde-fou : si le résultat contredit trop les polygones, on garde les polygones.
+  const G = gshhgMask(z, x, y); let gl = 0; for (let j = 0; j < 65536; j++) gl += G[j]; const gFrac = gl / 65536;
+  // couleur de la mer = la plus fréquente là où les polygones disent « mer » ; couleur de la terre = la plus fréquente là où ils disent « terre »
+  const cS = new Map(), cL = new Map(); for (let i = 0, j = 0; j < 65536; i += 4, j++) { const q = (d[i] >> 3) << 10 | (d[i + 1] >> 3) << 5 | (d[i + 2] >> 3), M = G[j] ? cL : cS; M.set(q, (M.get(q) || 0) + 1); }
+  const best = M => { let bq = -1, bn = 0; for (const [q, n] of M) if (n > bn) { bn = n; bq = q; } return bq; };
+  const col = q => [(q >> 10 & 31) * 8 + 4, (q >> 5 & 31) * 8 + 4, (q & 31) * 8 + 4], dist2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+  const m = new Uint8Array(65536);
+  if (gl === 65536) { m.fill(1); return plRemember(k, m); }   // tuile entièrement terrestre : rien à préciser
+  const W = col(best(cS)); let Lc = gl ? col(best(cL)) : null;
+  if (Lc && dist2(W, Lc) < 150) Lc = null;   // mer et terre de même couleur : le plan ne permet pas de les distinguer
+  if (!Lc && gl) return plRemember(k, G);
+  // un pixel est « mer » s'il a quasiment la couleur de la mer ; tout le reste (terre, routes, rochers…) est « terre »
+  let ml = 0; for (let i = 0, j = 0; j < 65536; i += 4, j++) { const p = [d[i], d[i + 1], d[i + 2]], dw = dist2(p, W), sea = dw < 900 && (!Lc || dw < dist2(p, Lc)); m[j] = sea ? 0 : 1; ml += m[j]; }
+  if (Math.abs(ml / 65536 - gFrac) > 0.45) return plRemember(k, G);   // désaccord énorme : on ne fait pas confiance au plan
   return plRemember(k, m);
 }
 L.GridLayer.FineLand = L.GridLayer.extend({
