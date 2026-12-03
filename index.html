@@ -1087,30 +1087,51 @@ function tdb() { return TILES.p || (TILES.p = new Promise((res, rej) => { if (!w
 async function tPut(k, v) { const d = await tdb(); return new Promise((res, rej) => { const t = d.transaction("t", "readwrite"); t.objectStore("t").put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
 async function tGet(k) { const d = await tdb(); return new Promise((res, rej) => { const q = d.transaction("t").objectStore("t").get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
 async function tDel(keys) { const d = await tdb(); return new Promise((res, rej) => { const t = d.transaction("t", "readwrite"), st = t.objectStore("t"); keys.forEach(k => st.delete(k)); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
-async function tilesInit() { try { const d = await tdb(); TILES.keys = await new Promise((res, rej) => { const q = d.transaction("t").objectStore("t").getAllKeys(); q.onsuccess = () => res(new Set(q.result)); q.onerror = () => rej(q.error); }); } catch (e) { TILES.keys = new Set(); TILES.dl.err = "Stockage du navigateur indisponible (navigation privée ?)"; } if (TAB === "data") dataUi(); }
+async function tilesInit() { try { const d = await tdb(); TILES.keys = await new Promise((res, rej) => { const q = d.transaction("t").objectStore("t").getAllKeys(); q.onsuccess = () => res(new Set(q.result)); q.onerror = () => rej(q.error); }); } catch (e) { TILES.keys = new Set(); TILES.dl.err = "Stockage du navigateur indisponible (navigation privée ?)"; } if (TAB === "data") dataUi(); if (map) for (const id in BASEL || {}) if (["clair", "rues", "sat"].includes(id) && map.hasLayer(BASEL[id])) tilesBaseAuto(id); }
 // couche de tuiles qui lit d'abord les tuiles téléchargées (la clé = l'adresse de la tuile), sinon le réseau
 L.TileLayer.Cached = L.TileLayer.extend({
   initialize(url, o) { L.TileLayer.prototype.initialize.call(this, url, o); this.on("tileunload", e => { if (e.tile._blob) { URL.revokeObjectURL(e.tile._blob); e.tile._blob = null; } }); },
   createTile(coords, done) {
     const tile = document.createElement("img"); tile.alt = ""; tile.setAttribute("role", "presentation");
-    L.DomEvent.on(tile, "load", L.bind(this._tileOnLoad, this, done, tile)); L.DomEvent.on(tile, "error", L.bind(this._tileOnError, this, done, tile));
+    L.DomEvent.on(tile, "load", L.bind(this._tileOnLoad, this, done, tile));
+    // tuile introuvable (hors ligne, hors zone téléchargée) : fond flou tiré d'une tuile moins détaillée déjà en mémoire, jamais de trou noir
+    const fb = this.options.blurry;
+    L.DomEvent.on(tile, "error", () => { if (fb && !tile._fb) { tile._fb = true; tileBlur(this._url, coords, tile); } else this._tileOnError(done, tile); });
     const url = this.getTileUrl(coords);
     if (TILES.keys && TILES.keys.has(url)) tGet(url).then(v => { if (v && v.size) { tile._blob = URL.createObjectURL(v); tile.src = tile._blob; } else tile.src = v ? TEMPTY : url; }).catch(() => { tile.src = url; });
+    else if (fb && navigator.onLine === false) { tile._fb = true; tileBlur(this._url, coords, tile); }
     else tile.src = url;
     return tile;
   }
 });
-const ctl = (id, o) => new L.TileLayer.Cached(TILEDEF[id].url, Object.assign({ attribution:"" }, o));
+L.TileLayer.prototype.options.errorTileUrl = TEMPTY;   // hors ligne : case vide plutôt qu'une icône d'image cassée
+const tileUrl = (tpl, z, x, y) => tpl.replace("{z}", z).replace("{x}", x).replace("{y}", y);
+async function tileBlur(tpl, c, tile) {
+  try {
+    for (let dz = 1; dz <= 11 && c.z - dz >= 3; dz++) {
+      const f = 2 ** dz, key = tileUrl(tpl, c.z - dz, Math.floor(c.x / f), Math.floor(c.y / f));
+      if (!TILES.keys || !TILES.keys.has(key)) continue;
+      const v = await tGet(key); if (!v || !v.size) continue;
+      const img = await createImageBitmap(v), cv = document.createElement("canvas"); cv.width = cv.height = 256;
+      const g = cv.getContext("2d"), sz = 256 / f, sx = (c.x % f) * sz, sy = (c.y % f) * sz;
+      g.filter = "blur(" + Math.min(8, 1.5 + dz) + "px) saturate(.8)";
+      g.drawImage(img, sx, sy, sz, sz, -10, -10, 276, 276);   // un peu plus grand : pas de bord transparent dû au flou
+      tile.src = cv.toDataURL("image/jpeg", .7); return;
+    }
+  } catch (e) {}
+  tile.src = TEMPTY;
+}
+const ctl = (id, o) => { const l = new L.TileLayer.Cached(TILEDEF[id].url, Object.assign({ attribution:"", blurry:id !== "seamark", errorTileUrl:TEMPTY }, o)); if (id !== "seamark") l.on("add", () => tilesBaseAuto(id)); return l; };
 function tileCount(b, z) { const n = 2 ** z, x = lo => Math.floor((lo + 180) / 360 * n), y = la => { const r = la * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n); }; const x0 = Math.max(0, x(b.W)), x1 = Math.min(n - 1, x(b.E)), y0 = Math.max(0, y(b.N)), y1 = Math.min(n - 1, y(b.S)); return { x0, x1, y0, y1, n:Math.max(0, x1 - x0 + 1) * Math.max(0, y1 - y0 + 1) }; }
 function tileArea() {
   if (TILES.area === "bret") return { W:-5.5, S:47.0, E:-1.0, N:49.0 };
   if (TILES.area === "fac") return { W:-6.5, S:43.0, E:3.0, N:51.5 };
   const b = map.getBounds(); return { W:b.getWest(), S:b.getSouth(), E:b.getEast(), N:b.getNorth() };
 }
-function tileList() {   // adresses de toutes les tuiles à avoir pour la sélection
-  const A = tileArea(), out = [];
-  for (const id in TILES.sel) { if (!TILES.sel[id]) continue; const D = TILEDEF[id], zm = Math.min(TILES.zmax, D.max);
-    for (let z = 5; z <= zm; z++) { const c = tileCount(A, z); for (let x = c.x0; x <= c.x1; x++) for (let y = c.y0; y <= c.y1; y++) out.push({ id, url:D.url.replace("{z}", z).replace("{x}", x).replace("{y}", y) }); } }
+function tileList(A = tileArea(), ids = Object.keys(TILES.sel).filter(i => TILES.sel[i]), zmax = TILES.zmax, zmin = 5) {   // adresses de toutes les tuiles à avoir
+  const out = [];
+  for (const id of ids) { const D = TILEDEF[id]; if (!D) continue; const zm = Math.min(zmax, D.max);
+    for (let z = zmin; z <= zm; z++) { const c = tileCount(A, z); for (let x = c.x0; x <= c.x1; x++) for (let y = c.y0; y <= c.y1; y++) out.push({ id, url:tileUrl(D.url, z, x, y) }); } }
   return out;
 }
 function tileEstimate() {
@@ -1120,7 +1141,8 @@ function tileEstimate() {
 }
 async function tilesDownload() {
   const T = TILES.dl; if (T.on) return; if (!TILES.keys) await tilesInit();
-  const all = tileList().filter(t => !TILES.keys.has(t.url)); T.on = true; T.stop = false; T.err = ""; T.done = 0; T.total = all.length; T.msg = all.length ? "Téléchargement…" : "Tout est déjà en mémoire pour cette zone.";
+  const A = tileArea(), ids = Object.keys(TILES.sel).filter(i => TILES.sel[i]), zmax = TILES.zmax, areaKind = TILES.area;
+  const all = tileList(A, ids, zmax).filter(t => !TILES.keys.has(t.url)); T.on = true; T.stop = false; T.err = ""; T.done = 0; T.total = all.length; T.msg = all.length ? "Téléchargement…" : "Tout est déjà en mémoire pour cette zone.";
   dataUi(); let q = 0, fails = 0;
   const one = async (t) => {
     for (let k = 0; k < 3; k++) {
@@ -1135,8 +1157,56 @@ async function tilesDownload() {
   const worker = async () => { while (q < all.length && fails < 25 && !T.stop) { await one(all[q++]); if (T.done % 20 === 0) { T.msg = `Téléchargement ${T.done} / ${T.total} tuiles`; if (TAB === "data") dataUi(); } } };
   await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
   T.msg = T.stop ? `Arrêté : ${T.done} / ${T.total} tuiles. Relancez pour reprendre.` : fails >= 25 ? `Interrompu : ${T.done} / ${T.total} tuiles.` : `✓ ${T.done} tuiles enregistrées : ces fonds fonctionnent sans connexion`;
+  if (T.done || !all.length) zoneAdd(A, ids, zmax, areaKind);
   T.on = false; if (TAB === "data") dataUi();
   if (map) map.eachLayer(l => { if (l instanceof L.TileLayer.Cached) l.redraw(); });
+}
+// ---- fond de base léger (zooms 5 à 8 de toute la façade, ~1 à 2 Mo) : téléchargé une fois en silence, sert de fond flou partout ----
+const BASE_AREA = { W:-6.5, S:43.0, E:3.0, N:51.5 }, BASE_Z = 8;
+async function tileSave(url) {
+  for (let k = 0; k < 2; k++) {
+    try { const r = await fetch(url, AbortSignal.timeout ? { signal:AbortSignal.timeout(20000) } : undefined);
+      if (r.status === 404) { await tPut(url, new Blob([])); TILES.keys.add(url); return true; }
+      if (r.ok) { await tPut(url, await r.blob()); TILES.keys.add(url); return true; }
+    } catch (e) {}
+  }
+  return false;
+}
+async function tilesBaseAuto(id) {
+  if (!TILES.keys || navigator.onLine === false || TILES["auto_" + id]) return; TILES["auto_" + id] = true;
+  const todo = tileList(BASE_AREA, [id], BASE_Z).filter(t => !TILES.keys.has(t.url)); if (!todo.length) return;
+  let q = 0; const w = async () => { while (q < todo.length) await tileSave(todo[q++].url); };
+  await Promise.all([w(), w(), w()]); if (TAB === "data") dataUi();
+}
+// ---- « Mes cartes téléchargées » : chaque téléchargement devient une zone qu'on peut revoir ou supprimer ----
+const DETAILS = [[10, "Léger", "côtes et grandes baies"], [12, "Normal", "navigation côtière"], [14, "Détaillé", "entrées de ports, chenaux"], [16, "Très détaillé", "pontons et cales"]];
+const detailName = z => (DETAILS.find(d => d[0] === z) || DETAILS.reduce((a, d) => d[0] <= z ? d : a, DETAILS[0]))[1];
+function zonesGet() { try { const a = JSON.parse(localStorage.getItem("marwind_zones") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function zonesSet(a) { try { localStorage.setItem("marwind_zones", JSON.stringify(a)); } catch (e) {} }
+function zoneName(A, kind) {
+  if (kind === "bret") return "Bretagne"; if (kind === "fac") return "Façade Manche + Atlantique";
+  const la = (A.S + A.N) / 2, lo = (A.W + A.E) / 2; let best = null, bd = 1e9;
+  (typeof SPOTS !== "undefined" ? SPOTS : []).forEach(s => { if (!isHarbour(s)) return; const d = (s.lat - la) ** 2 + ((s.lon - lo) * Math.cos(la * Math.PI / 180)) ** 2; if (d < bd) { bd = d; best = s; } });
+  return best ? "Autour de " + best.name.replace(/\s*\(.*\)$/, "") : "Zone du " + new Date().toLocaleDateString("fr-FR");
+}
+function zoneAdd(A, ids, z, kind) {
+  const n = tileList(A, ids, z).length, mb = ids.reduce((m, id) => m + tileList(A, [id], z).length * TILEDEF[id].kb / 1024, 0);
+  const zs = zonesGet().filter(o => !(Math.abs(o.b.W - A.W) < 1e-4 && Math.abs(o.b.N - A.N) < 1e-4 && Math.abs(o.b.E - A.E) < 1e-4 && Math.abs(o.b.S - A.S) < 1e-4));
+  zs.unshift({ id:Date.now().toString(36), name:zoneName(A, kind), b:A, z, ids, n, mb:Math.round(mb * 10) / 10, d:new Date().toISOString().slice(0, 10) }); zonesSet(zs);
+}
+let zoneRect = null;
+function zoneShow(id) {
+  const o = zonesGet().find(x => x.id === id); if (!o || !map) return; const bb = [[o.b.S, o.b.W], [o.b.N, o.b.E]];
+  if (zoneRect) map.removeLayer(zoneRect); zoneRect = L.rectangle(bb, { color:"#22c55e", weight:2, dashArray:"6 6", fill:false, interactive:false }).addTo(map);
+  setTimeout(() => { if (zoneRect) { map.removeLayer(zoneRect); zoneRect = null; } }, 6000);
+  if (isMobile()) sheetSet("closed"); map.fitBounds(bb, { padding:[20, 20] });
+}
+async function zoneDel(id) {
+  const zs = zonesGet(), o = zs.find(x => x.id === id); if (!o) return; const rest = zs.filter(x => x.id !== id);
+  const keep = new Set(); rest.forEach(x => tileList(x.b, x.ids, x.z).forEach(t => keep.add(t.url)));
+  const ks = tileList(o.b, o.ids, o.z, BASE_Z + 1).map(t => t.url).filter(u => !keep.has(u) && TILES.keys && TILES.keys.has(u));
+  try { await tDel(ks); ks.forEach(k => TILES.keys.delete(k)); zonesSet(rest); TILES.dl.msg = "« " + o.name + " » supprimée"; } catch (e) { TILES.dl.err = "Suppression impossible"; }
+  dataUi(); if (map) map.eachLayer(l => { if (l instanceof L.TileLayer.Cached) l.redraw(); });
 }
 async function tilesClear(id) { try { const ks = [...TILES.keys].filter(k => k.startsWith(TILEDEF[id].url.split("{")[0])); await tDel(ks); ks.forEach(k => TILES.keys.delete(k)); TILES.dl.msg = TILEDEF[id].label + " : tuiles effacées"; } catch (e) { TILES.dl.err = "Effacement impossible"; } dataUi(); }
 function tilesCountOf(id) { if (!TILES.keys) return 0; const p = TILEDEF[id].url.split("{")[0]; let n = 0; for (const k of TILES.keys) if (k.startsWith(p)) n++; return n; }
@@ -1148,17 +1218,20 @@ function dataUi() {
     `<div class="card"><h3>🌊 Fonds marins (profondeurs)</h3><div class="bathyctl" style="width:auto;max-height:none;overflow:visible;border:none;background:none;padding:0;box-shadow:none;font-size:13px">${bathyOfflineHtml()}</div></div>` +
     `<div class="card"><h3>🗺️ Fonds de carte</h3>${rows}
       <div class="dsel"><label>Zone <select id="tArea"><option value="view" ${TILES.area === "view" ? "selected" : ""}>Vue actuelle de la carte</option><option value="bret" ${TILES.area === "bret" ? "selected" : ""}>Bretagne</option><option value="fac" ${TILES.area === "fac" ? "selected" : ""}>Façade complète</option></select></label>
-      <label>Zoom max <select id="tZ">${[8, 9, 10, 11, 12, 13, 14, 15, 16].map(z => `<option ${z === TILES.zmax ? "selected" : ""}>${z}</option>`).join("")}</select></label></div>
+      <label>Détail <select id="tZ">${DETAILS.map(([z, n, h]) => `<option value="${z}" ${z === TILES.zmax ? "selected" : ""}>${n} · ${h}</option>`).join("")}</select></label></div>
       <p style="font-size:12px;margin:6px 0">${est.n ? `≈ <b>${est.n.toLocaleString("fr-FR")}</b> tuiles · <b>~${est.mb < 10 ? est.mb.toFixed(1) : Math.round(est.mb)} Mo</b> (estimation)` : "Rien de sélectionné"}${big ? `<br><span style="color:#fca5a5">Trop de tuiles (max 25 000) : réduisez la zone ou le zoom.</span>` : ""}</p>
       ${T.on ? `<div style="font-size:11px">${esc(T.msg)}</div><div style="height:6px;background:#334155;border-radius:3px;margin:3px 0"><div style="height:6px;border-radius:3px;background:#22c55e;width:${T.total ? Math.round(100 * T.done / T.total) : 0}%"></div></div><button class="btn" style="background:#7f1d1d" id="tStop">Arrêter</button>`
       : `<button class="btn" id="tGo" ${big || !est.n ? "disabled" : ""}>📥 Télécharger les fonds de carte</button>${T.msg ? `<div style="font-size:11px;margin-top:4px">${esc(T.msg)}</div>` : ""}`}
       ${T.err ? `<div style="font-size:10px;color:#fca5a5;margin-top:4px">${esc(T.err)}</div>` : ""}
       </div>
+    <div class="card"><h3>📂 Mes cartes téléchargées</h3>${zonesGet().length ? zonesGet().map(o => `<div class="row" style="align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #334155"><span style="flex:1;min-width:0"><b>${esc(o.name)}</b><br><small class="muted">${detailName(o.z)} · ${o.mb < 1 ? "moins de 1" : "~" + (o.mb < 10 ? o.mb.toLocaleString("fr-FR") : Math.round(o.mb))} Mo · ${new Date(o.d).toLocaleDateString("fr-FR")}</small></span><button class="mini" data-zv="${o.id}">Voir</button><button class="mini" data-zd="${o.id}" style="color:#fca5a5">Supprimer</button></div>`).join("") : `<p class="muted" style="font-size:12px;margin:4px 0">Aucune pour l'instant. Hors des zones téléchargées, la carte reste visible en flou, puis se précise dès qu'il y a du réseau.</p>`}</div>
     <div class="card"><h3>💾 Espace utilisé</h3><p class="muted" id="tQuota" style="font-size:12px">…</p></div>`;
   p.querySelectorAll("[data-t]").forEach(c => c.onchange = () => { TILES.sel[c.dataset.t] = c.checked; dataUi(); });
   p.querySelectorAll("[data-tx]").forEach(a => a.onclick = e => { e.preventDefault(); if (confirm("Effacer les tuiles de « " + TILEDEF[a.dataset.tx].label + " » ?")) tilesClear(a.dataset.tx); });
   const ar = p.querySelector("#tArea"); if (ar) ar.onchange = () => { TILES.area = ar.value; dataUi(); };
   const zz = p.querySelector("#tZ"); if (zz) zz.onchange = () => { TILES.zmax = +zz.value; dataUi(); };
+  p.querySelectorAll("[data-zv]").forEach(b => b.onclick = () => zoneShow(b.dataset.zv));
+  p.querySelectorAll("[data-zd]").forEach(b => b.onclick = () => { const o = zonesGet().find(x => x.id === b.dataset.zd); if (o && confirm("Supprimer la carte « " + o.name + " » de cet appareil ?")) zoneDel(o.id); });
   const go = p.querySelector("#tGo"); if (go) go.onclick = tilesDownload; const st = p.querySelector("#tStop"); if (st) st.onclick = () => { TILES.dl.stop = true; };
   bathyOfflineBind(p);
   p.scrollTop = keep;
