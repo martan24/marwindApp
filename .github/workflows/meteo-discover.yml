@@ -1,0 +1,31 @@
+name: meteo-discover
+on:
+  push:
+    branches: [claude/project-thread-6y3jxw]
+    paths: [.github/workflows/meteo-discover.yml]
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for ds in paquets-arome-resolution-0-025deg paquets-arpege-resolution-0-1deg paquets-arpege-resolution-0-25deg; do
+            echo "=== $ds"; curl -s "https://www.data.gouv.fr/api/1/datasets/$ds/" | python3 -c "
+          import json,sys
+          try: d=json.load(sys.stdin)
+          except Exception as e: print('ERR',e); sys.exit()
+          print(d.get('license'), len(d.get('resources',[])))
+          for r in d['resources'][:40]: print(r['title'], r['url'], r.get('filesize'))
+          "; done
+          echo "=== search wave"
+          for q in vague MFWAM "modele vagues" houle; do curl -s "https://www.data.gouv.fr/api/1/datasets/?q=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$q")&organization=534fff8ba3a7292c64a77ed4&page_size=20" | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)
+          for x in d.get('data',[]): print(x['slug'], len(x.get('resources',[])))
+          "; done
+          echo "=== MF org datasets"
+          curl -s "https://www.data.gouv.fr/api/1/organizations/meteo-france/datasets/?page_size=100" | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)
+          print(d.get('total'))
+          for x in d.get('data',[]): print(x['slug'])
+          "
