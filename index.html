@@ -2297,7 +2297,8 @@ function setLabel(m, s) {
 function syncMarkers() {
   if (!map || !spotLayer || !map.hasLayer(spotLayer)) return;
   const b = map.getBounds().pad(0.4), cand = [], drop = (s) => { const m = markers[s.id]; if (m && spotLayer.hasLayer(m)) spotLayer.removeLayer(m); };
-  SPOTS.forEach(s => { if (b.contains([s.lat, s.lon])) cand.push(s); else drop(s); });
+  const near = anchVisible();   // anses, baies et mouillages : seulement à partir de 1 cm = 1 km
+  SPOTS.forEach(s => { if (b.contains([s.lat, s.lon]) && (near || isHarbour(s))) cand.push(s); else drop(s); });
   // trop de lieux à l'écran : on garde d'abord les ports/marinas (fiches complètes puis priorité OSM), jusqu'à une limite
   const cap = map.getZoom() >= 12 ? 1500 : 600;
   if (cand.length > cap) { cand.sort((x, y) => (x.pri || 0) - (y.pri || 0)); cand.splice(cap).forEach(drop); }
@@ -2308,6 +2309,9 @@ function syncMarkers() {
 const MPP_LIMIT = 5000 / (96 / 2.54);
 function metersPerPixel() { return 156543.03392 * Math.cos(map.getCenter().lat * Math.PI / 180) / Math.pow(2, map.getZoom()); }
 function iconsVisible() { return metersPerPixel() <= MPP_LIMIT; }
+// anses, baies et mouillages : visibles à partir de 1 cm = 1 km (26,5 m par pixel)
+const MPP_ANCH = 1000 / (96 / 2.54);
+function anchVisible() { return metersPerPixel() <= MPP_ANCH * 1.05; }
 function setHint(txt, warn) { const h = document.getElementById("zoomHint"); if (!h) return; txt = ""; h.textContent = txt || ""; h.className = warn ? "warn" : ""; h.style.display = txt ? "block" : "none"; }
 function refreshSpotVisibility() {
   if (!map || !spotLayer) return;
