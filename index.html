@@ -1154,11 +1154,11 @@ async function tilesDownload() {
       } catch (e) { if (k === 2) { fails++; T.err = "Erreur : " + String(e.message || e) + " (le serveur de tuiles refuse peut-être le téléchargement depuis cette page)"; } else await new Promise(r => setTimeout(r, 600 * (k + 1))); }
     }
   };
-  const worker = async () => { while (q < all.length && fails < 25 && !T.stop) { await one(all[q++]); if (T.done % 20 === 0) { T.msg = `Téléchargement ${T.done} / ${T.total} tuiles`; if (TAB === "data") dataUi(); } } };
+  const worker = async () => { while (q < all.length && fails < 25 && !T.stop) { if (T.done && T.done % 100 === 0 && tilesUsedMb() > mapCapMb()) { T.stop = true; T.err = "Place pleine : supprimez une carte pour continuer."; break; } await one(all[q++]); if (T.done % 20 === 0) { T.msg = `Téléchargement ${T.done} / ${T.total} tuiles`; if (TAB === "data") dataUi(); } } };
   await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
   T.msg = T.stop ? `Arrêté : ${T.done} / ${T.total} tuiles. Relancez pour reprendre.` : fails >= 25 ? `Interrompu : ${T.done} / ${T.total} tuiles.` : `✓ ${T.done} tuiles enregistrées : ces fonds fonctionnent sans connexion`;
   if (T.done || !all.length) zoneAdd(A, ids, zmax, areaKind);
-  T.on = false; if (TAB === "data") dataUi();
+  T.on = false; TILES.quota = null; if (TAB === "data") dataUi();
   if (map) map.eachLayer(l => { if (l instanceof L.TileLayer.Cached) l.redraw(); });
 }
 // ---- fond de base léger (zooms 5 à 8 de toute la façade, ~1 à 2 Mo) : téléchargé une fois en silence, sert de fond flou partout ----
@@ -1206,26 +1206,41 @@ async function zoneDel(id) {
   const keep = new Set(); rest.forEach(x => tileList(x.b, x.ids, x.z).forEach(t => keep.add(t.url)));
   const ks = tileList(o.b, o.ids, o.z, BASE_Z + 1).map(t => t.url).filter(u => !keep.has(u) && TILES.keys && TILES.keys.has(u));
   try { await tDel(ks); ks.forEach(k => TILES.keys.delete(k)); zonesSet(rest); TILES.dl.msg = "« " + o.name + " » supprimée"; } catch (e) { TILES.dl.err = "Suppression impossible"; }
-  dataUi(); if (map) map.eachLayer(l => { if (l instanceof L.TileLayer.Cached) l.redraw(); });
+  TILES.quota = null; dataUi(); if (map) map.eachLayer(l => { if (l instanceof L.TileLayer.Cached) l.redraw(); });
 }
-async function tilesClear(id) { try { const ks = [...TILES.keys].filter(k => k.startsWith(TILEDEF[id].url.split("{")[0])); await tDel(ks); ks.forEach(k => TILES.keys.delete(k)); TILES.dl.msg = TILEDEF[id].label + " : tuiles effacées"; } catch (e) { TILES.dl.err = "Effacement impossible"; } dataUi(); }
+async function tilesClear(id) { try { const ks = [...TILES.keys].filter(k => k.startsWith(TILEDEF[id].url.split("{")[0])); await tDel(ks); ks.forEach(k => TILES.keys.delete(k)); TILES.dl.msg = TILEDEF[id].label + " : tuiles effacées"; } catch (e) { TILES.dl.err = "Effacement impossible"; } TILES.quota = null; dataUi(); }
 function tilesCountOf(id) { if (!TILES.keys) return 0; const p = TILEDEF[id].url.split("{")[0]; let n = 0; for (const k of TILES.keys) if (k.startsWith(p)) n++; return n; }
+// ---- onglet « Données » : tout ce qui se télécharge, au même endroit ----
+// ---- place réservée aux cartes : jauge, et suppression facile quand une nouvelle carte ne rentre pas ----
+const MAP_CAP_MB = 500;   // au-delà, les navigateurs (iPhone surtout) risquent de refuser ou d'effacer les données
+const fmtMb = mb => mb < 10 ? (Math.round(mb * 10) / 10).toLocaleString("fr-FR") : Math.round(mb).toLocaleString("fr-FR");
+function tilesUsedMb() { let mb = 0; for (const id in TILEDEF) mb += tilesCountOf(id) * TILEDEF[id].kb / 1024; return mb; }
+function mapCapMb(used = tilesUsedMb()) { let c = MAP_CAP_MB; if (TILES.quota) c = Math.min(c, used + TILES.quota.free * 0.8); return Math.max(0, c); }
+function tileNeedMb() { let mb = 0; tileList().forEach(t => { if (!TILES.keys || !TILES.keys.has(t.url)) mb += TILEDEF[t.id].kb / 1024; }); return mb; }
+const zoneRow = o => `<div class="row" style="align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #334155"><span style="flex:1;min-width:0"><b>${esc(o.name)}</b><br><small class="muted">${detailName(o.z)} · ${o.mb < 1 ? "moins de 1" : "~" + fmtMb(o.mb)} Mo · ${new Date(o.d).toLocaleDateString("fr-FR")}</small></span><button class="mini" data-zv="${o.id}">Voir</button><button class="mini" data-zd="${o.id}" style="color:#fca5a5">🗑️ Supprimer</button></div>`;
 // ---- onglet « Données » : tout ce qui se télécharge, au même endroit ----
 function dataUi() {
   if (TAB !== "data") return; const p = $("#panel"), keep = p.scrollTop, T = TILES.dl, est = tileEstimate(), big = est.n > 25000;
+  const used = tilesUsedMb(), cap = mapCapMb(used), left = Math.max(0, cap - used), pct = cap ? Math.min(100, Math.round(100 * used / cap)) : 100;
+  const need = !big && est.n ? tileNeedMb() : 0, noRoom = need > left, zs = zonesGet();
+  const col = pct >= 90 ? "#ef4444" : pct >= 75 ? "#f59e0b" : "#22c55e";
   const rows = Object.keys(TILEDEF).map(id => { const n = tilesCountOf(id); return `<label class="trow"><input type="checkbox" data-t="${id}" ${TILES.sel[id] ? "checked" : ""}> <span style="flex:1;text-align:left">${TILEDEF[id].label}</span><span class="muted" style="font-size:10px">${n ? n + " tuiles" : ""}</span>${n ? `<a href="#" data-tx="${id}" style="color:#fca5a5;font-size:11px">effacer</a>` : ""}</label>`; }).join("");
   p.innerHTML = dlCardHtml() +
-    `<div class="card"><h3>🌊 Fonds marins (profondeurs)</h3><div class="bathyctl" style="width:auto;max-height:none;overflow:visible;border:none;background:none;padding:0;box-shadow:none;font-size:13px">${bathyOfflineHtml()}</div></div>` +
-    `<div class="card"><h3>🗺️ Fonds de carte</h3>${rows}
+    `<div class="card"><h3>💾 Place pour les cartes</h3>
+      <div style="height:12px;background:#334155;border-radius:6px;overflow:hidden;margin:8px 0 6px"><div style="height:12px;width:${Math.max(pct, used > 0 ? 2 : 0)}%;background:${col};border-radius:6px;transition:width .3s"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px"><span class="muted">${fmtMb(used)} Mo utilisés</span><b style="color:${col}">Il reste ${fmtMb(left)} Mo</b></div>
+      <div class="muted" style="font-size:10px;margin-top:2px">sur ${fmtMb(cap)} Mo réservés aux cartes sur cet appareil</div></div>` +
+    `<div class="card"><h3>🗺️ Télécharger une carte</h3>${rows}
       <div class="dsel"><label>Zone <select id="tArea"><option value="view" ${TILES.area === "view" ? "selected" : ""}>Vue actuelle de la carte</option><option value="bret" ${TILES.area === "bret" ? "selected" : ""}>Bretagne</option><option value="fac" ${TILES.area === "fac" ? "selected" : ""}>Façade complète</option></select></label>
       <label>Détail <select id="tZ">${DETAILS.map(([z, n, h]) => `<option value="${z}" ${z === TILES.zmax ? "selected" : ""}>${n} · ${h}</option>`).join("")}</select></label></div>
-      <p style="font-size:12px;margin:6px 0">${est.n ? `≈ <b>${est.n.toLocaleString("fr-FR")}</b> tuiles · <b>~${est.mb < 10 ? est.mb.toFixed(1) : Math.round(est.mb)} Mo</b> (estimation)` : "Rien de sélectionné"}${big ? `<br><span style="color:#fca5a5">Trop de tuiles (max 25 000) : réduisez la zone ou le zoom.</span>` : ""}</p>
+      <p style="font-size:12px;margin:6px 0">${!est.n ? "Rien de sélectionné" : big ? `<span style="color:#fca5a5">Zone trop grande pour un seul téléchargement : réduisez la zone ou le détail.</span>` : need < 0.05 ? "✓ Cette carte est déjà entièrement sur l'appareil." : `Cette carte : <b>~${fmtMb(need)} Mo</b>`}</p>
+      ${noRoom && !T.on ? `<div style="background:#450a0a;border:1px solid #7f1d1d;border-radius:8px;padding:8px;margin:6px 0;font-size:12px"><b>Pas assez de place</b> : il manque ~${fmtMb(need - left)} Mo. Supprimez une carte pour faire de la place${zs.length ? " :" : ", ou choisissez un détail plus léger."}${[...zs].sort((a, b) => b.mb - a.mb).map(zoneRow).join("")}</div>` : ""}
       ${T.on ? `<div style="font-size:11px">${esc(T.msg)}</div><div style="height:6px;background:#334155;border-radius:3px;margin:3px 0"><div style="height:6px;border-radius:3px;background:#22c55e;width:${T.total ? Math.round(100 * T.done / T.total) : 0}%"></div></div><button class="btn" style="background:#7f1d1d" id="tStop">Arrêter</button>`
-      : `<button class="btn" id="tGo" ${big || !est.n ? "disabled" : ""}>📥 Télécharger les fonds de carte</button>${T.msg ? `<div style="font-size:11px;margin-top:4px">${esc(T.msg)}</div>` : ""}`}
+      : `<button class="btn" id="tGo" ${big || !est.n || noRoom || need < 0.05 ? "disabled" : ""}>📥 Télécharger cette carte</button>${T.msg ? `<div style="font-size:11px;margin-top:4px">${esc(T.msg)}</div>` : ""}`}
       ${T.err ? `<div style="font-size:10px;color:#fca5a5;margin-top:4px">${esc(T.err)}</div>` : ""}
       </div>
-    <div class="card"><h3>📂 Mes cartes téléchargées</h3>${zonesGet().length ? zonesGet().map(o => `<div class="row" style="align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #334155"><span style="flex:1;min-width:0"><b>${esc(o.name)}</b><br><small class="muted">${detailName(o.z)} · ${o.mb < 1 ? "moins de 1" : "~" + (o.mb < 10 ? o.mb.toLocaleString("fr-FR") : Math.round(o.mb))} Mo · ${new Date(o.d).toLocaleDateString("fr-FR")}</small></span><button class="mini" data-zv="${o.id}">Voir</button><button class="mini" data-zd="${o.id}" style="color:#fca5a5">Supprimer</button></div>`).join("") : `<p class="muted" style="font-size:12px;margin:4px 0">Aucune pour l'instant. Hors des zones téléchargées, la carte reste visible en flou, puis se précise dès qu'il y a du réseau.</p>`}</div>
-    <div class="card"><h3>💾 Espace utilisé</h3><p class="muted" id="tQuota" style="font-size:12px">…</p></div>`;
+    <div class="card"><h3>📂 Mes cartes téléchargées</h3>${zs.length ? zs.map(zoneRow).join("") : `<p class="muted" style="font-size:12px;margin:4px 0">Aucune pour l'instant. Hors des zones téléchargées, la carte reste visible en flou, puis se précise dès qu'il y a du réseau.</p>`}</div>` +
+    `<div class="card"><h3>🌊 Fonds marins (profondeurs)</h3><div class="bathyctl" style="width:auto;max-height:none;overflow:visible;border:none;background:none;padding:0;box-shadow:none;font-size:13px">${bathyOfflineHtml()}</div></div>`;
   p.querySelectorAll("[data-t]").forEach(c => c.onchange = () => { TILES.sel[c.dataset.t] = c.checked; dataUi(); });
   p.querySelectorAll("[data-tx]").forEach(a => a.onclick = e => { e.preventDefault(); if (confirm("Effacer les tuiles de « " + TILEDEF[a.dataset.tx].label + " » ?")) tilesClear(a.dataset.tx); });
   const ar = p.querySelector("#tArea"); if (ar) ar.onchange = () => { TILES.area = ar.value; dataUi(); };
@@ -1235,7 +1250,7 @@ function dataUi() {
   const go = p.querySelector("#tGo"); if (go) go.onclick = tilesDownload; const st = p.querySelector("#tStop"); if (st) st.onclick = () => { TILES.dl.stop = true; };
   bathyOfflineBind(p);
   p.scrollTop = keep;
-  if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { const q = $("#tQuota"); if (q) q.textContent = `${Math.round(e.usage / 1048576)} Mo utilisés sur ${Math.round(e.quota / 1048576)} Mo disponibles pour cette application.`; }).catch(() => {});
+  if (!TILES.quota && navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { TILES.quota = { free:Math.max(0, (e.quota - e.usage) / 1048576) }; dataUi(); }).catch(() => {});
 }
 // ============ 🎣 Pêche : prises photographiées, conditions enregistrées, badges sur la carte ============
 const FISH = { list:[], all:[], draft:null, view:null, mk:{}, urls:{}, err:"", placing:false, layer:L.layerGroup(), ready:false };
