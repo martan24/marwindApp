@@ -1602,7 +1602,7 @@ function moreUi() {
   const order = FAVS.filter(t => all.includes(t)).concat(rest);
   $("#panel").innerHTML = `<div class="menu">${rest.map(t => `<button class="mi" onclick="goTab('${t}')"><span class="mic">${ALLTABS[t][0]}</span><span><b>${lab(t)}</b></span><span class="chev">›</span></button>`).join("")}</div>
     <div class="card" style="margin-top:12px"><h3>⭐ Ma barre</h3>${order.map(t => { const f = FAVS.indexOf(t) >= 0; return `<div class="row" style="align-items:center;gap:6px"><span style="flex:1">${ALLTABS[t][0]} ${lab(t)}</span>${f ? `<button class="mini" onclick="favMove('${t}',-1)" aria-label="Monter">▲</button><button class="mini" onclick="favMove('${t}',1)" aria-label="Descendre">▼</button>` : ""}<button class="mini" onclick="favToggle('${t}')" aria-label="Favori" style="font-size:16px">${f ? "★" : "☆"}</button></div>`; }).join("")}</div>
-    <p class="muted" style="font-size:10px;text-align:center;margin:12px 4px 4px;line-height:1.4">Marwindapp ${APP_VERSION} · Aide à la navigation : ne remplace pas les cartes marines officielles.<br>Données : © IGN, © OpenStreetMap (ODbL), Esri, OpenSeaMap, EMODnet, Open-Meteo.</p>`;
+    <p class="muted" style="font-size:10px;text-align:center;margin:12px 4px 4px;line-height:1.4">Marwindapp ${APP_VERSION} · Aide à la navigation : ne remplace pas les cartes marines officielles.<br>Données : © IGN, © OpenStreetMap (ODbL), OpenFreeMap © OpenMapTiles, Esri, OpenSeaMap, EMODnet, Open-Meteo.</p>`;
 }
 // ================== AIS : autres bateaux (via le relais du développeur, sans clé pour l'utilisateur) ==================
 const AIS_RELAY_BAKED = "";   // URL du relais Cloudflare, ex. "https://marwind-ais.moncompte.workers.dev"
@@ -2226,7 +2226,7 @@ function bathyPaint(g) {
       let val; if (p === p && q === q && r === r && t === t) val = (p * (1 - tx) + q * tx) * (1 - ty) + (r * (1 - tx) + t * tx) * ty; else { val = v[(ty < 0.5 ? R0 : R1) + (tx < 0.5 ? c0 : c1)]; if (val !== val) continue; }
       let k;
       if (nav) { if (val > 2) continue; if (val > h0) k = NAVC.length; else { const mg = h0 - val - T; k = 0; while (k < NAVC.length - 1 && !(mg >= NAVC[k][0])) k++; } }   // terre : transparente (la terre jaune est dessinée par-dessus)
-      else { const dep = -val; k = dep < 0 ? (val > 2 ? 0 : 1) : dep < 2 ? 2 : dep < 5 ? 3 : dep < 10 ? 4 : dep < 20 ? 5 : dep < 30 ? 6 : dep < 50 ? 7 : 8; }
+      else { if (val > 2) continue; const dep = -val; k = dep < 0 ? 1 : dep < 2 ? 2 : dep < 5 ? 3 : dep < 10 ? 4 : dep < 20 ? 5 : dep < 30 ? 6 : dep < 50 ? 7 : 8; }
       const o = (y * Wc + x) * 4;
       px[o] = rgb[k][0]; px[o + 1] = rgb[k][1]; px[o + 2] = rgb[k][2]; px[o + 3] = 255;
     }
@@ -2387,13 +2387,13 @@ function landSync() {
   if (!BATHY.land) return;
   const show = !(BASEL && ((BASEL.sat && map.hasLayer(BASEL.sat)) || (BASEL.orthoign && map.hasLayer(BASEL.orthoign))));
   document.getElementById("map").classList.toggle("satbase", !show);
-  const fine = show && map.getZoom() >= PL_MINZ, coarse = show && !fine;
+  const fine = show && !!BATHY.fland, coarse = show && !fine;   // trait de côte OpenStreetMap à tous les zooms
   if (coarse && !map.hasLayer(BATHY.land)) BATHY.land.addTo(map); else if (!coarse && map.hasLayer(BATHY.land)) map.removeLayer(BATHY.land);
   if (BATHY.fland) { if (fine && !map.hasLayer(BATHY.fland)) BATHY.fland.addTo(map); else if (!fine && map.hasLayer(BATHY.fland)) map.removeLayer(BATHY.fland); }
 }
 // ================== TERRE PRÉCISE (de près) ==================
-// De loin : polygones GSHHG intégrés (légers, ~100 m). De près (à partir de 1 cm ≈ 1 km) : trait de côte précis,
-// lu dans les tuiles du plan clair Esri (terre grise / mer bleutée, détail de l'ordre du mètre), recoloré en jaune.
+// Trait de côte OpenStreetMap (polygones de mer des tuiles vectorielles OpenFreeMap) à tous les zooms, dessiné tel quel en jaune.
+// Secours : plan Esri enregistré (hors ligne, de près), puis polygones GSHHG intégrés.
 // Les mêmes masques servent à vérifier qu'une route ne touche jamais la terre. Sans réseau ni tuile enregistrée : retour aux polygones GSHHG.
 const PL_MINZ = 13, PL_Z = 14, PL_MAXZ = 16, PL_SRC = ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"];   // plan Esri : contours nets, sans estran ni écritures (le Plan IGN, trop chargé, donnait une côte imprécise)
 const PLM = new Map();   // masques terre/mer déjà calculés (z/x/y → Uint8Array 256×256, 1 = terre)
@@ -2411,8 +2411,65 @@ function plRemember(k, m) { PLM.set(k, m); if (PLM.size > 600) PLM.delete(PLM.ke
 // masque précis d'une tuile (null si la tuile du plan est introuvable : hors ligne et pas téléchargée)
 async function landMask(z, x, y) {
   const k = z + "/" + x + "/" + y; if (PLM.has(k)) return PLM.get(k);
-  for (const src of PL_SRC) { const m = await landMaskFrom(src, z, x, y); if (m) return plRemember(k, m); }
+  { const m = await ofmMask(z, x, y); if (m) return plRemember(k, m); }
+  for (const src of PL_SRC) { const m = await landMaskFrom(src, z, x, y); if (m) return plRemember(k, m); }   // secours hors ligne : plan Esri enregistré
   return null;
+}
+// ---- trait de côte OpenStreetMap (tuiles vectorielles OpenFreeMap, gratuites, sans clé) : la mer est un vrai polygone, rien à deviner ----
+const OFM = { tj:"https://tiles.openfreemap.org/planet", url:null, p:null, fail:0, vt:new Map() };
+function ofmUrl() {
+  if (OFM.url) return Promise.resolve(OFM.url);
+  if (Date.now() - OFM.fail < 60000) return Promise.resolve(null);
+  return OFM.p || (OFM.p = fetch(OFM.tj).then(r => r.ok ? r.json() : null).then(j => { const u = j && j.tiles && j.tiles[0]; if (u) { OFM.url = u; try { localStorage.setItem("marwind_ofm", u); } catch (e) {} } return OFM.url; })
+    .catch(() => null).then(u => { if (!u) { try { OFM.url = localStorage.getItem("marwind_ofm"); } catch (e) {} if (!OFM.url) OFM.fail = Date.now(); } OFM.p = null; return OFM.url; }));
+}
+function mvtWater(buf) {   // lecteur minimal Mapbox Vector Tile : polygones de la couche « water »
+  const b = new Uint8Array(buf), out = { layers:0, ext:4096, feats:[] }; let pos = 0;
+  const vi = () => { let r = 0, sh = 0, c; do { c = b[pos++]; r += (c & 0x7f) * 2 ** sh; sh += 7; } while (c & 0x80 && pos < b.length); return r; };
+  const skip = (wt) => { if (wt === 0) vi(); else if (wt === 1) pos += 8; else if (wt === 2) { const l = vi(); pos += l; } else if (wt === 5) pos += 4; else pos = b.length; };
+  const zz = (n) => (n % 2) ? -(n + 1) / 2 : n / 2;
+  const layer = (end) => {
+    let name = "", ext = 4096; const fr = [];
+    while (pos < end) { const t = vi(), f = Math.floor(t / 8), wt = t & 7;
+      if (f === 1 && wt === 2) { const l = vi(); name = new TextDecoder().decode(b.subarray(pos, pos + l)); pos += l; }
+      else if (f === 5 && wt === 0) ext = vi();
+      else if (f === 2 && wt === 2) { const l = vi(); fr.push([pos, pos + l]); pos += l; }
+      else skip(wt); }
+    if (name !== "water") return; out.ext = ext;
+    for (const [s0, e0] of fr) { pos = s0; let type = 0, gm = null;
+      while (pos < e0) { const t = vi(), f = Math.floor(t / 8), wt = t & 7;
+        if (f === 3 && wt === 0) type = vi(); else if (f === 4 && wt === 2) { const l = vi(); gm = [pos, pos + l]; pos += l; } else skip(wt); }
+      if (type !== 3 || !gm) continue;
+      pos = gm[0]; const rings = []; let x = 0, y = 0, ring = null;
+      while (pos < gm[1]) { const c = vi(), id = c & 7, n = c >> 3;
+        if (id === 7) { if (ring) rings.push(ring); ring = null; continue; }
+        for (let k = 0; k < n; k++) { x += zz(vi()); y += zz(vi()); if (id === 1) { if (ring) rings.push(ring); ring = [x, y]; } else if (ring) ring.push(x, y); } }
+      if (ring) rings.push(ring);
+      if (rings.length) out.feats.push(rings); }
+  };
+  while (pos < b.length) { const t = vi(), f = Math.floor(t / 8), wt = t & 7; if (f === 3 && wt === 2) { const l = vi(), end = pos + l; out.layers++; layer(end); pos = end; } else skip(wt); }
+  return out;
+}
+async function ofmTile(z, x, y) {
+  const k = z + "/" + x + "/" + y; if (OFM.vt.has(k)) { const v = OFM.vt.get(k); OFM.vt.delete(k); OFM.vt.set(k, v); return v; }
+  const u = await ofmUrl(); if (!u || navigator.onLine === false) return null;
+  let r = null;
+  try {
+    const rq = await fetch(u.replace("{z}", z).replace("{x}", x).replace("{y}", y), AbortSignal.timeout ? { signal:AbortSignal.timeout(15000) } : undefined);
+    if (rq.ok) { let buf = await rq.arrayBuffer(); const a = new Uint8Array(buf); if (a[0] === 0x1f && a[1] === 0x8b) buf = (await gz(a, true)).buf; r = mvtWater(buf); if (!r.layers) r = null; }
+  } catch (e) { r = null; }
+  if (r) { OFM.vt.set(k, r); if (OFM.vt.size > 300) OFM.vt.delete(OFM.vt.keys().next().value); }
+  return r;
+}
+async function ofmMask(z, x, y) {   // 1 = terre ; au-delà du zoom 14, les polygones du zoom 14 sont redessinés plus grands (toujours nets)
+  const sz = Math.min(z, 14), f = 2 ** (z - sz), tx = Math.floor(x / f), ty = Math.floor(y / f), t = await ofmTile(sz, tx, ty); if (!t) return null;
+  const cv = document.createElement("canvas"); cv.width = cv.height = 256; const g = cv.getContext("2d"), sc = 256 * f / t.ext, ox = (x - tx * f) * 256, oy = (y - ty * f) * 256;
+  g.fillStyle = "#fff";
+  for (const rings of t.feats) { g.beginPath(); for (const r of rings) { for (let i = 0; i < r.length; i += 2) { const px = r[i] * sc - ox, py = r[i + 1] * sc - oy; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); } g.fill("evenodd"); }
+  const d = g.getImageData(0, 0, 256, 256).data, m = new Uint8Array(65536); let n = 0;
+  for (let i = 0; i < 65536; i++) { m[i] = d[i * 4 + 3] > 127 ? 0 : 1; n += m[i]; }
+  if (n === 65536 && !t.feats.length) { const G = gshhgMask(z, x, y); let gl = 0; for (let i = 0; i < 65536; i++) gl += G[i]; if (gl < 32768) return null; }   // tuile sans aucune eau alors qu'on est en mer : donnée douteuse
+  return m;
 }
 async function landMaskFrom(src, z, x, y) {
   const url = tileUrl(src, z, x, y); let blob = null;
@@ -2444,12 +2501,14 @@ L.GridLayer.FineLand = L.GridLayer.extend({
   createTile(c, done) {
     const cv = document.createElement("canvas"); cv.width = cv.height = 256;
     const z = Math.min(c.z, PL_MAXZ), f = 2 ** (c.z - z), tx = Math.floor(c.x / f), ty = Math.floor(c.y / f);
-    landMask(z, tx, ty).then(m => {
-      let f2 = f; if (!m) { m = gshhgMask(c.z, c.x, c.y); f2 = 1; }
+    (async () => {
+      let m = await ofmMask(c.z, c.x, c.y), f2 = 1;                                        // 1) OpenStreetMap, net à tout zoom
+      if (!m && c.z >= PL_MINZ) { m = await landMask(z, tx, ty); f2 = f; }                  // 2) plan Esri (hors ligne, tuiles enregistrées)
+      if (!m) { m = gshhgMask(c.z, c.x, c.y); f2 = 1; }                                     // 3) polygones intégrés
       const g = cv.getContext("2d"), im = g.createImageData(256, 256), D = im.data, ox = f2 > 1 ? (c.x % f) * 256 / f : 0, oy = f2 > 1 ? (c.y % f) * 256 / f : 0;
       for (let py = 0; py < 256; py++) for (let px = 0; px < 256; px++) { const sx = f2 > 1 ? Math.floor(ox + px / f2) : px, sy = f2 > 1 ? Math.floor(oy + py / f2) : py; if (m[sy * 256 + sx]) { const o = (py * 256 + px) * 4; D[o] = 255; D[o + 1] = 212; D[o + 2] = 0; D[o + 3] = 255; } }
       g.putImageData(im, 0, 0); done(null, cv);
-    }).catch(e => done(null, cv));
+    })().catch(e => done(null, cv));
     return cv;
   }
 });
@@ -2511,7 +2570,7 @@ function initBathy() {
   map.createPane("land").style.zIndex = 255;
   { const rd = L.canvas({ pane:"land", padding:0.4 }), st = { renderer:rd, stroke:false, fillColor:CARTE[0][1], fillOpacity:1, interactive:false, smoothFactor:1.2 };   // un tracé par polygone : les recouvrements ne se « soustraient » pas (règle pair-impair)
     BATHY.land = L.layerGroup(LAND_COARSE.concat(decodeLand(LAND_GSHHG)).map(r => L.polygon(r, st))); }
-  BATHY.fland = new L.GridLayer.FineLand({ pane:"land", attribution:"Trait de côte © Esri", minZoom:PL_MINZ, maxZoom:20, keepBuffer:2, updateWhenZooming:false });
+  BATHY.fland = new L.GridLayer.FineLand({ pane:"land", attribution:'Trait de côte <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © OpenMapTiles © OpenStreetMap', minZoom:0, maxZoom:20, keepBuffer:2, updateWhenZooming:false });
   map.on("zoomend", landSync);
   const bgSync = () => { const u = BASEL && BASEL.uni && map.hasLayer(BASEL.uni); document.getElementById("map").style.background = u ? "#cfe3f5" : ""; };
   map.on("baselayerchange", () => setTimeout(() => { landSync(); bgSync(); }, 0)); landSync();
