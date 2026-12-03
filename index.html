@@ -145,13 +145,15 @@
   table.wg .wgl{position:sticky;left:0;z-index:2;background:#0f172a;color:#e2e8f0;text-align:left;min-width:78px;padding-left:6px;font-weight:600}
   table.wg td.sel,table.wg th.sel{outline:2px solid #22d3ee;outline-offset:-2px}
   .wgd{font-size:9px;font-weight:400;opacity:.8}
+  .aisI{background:none;border:none} .aisI svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+  .leaflet-control-attribution{display:none!important}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
     <span style="font-size:22px">⚓</span>
-    <div><h1>Marwindapp</h1><div class="sub">Navigation, météo &amp; pêche</div></div>
+    <div><h1>Marwindapp</h1></div>
     <div class="spacer"></div>
     <div id="bkBadge" class="badge" style="display:none"></div>
     <button id="acctBtn" onclick="goTab('account');navShow()" title="Mon compte">👤 Connexion</button>
@@ -784,10 +786,10 @@ function wgCard(D, mod) {
   }).join("");
   const sel = (id, opts, cur) => `<select id="${id}" style="width:auto">${opts.map(o => `<option value="${o[0]}" ${o[0] === cur ? "selected" : ""}>${o[1]}</option>`).join("")}</select>`;
   return `<div class="card"><h3>📊 Vent & houle — ${esc(METEO.point.name)}</h3>
-    <div class="muted" style="font-size:11px">${esc(mod.label)} · ${note}</div>
+    
     <div style="display:flex;gap:8px;margin:8px 0">${sel("wgSpan", [[24, "24 h"], [48, "48 h"], [72, "72 h"]], span)}${sel("wgStep", [[1, "pas 1 h"], [3, "pas 3 h"]], step)}</div>
     <div class="wgscroll" id="wgScroll"><table class="wg"><thead>${head}</thead><tbody>${body}</tbody></table></div>
-    <p class="muted" style="font-size:10px;margin-top:6px">Flèches = sens vers lequel souffle le vent / se propagent les vagues. Touchez une colonne pour afficher l'heure sur la carte.</p></div>`;
+    </div>`;
 }
 function wgBind() {
   const a = $("#wgSpan"), b = $("#wgStep"), t = $("#wgScroll");
@@ -1143,15 +1145,15 @@ function dataUi() {
   if (TAB !== "data") return; const p = $("#panel"), keep = p.scrollTop, T = TILES.dl, est = tileEstimate(), big = est.n > 25000;
   const rows = Object.keys(TILEDEF).map(id => { const n = tilesCountOf(id); return `<label class="trow"><input type="checkbox" data-t="${id}" ${TILES.sel[id] ? "checked" : ""}> <span style="flex:1;text-align:left">${TILEDEF[id].label}</span><span class="muted" style="font-size:10px">${n ? n + " tuiles" : ""}</span>${n ? `<a href="#" data-tx="${id}" style="color:#fca5a5;font-size:11px">effacer</a>` : ""}</label>`; }).join("");
   p.innerHTML = dlCardHtml() +
-    `<div class="card"><h3>🌊 Fonds marins (profondeurs)</h3><p class="muted" style="font-size:11px;margin:4px 0">Données EMODnet pour la carte marine, les isobathes et la sonde.</p><div class="bathyctl" style="width:auto;max-height:none;overflow:visible;border:none;background:none;padding:0;box-shadow:none;font-size:13px">${bathyOfflineHtml()}</div></div>` +
-    `<div class="card"><h3>🗺️ Fonds de carte</h3><p class="muted" style="font-size:11px;margin:4px 0">Tuiles à enregistrer sur cet appareil. La terre jaune et les noms de villes sont déjà intégrés et n'ont rien à télécharger.</p>${rows}
+    `<div class="card"><h3>🌊 Fonds marins (profondeurs)</h3><div class="bathyctl" style="width:auto;max-height:none;overflow:visible;border:none;background:none;padding:0;box-shadow:none;font-size:13px">${bathyOfflineHtml()}</div></div>` +
+    `<div class="card"><h3>🗺️ Fonds de carte</h3>${rows}
       <div class="dsel"><label>Zone <select id="tArea"><option value="view" ${TILES.area === "view" ? "selected" : ""}>Vue actuelle de la carte</option><option value="bret" ${TILES.area === "bret" ? "selected" : ""}>Bretagne</option><option value="fac" ${TILES.area === "fac" ? "selected" : ""}>Façade complète</option></select></label>
       <label>Zoom max <select id="tZ">${[8, 9, 10, 11, 12, 13, 14, 15, 16].map(z => `<option ${z === TILES.zmax ? "selected" : ""}>${z}</option>`).join("")}</select></label></div>
       <p style="font-size:12px;margin:6px 0">${est.n ? `≈ <b>${est.n.toLocaleString("fr-FR")}</b> tuiles · <b>~${est.mb < 10 ? est.mb.toFixed(1) : Math.round(est.mb)} Mo</b> (estimation)` : "Rien de sélectionné"}${big ? `<br><span style="color:#fca5a5">Trop de tuiles (max 25 000) : réduisez la zone ou le zoom.</span>` : ""}</p>
       ${T.on ? `<div style="font-size:11px">${esc(T.msg)}</div><div style="height:6px;background:#334155;border-radius:3px;margin:3px 0"><div style="height:6px;border-radius:3px;background:#22c55e;width:${T.total ? Math.round(100 * T.done / T.total) : 0}%"></div></div><button class="btn" style="background:#7f1d1d" id="tStop">Arrêter</button>`
       : `<button class="btn" id="tGo" ${big || !est.n ? "disabled" : ""}>📥 Télécharger les fonds de carte</button>${T.msg ? `<div style="font-size:11px;margin-top:4px">${esc(T.msg)}</div>` : ""}`}
       ${T.err ? `<div style="font-size:10px;color:#fca5a5;margin-top:4px">${esc(T.err)}</div>` : ""}
-      <p class="muted" style="font-size:10px;margin-top:6px">Usage personnel : respectez les conditions des fournisseurs de tuiles (Esri, OpenSeaMap). Pour de gros volumes, restez raisonnable.</p></div>
+      </div>
     <div class="card"><h3>💾 Espace utilisé</h3><p class="muted" id="tQuota" style="font-size:12px">…</p></div>`;
   p.querySelectorAll("[data-t]").forEach(c => c.onchange = () => { TILES.sel[c.dataset.t] = c.checked; dataUi(); });
   p.querySelectorAll("[data-tx]").forEach(a => a.onclick = e => { e.preventDefault(); if (confirm("Effacer les tuiles de « " + TILEDEF[a.dataset.tx].label + " » ?")) tilesClear(a.dataset.tx); });
@@ -1385,7 +1387,7 @@ function fishUi() {
       <button class="btn" style="margin-top:8px" onclick="fishShow('${r.id}')">🗺️ Voir sur la carte</button>
       <div style="display:flex;gap:6px;margin-top:4px"><button class="btn" style="background:#334155" onclick="fishEdit('${r.id}')">✏️ Modifier</button><button class="btn" style="background:#7f1d1d" onclick="fishDelete('${r.id}')">🗑️ Supprimer</button></div></div>`;
   } else {
-    h += `<div class="card"><h3>🎣 Pêche</h3><p class="muted" style="font-size:12px;margin:4px 0">Photographiez votre prise : l'appli enregistre le lieu, l'heure, la marée, le vent, la mer, le courant et la lumière, et pose un badge 🐟 sur la carte.</p>
+    h += `<div class="card"><h3>🎣 Pêche</h3>
       <button class="btn" onclick="fishPickFile(true)">📸 Photographier une prise</button><button class="btn" style="background:#334155;margin-top:4px" onclick="fishPickFile(false)">🖼️ Choisir une photo de la galerie</button></div>`;
     const ins = fishInsights();
     if (ins.length) h += `<div class="card"><h3>🧭 Où retourner</h3>${ins.map(x => `<div style="font-size:12px;margin:6px 0"><b>${esc(x.k)}</b> (${x.n} prises) : ${x.parts.map(esc).join(" · ")}<br>📍 Meilleur coin : ${x.best.length} prise${x.best.length > 1 ? "s" : ""} ${esc(x.bp)} <a href="#" onclick="fishShow('${x.best[0].id}');return false" style="color:#22d3ee">voir</a></div>`).join("")}</div>`;
@@ -1431,9 +1433,13 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 function authLoad() { AUTH.users = lsGet("marwind_users", []); AUTH.uid = lsGet("marwind_session", null); if (AUTH.uid && !AUTH.users.find(u => u.id === AUTH.uid)) AUTH.uid = null; }
 const authUser = () => AUTH.users.find(u => u.id === AUTH.uid) || null;
 const authUid = () => AUTH.uid || "guest";
-const isDev = () => { const u = authUser(); return !!(u && u.role === "dev"); };
+const isDev = () => { const u = authUser(); return !!(u && u.role === "dev" && (DEVOK || !relayUrl())); };
 const initials = (n) => (n || "?").trim().split(/\s+/).slice(0, 2).map(x => x[0]).join("").toUpperCase();
-async function devCodeOk(code) { return !!code && sha256Hex("marwindapp-dev|" + code.trim().toUpperCase()) === DEV_HASH; }
+async function devCodeOk(code) {
+  code = (code || "").trim(); if (!code) return false;
+  if (relayUrl()) { try { await relayAdmin(code); try { localStorage.setItem("marwind_dtok", code); } catch (e) {} DEVOK = true; return true; } catch (e) { return false; } }
+  return sha256Hex("marwindapp-dev|" + code.toUpperCase()) === DEV_HASH;
+}
 async function authRegister(name, email, pw, code) {
   name = (name || "").trim(); email = (email || "").trim().toLowerCase();
   if (name.length < 2) throw new Error("Choisissez un nom ou un pseudo (2 lettres minimum).");
@@ -1467,18 +1473,18 @@ window.addEventListener("error", e => { DEV.log.unshift({ t:Date.now(), m:String
 window.addEventListener("unhandledrejection", e => { DEV.log.unshift({ t:Date.now(), m:"Promesse rejetée : " + String(e.reason && e.reason.message || e.reason).slice(0, 200), w:"" }); DEV.log.length = Math.min(DEV.log.length, 60); });
 { const f0 = window.fetch.bind(window); window.fetch = (...a) => DEV.offline ? Promise.reject(new TypeError("hors ligne simulé (espace développeur)")) : f0(...a); }
 // ---- interface mobile : barre du bas, feuille coulissante, accès rapide ----
-const NAVITEMS = [["carte", "🗺️", "Carte"], ["navily", "⚓", "Ports"], ["routage", "🧭", "Route"], ["meteo", "🌬️", "Météo"], ["fish", "🎣", "Pêche"], ["more", "⋯", "Plus"]];
-const TABNAMES = { navily:"Ports et mouillages", meteo:"Météo & marées", routage:"Routage", social:"Communauté", fonds:"Fonds marins", data:"Données hors ligne", fish:"Pêche", ia:"Assistant IA", more:"Menu", account:"Mon compte", dev:"Espace développeur" };
+
+const TABNAMES = { ais:"Bateaux (AIS)", navily:"Ports et mouillages", meteo:"Météo & marées", routage:"Routage", social:"Communauté", fonds:"Fonds marins", data:"Données hors ligne", fish:"Pêche", ia:"Assistant IA", more:"Menu", account:"Mon compte", dev:"Espace développeur" };
 const isMobile = () => window.innerWidth < 800;
 function sheetSet(st) {
   const L = $("#left"); L.classList.toggle("hidden", st === "closed"); L.classList.toggle("full", st === "full");
   bnavSync(); setTimeout(() => { if (map) map.invalidateSize(); }, 60);
 }
-function bnavSync() { const closed = $("#left").classList.contains("hidden"); document.querySelectorAll("#bnav button").forEach(b => b.classList.toggle("active", closed ? b.dataset.n === "carte" : b.dataset.n === (["navily", "routage", "meteo", "fish"].includes(TAB) ? TAB : "more"))); }
+function bnavSync() { const closed = $("#left").classList.contains("hidden"); document.querySelectorAll("#bnav button").forEach(b => b.classList.toggle("active", closed ? b.dataset.n === "carte" : b.dataset.n === (FAVS.includes(TAB) ? TAB : "more"))); }
 function navGo(n) {
   if (n === "carte") { sheetSet("closed"); return; }
   const open = !$("#left").classList.contains("hidden");
-  if (open && ((n === TAB) || (n === "more" && !["navily", "routage", "meteo", "fish"].includes(TAB)))) { sheetSet("closed"); return; }
+  if (open && ((n === TAB) || (n === "more" && !FAVS.includes(TAB)))) { sheetSet("closed"); return; }
   goTab(n); sheetSet($("#left").classList.contains("full") ? "full" : "half");
 }
 function sheetBind() {
@@ -1501,23 +1507,133 @@ function authChrome() {   // bouton compte de l'en-tête + onglet développeur
 }
 // ---- menu « Plus » ----
 function moreUi() {
-  const u = authUser(), items = [["social", "👥", "Communauté", "Groupes et sorties entre plaisanciers"], ["fonds", "🌊", "Fonds marins", "Couleurs, tirant d'eau, isobathes, sonde"], ["data", "📥", "Données hors ligne", "Télécharger les cartes pour naviguer sans réseau"], ["ia", "🤖", "Assistant IA", "Posez vos questions de navigation"], ["account", "👤", u ? "Mon compte" : "Connexion / Créer un compte", u ? esc(u.name) + " · " + esc(u.email) : "Pour retrouver vos prises et réglages"]];
-  if (isDev()) items.push(["dev", "🛠️", "Espace développeur", "Diagnostics, outils et gestion"]);
-  $("#panel").innerHTML = `<div class="menu">${items.map(i => `<button class="mi" onclick="goTab('${i[0]}')"><span class="mic">${i[1]}</span><span><b>${i[2]}</b><br><small>${i[3]}</small></span><span class="chev">›</span></button>`).join("")}</div>
-    <div class="muted" style="font-size:11px;text-align:center;margin:14px 0">Marwindapp ${APP_VERSION}</div>`;
+  const u = authUser(), lab = t => t === "account" ? (u ? esc(u.name) : "Connexion") : ALLTABS[t][1];
+  const all = Object.keys(ALLTABS).filter(t => t !== "dev" || isDev()), rest = all.filter(t => !FAVS.includes(t));
+  const order = FAVS.filter(t => all.includes(t)).concat(rest);
+  $("#panel").innerHTML = `<div class="menu">${rest.map(t => `<button class="mi" onclick="goTab('${t}')"><span class="mic">${ALLTABS[t][0]}</span><span><b>${lab(t)}</b></span><span class="chev">›</span></button>`).join("")}</div>
+    <div class="card" style="margin-top:12px"><h3>⭐ Ma barre</h3>${order.map(t => { const f = FAVS.indexOf(t) >= 0; return `<div class="row" style="align-items:center;gap:6px"><span style="flex:1">${ALLTABS[t][0]} ${lab(t)}</span>${f ? `<button class="mini" onclick="favMove('${t}',-1)" aria-label="Monter">▲</button><button class="mini" onclick="favMove('${t}',1)" aria-label="Descendre">▼</button>` : ""}<button class="mini" onclick="favToggle('${t}')" aria-label="Favori" style="font-size:16px">${f ? "★" : "☆"}</button></div>`; }).join("")}</div>`;
 }
+// ================== AIS : autres bateaux (via le relais du développeur, sans clé pour l'utilisateur) ==================
+const AIS_RELAY_BAKED = "";   // URL du relais Cloudflare, ex. "https://marwind-ais.moncompte.workers.dev"
+const relayUrl = () => { let u = AIS_RELAY_BAKED; if (!u) { try { u = localStorage.getItem("marwind_relay") || ""; } catch (e) {} } return u.trim().replace(/\/+$/, ""); };
+let DEVOK = false;
+const AIS = { on:false, filt:"all", boats:new Map(), ws:null, rt:null, err:"", layer:null, n:0 };
+const AIS_T = { all:["Tous", "#e2e8f0"], cargo:["Cargos", "#f59e0b"], tank:["Tankers", "#ef4444"], pax:["Passagers", "#a78bfa"], fish:["Pêche", "#34d399"], leis:["Plaisance", "#38bdf8"], other:["Autres", "#94a3b8"] };
+function aisCls(t) { t = +t || 0; if (t === 30) return "fish"; if (t === 36 || t === 37) return "leis"; if (t >= 60 && t < 70) return "pax"; if (t >= 70 && t < 80) return "cargo"; if (t >= 80 && t < 90) return "tank"; return "other"; }
+let AVN = 0, AVT = 0;
+function avReveal() { const n = Date.now(); AVN = n - AVT < 1500 ? AVN + 1 : 1; AVT = n; if (AVN >= 5) { AVN = 0; AUTH.reveal = true; accountUi(); } }
+function aisLoad() { try { const o = JSON.parse(localStorage.getItem("marwind_ais") || "{}"); AIS.on = !!o.on; AIS.filt = AIS_T[o.filt] ? o.filt : "all"; } catch (e) {} }
+function aisSave() { try { localStorage.setItem("marwind_ais", JSON.stringify({ on:AIS.on, filt:AIS.filt })); } catch (e) {} }
+function aisBox() { const b = map.getBounds().pad(.15); return { s:b.getSouth(), w:b.getWest(), n:b.getNorth(), e:b.getEast() }; }
+function aisPut(id, o) { const b = AIS.boats.get(id) || { id }; for (const k in o) if (o[k] != null && o[k] !== "") b[k] = o[k]; b.ts = Date.now(); AIS.boats.set(id, b); aisDrawSoon(); }
+function aisMsg(m) {
+  const mt = m.MessageType, M = m.Message || {}, md = m.MetaData || {};
+  const P = M.PositionReport || M.StandardClassBPositionReport || M.ExtendedClassBPositionReport;
+  const id = String(md.MMSI || (P && P.UserID) || ""); if (!id) return;
+  if (P) aisPut(id, { lat:P.Latitude, lon:P.Longitude, sog:P.Sog, cog:P.Cog, hdg:P.TrueHeading, name:(md.ShipName || "").trim() });
+  if (mt === "ShipStaticData" && M.ShipStaticData) aisPut(id, { type:M.ShipStaticData.Type, dest:(M.ShipStaticData.Destination || "").trim(), name:(M.ShipStaticData.Name || md.ShipName || "").trim() });
+  if (mt === "ExtendedClassBPositionReport" && P) aisPut(id, { type:P.Type });
+}
+function aisSub() { const w = AIS.ws; if (!w || w.readyState !== 1) return; const b = aisBox(); w.send(JSON.stringify({ BoundingBoxes:[[[b.s, b.w], [b.n, b.e]]] })); }
+function aisOpen() {
+  aisClose(); const r = relayUrl(); if (!r) { AIS.err = "Service indisponible"; if (TAB === "ais") aisUi(); return; }
+  try { const w = new WebSocket(r.replace(/^http/, "ws") + "/ws"); AIS.ws = w;
+    w.onopen = () => { AIS.err = ""; aisSub(); if (TAB === "ais") aisUi(); };
+    w.onmessage = ev => { try { const m = JSON.parse(ev.data); if (m.error) { AIS.err = "Flux indisponible"; if (TAB === "ais") aisUi(); } else aisMsg(m); } catch (e) {} };
+    w.onerror = () => { AIS.err = "Connexion impossible"; if (TAB === "ais") aisUi(); };
+    w.onclose = () => { if (AIS.ws === w) { AIS.ws = null; if (AIS.on) { clearTimeout(AIS.rt); AIS.rt = setTimeout(aisOpen, 8000); } } };
+  } catch (e) { AIS.err = "Connexion impossible"; }
+}
+function aisClose() { clearTimeout(AIS.rt); if (AIS.ws) { const w = AIS.ws; AIS.ws = null; try { w.close(); } catch (e) {} } }
+function aisIcon(b) {
+  const c = AIS_T[aisCls(b.type)][1], h = (b.hdg != null && b.hdg < 360) ? b.hdg : (b.cog != null && b.cog < 360 ? b.cog : null);
+  const moving = (b.sog || 0) > .5 && h != null;
+  const svg = moving ? `<svg width="22" height="22" viewBox="-11 -11 22 22" style="transform:rotate(${Math.round(h)}deg)"><path d="M0-9 7 8 0 4-7 8Z" fill="${c}" stroke="#0f172a" stroke-width="1.5" stroke-linejoin="round"/></svg>` : `<svg width="14" height="14" viewBox="-7 -7 14 14"><circle r="4.5" fill="${c}" stroke="#0f172a" stroke-width="1.5"/></svg>`;
+  return L.divIcon({ className:"aisI", html:svg, iconSize:moving ? [22, 22] : [14, 14] });
+}
+function aisPop(b) {
+  const cls = AIS_T[aisCls(b.type)][0], age = Math.max(0, Math.round((Date.now() - b.ts) / 60000));
+  return `<b>${esc(b.name || "MMSI " + b.id)}</b><br>${cls}${(b.sog != null) ? " · " + (+b.sog).toFixed(1) + " kt" : ""}${(b.cog != null && b.cog < 360) ? " · cap " + Math.round(b.cog) + "°" : ""}${b.dest ? "<br>→ " + esc(b.dest) : ""}<br><small>il y a ${age} min</small>`;
+}
+let aisT = null;
+function aisDrawSoon() { if (!aisT) aisT = setTimeout(() => { aisT = null; aisDraw(); }, 700); }
+function aisDraw() {
+  if (!AIS.layer) return; const now = Date.now(), vb = map.getBounds().pad(.1); let n = 0;
+  for (const [id, b] of AIS.boats) {
+    const dead = now - b.ts > 15 * 60000 || b.lat == null || b.lon == null;
+    const show = !dead && AIS.on && (AIS.filt === "all" || aisCls(b.type) === AIS.filt) && vb.contains([b.lat, b.lon]);
+    if (dead) { if (b.mk) AIS.layer.removeLayer(b.mk); AIS.boats.delete(id); continue; }
+    if (!show || n > 700) { if (b.mk) { AIS.layer.removeLayer(b.mk); b.mk = null; } continue; }
+    n++; const ic = aisIcon(b);
+    if (!b.mk) { b.mk = L.marker([b.lat, b.lon], { icon:ic, pane:"ais", keyboard:false }).addTo(AIS.layer); b.mk.on("click", () => L.popup({ offset:[0, -6] }).setLatLng([b.lat, b.lon]).setContent(aisPop(b)).openOn(map)); }
+    else { b.mk.setLatLng([b.lat, b.lon]); b.mk.setIcon(ic); }
+  }
+  AIS.n = n; const c = document.getElementById("aisN"); if (c) c.textContent = n;
+}
+function aisSync() { aisClose(); if (!AIS.on) { AIS.boats.forEach(b => { if (b.mk) { AIS.layer.removeLayer(b.mk); b.mk = null; } }); return; } aisOpen(); }
+function aisInit() {
+  map.createPane("ais").style.zIndex = 640; AIS.layer = L.layerGroup().addTo(map);
+  let t = null; map.on("moveend", () => { clearTimeout(t); t = setTimeout(() => { if (AIS.on) { aisSub(); aisDraw(); } }, 1200); });
+  setInterval(aisDraw, 30000); if (AIS.on) aisSync(); devVerify();
+}
+function aisUi() {
+  if (TAB !== "ais") return; const off = !relayUrl();
+  $("#panel").innerHTML = `<div class="card">
+    <button class="btn" id="aOn" ${off ? "disabled" : ""} style="${AIS.on ? "background:#7f1d1d" : ""}">${off ? "Bientôt disponible" : AIS.on ? "Masquer les bateaux" : "🚢 Afficher les bateaux"}</button>
+    ${AIS.err && !off ? `<div style="color:#fca5a5;font-size:12px;margin-top:6px">${esc(AIS.err)}</div>` : ""}
+    ${AIS.on && !AIS.err ? `<div class="row" style="margin-top:8px"><span class="muted">Bateaux visibles</span><b id="aisN">${AIS.n || 0}</b></div>` : ""}</div>
+    <div class="card"><div style="display:flex;flex-wrap:wrap;gap:6px">${Object.entries(AIS_T).map(([id, [l, c]]) => `<button class="mini" data-af="${id}" style="${AIS.filt === id ? "outline:2px solid " + c : ""}"><span style="color:${c}">●</span> ${l}</button>`).join("")}</div></div>`;
+  $("#aOn").onclick = () => { AIS.on = !AIS.on; AIS.err = ""; aisSave(); aisSync(); aisDraw(); aisUi(); };
+  $("#panel").querySelectorAll("[data-af]").forEach(b => b.onclick = () => { AIS.filt = b.dataset.af; aisSave(); aisDraw(); aisUi(); });
+}
+// ---- accès développeur vérifié côté serveur (jeton connu du seul propriétaire du relais) ----
+const devTok = () => { try { return localStorage.getItem("marwind_dtok") || ""; } catch (e) { return ""; } };
+async function relayAdmin(tok) { const r = relayUrl(); if (!r) throw new Error("Relais non configuré"); const x = await fetch(r + "/admin/status", { headers:{ Authorization:"Bearer " + tok }, signal:AbortSignal.timeout(10000) }); if (!x.ok) throw new Error(x.status === 401 ? "Jeton incorrect" : "Relais injoignable (" + x.status + ")"); return x.json(); }
+async function devVerify() {
+  if (!relayUrl() || !devTok()) { DEVOK = false; return; }
+  try { await relayAdmin(devTok()); DEVOK = true; } catch (e) { DEVOK = false; }
+  authChrome(); navBuild(); if (TAB === "dev") devUi();
+}
+async function devRelaySave() {
+  const i = $("#dRelayUrl"), t = $("#dTok"), url = (i ? i.value : relayUrl()).trim().replace(/\/+$/, ""), tok = (t && t.value.trim()) || devTok();
+  DEV.rurl = url;
+  try { const x = await fetch(url + "/admin/status", { headers:{ Authorization:"Bearer " + tok }, signal:AbortSignal.timeout(10000) }); if (!x.ok) throw new Error(x.status === 401 ? "Jeton incorrect" : "Relais injoignable (" + x.status + ")"); const j = await x.json();
+    try { if (i) localStorage.setItem("marwind_relay", url); localStorage.setItem("marwind_dtok", tok); } catch (e) {} DEVOK = true; DEV.relay = "✓ Relais OK · clé AISStream " + j.key; authChrome(); navBuild();
+  } catch (e) { DEV.relay = "✗ " + (e.message === "Failed to fetch" ? "Relais injoignable" : e.message); }
+  devUi();
+}
+async function devRelayTest() {
+  const el = $("#dRelayMsg"); if (el) el.textContent = "…";
+  try { const j = await relayAdmin(devTok()); DEV.relay = "✓ Relais OK · clé AISStream " + j.key + (j.origin ? " · origine " + j.origin : ""); } catch (e) { DEV.relay = "✗ " + e.message; }
+  devUi();
+}
+// ================== barre d'onglets personnalisable ==================
+const ALLTABS = { navily:["⚓", "Ports"], routage:["🧭", "Route"], meteo:["🌬️", "Météo"], fish:["🎣", "Pêche"], ais:["🚢", "Bateaux"], fonds:["🌊", "Fonds"], social:["👥", "Communauté"], data:["📥", "Hors ligne"], ia:["🤖", "Assistant"], account:["👤", "Compte"], dev:["🛠️", "Dév"] };
+const FAV_MAX = 5; let FAVS = ["navily", "routage", "meteo", "fish"];
+function favsLoad() { try { const a = JSON.parse(localStorage.getItem("marwind_favs") || "null"); if (Array.isArray(a)) FAVS = a.filter(x => ALLTABS[x]).slice(0, FAV_MAX); } catch (e) {} }
+function favsSave() { try { localStorage.setItem("marwind_favs", JSON.stringify(FAVS)); } catch (e) {} }
+function navBuild() {
+  const items = [["carte", "🗺️", "Carte"], ...FAVS.filter(t => t !== "dev" || isDev()).map(t => [t, ALLTABS[t][0], ALLTABS[t][1]]), ["more", "⋯", "Plus"]];
+  $("#bnav").innerHTML = items.map(([n, i, l]) => `<button data-n="${n}" onclick="navGo('${n}')"><span>${i}</span><small>${l}</small></button>`).join("");
+  $("#tabs").innerHTML = items.filter(x => x[0] !== "carte").map(([n, i, l]) => `<button data-tab="${n}" class="${n === TAB ? "active" : ""}">${i} ${l}</button>`).join("");
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { goTab(b.dataset.tab); if (isMobile()) navShow(); });
+  bnavSync();
+}
+function favToggle(t) { const i = FAVS.indexOf(t); if (i >= 0) FAVS.splice(i, 1); else if (FAVS.length < FAV_MAX) FAVS.push(t); else { flashBanner("⚠️ " + FAV_MAX + " favoris maximum"); return; } favsSave(); navBuild(); moreUi(); }
+function favMove(t, d) { const i = FAVS.indexOf(t), j = i + d; if (i < 0 || j < 0 || j >= FAVS.length) return; [FAVS[i], FAVS[j]] = [FAVS[j], FAVS[i]]; favsSave(); navBuild(); moreUi(); }
+
 // ---- compte ----
 function accountUi() {
   if (TAB !== "account") return; const p = $("#panel"), u = authUser(), keep = p.scrollTop;
   if (!u) {
-    p.innerHTML = `<div class="card"><h3>👤 Connexion</h3><p class="muted" style="font-size:12px;margin:4px 0 8px">Retrouvez vos prises de pêche et vos réglages. Les comptes sont enregistrés sur cet appareil.</p>
+    p.innerHTML = `<div class="card"><h3>👤 Connexion</h3>
       <div class="seg"><button id="aLog" class="${AUTH.mode !== "reg" ? "on" : ""}">Se connecter</button><button id="aReg" class="${AUTH.mode === "reg" ? "on" : ""}">Créer un compte</button></div>
       <form id="aForm" autocomplete="on">${AUTH.mode === "reg" ? `<label class="flab">Nom ou pseudo</label><input id="aName" autocomplete="nickname" placeholder="Ex. Yann">` : ""}
         <label class="flab">E-mail</label><input id="aMail" type="email" autocomplete="email" inputmode="email" placeholder="vous@exemple.fr">
         <label class="flab">Mot de passe${AUTH.mode === "reg" ? " (8 caractères minimum)" : ""}</label><input id="aPw" type="password" autocomplete="${AUTH.mode === "reg" ? "new-password" : "current-password"}">
-        ${AUTH.mode === "reg" ? `<details style="margin-top:8px"><summary class="muted" style="font-size:12px">Code développeur (facultatif)</summary><input id="aDev" placeholder="MARW-XXXX-XXXX" autocapitalize="characters" style="margin-top:4px"></details>` : ""}
+        
         <div id="aErr" style="color:#fca5a5;font-size:12px;margin:6px 0"></div><button class="btn" type="submit">${AUTH.mode === "reg" ? "Créer mon compte" : "Se connecter"}</button></form>
-      <p class="muted" style="font-size:11px;margin-top:8px">Vous pouvez aussi utiliser l'appli <b>sans compte</b> : fermez ce panneau.${AUTH.mode === "reg" ? " Vos prises déjà enregistrées seront rattachées à ce compte." : ""}</p></div>`;
+      </div>`;
     $("#aLog").onclick = () => { AUTH.mode = "log"; accountUi(); }; $("#aReg").onclick = () => { AUTH.mode = "reg"; accountUi(); };
     $("#aForm").onsubmit = async (e) => { e.preventDefault(); const err = $("#aErr"), btn = e.target.querySelector("button[type=submit]"); err.textContent = ""; btn.disabled = true;
       try { if (AUTH.mode === "reg") await authRegister($("#aName").value, $("#aMail").value, $("#aPw").value, ($("#aDev") || {}).value); else await authLogin($("#aMail").value, $("#aPw").value); flashBanner("✅ Bienvenue !"); goTab("more"); }
@@ -1525,16 +1641,16 @@ function accountUi() {
     return;
   }
   const pr = u.prefs || {}, ports = SPOTS.filter(s => s.kind === "port").map(s => s.name).sort();
-  p.innerHTML = `<div class="card" style="display:flex;gap:12px;align-items:center"><span class="av big">${esc(initials(u.name))}</span><div style="min-width:0"><b>${esc(u.name)}</b>${u.role === "dev" ? ' <span class="pill">DÉV</span>' : ""}<br><span class="muted" style="font-size:12px">${esc(u.email)}</span></div></div>
+  p.innerHTML = `<div class="card" style="display:flex;gap:12px;align-items:center"><span class="av big" onclick="avReveal()">${esc(initials(u.name))}</span><div style="min-width:0"><b>${esc(u.name)}</b>${u.role === "dev" ? ' <span class="pill">DÉV</span>' : ""}<br><span class="muted" style="font-size:12px">${esc(u.email)}</span></div></div>
     <div class="card"><h3>⚙️ Mon profil de navigation</h3>
       <label class="flab">Nom du bateau</label><input id="pBoat" value="${esc(pr.boat || "")}" placeholder="Ex. Ar Mor">
       <div class="dsel"><label>Tirant d'eau (m)<input id="pDraft" type="number" min="0.3" max="8" step="0.1" value="${pr.draft || BATHY.draft}" style="width:100px"></label></div>
       <label class="flab">Port d'attache</label><select id="pHome"><option value="">—</option>${ports.map(n => `<option ${pr.home === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
       <label class="flab">Fond de carte au démarrage</label><select id="pBase">${[["uni", "Carte marine (terre jaune + profondeurs)"], ["clair", "Plan clair"], ["rues", "Plan rues"], ["sat", "Satellite"]].map(b => `<option value="${b[0]}" ${(pr.base || "uni") === b[0] ? "selected" : ""}>${b[1]}</option>`).join("")}</select>
       <button class="btn" style="margin-top:10px" id="pSave">💾 Enregistrer</button><div id="pMsg" class="muted" style="font-size:12px;margin-top:4px"></div></div>
-    <div class="card"><h3>💼 Mes données</h3><p class="muted" style="font-size:12px;margin:4px 0">${FISH.list.length} prise(s) de pêche sur ce compte. Sauvegardez-les pour les retrouver sur un autre appareil ou après un nettoyage du navigateur.</p>
+    <div class="card"><h3>💼 Mes données</h3>
       <button class="btn" style="background:#334155" id="uExp">⬇️ Exporter mes données</button><button class="btn" style="background:#334155;margin-top:4px" id="uImp">⬆️ Importer une sauvegarde</button></div>
-    ${u.role !== "dev" ? `<details class="card"><summary class="muted" style="font-size:12px">Espace développeur</summary><input id="dCode" placeholder="Code développeur" autocapitalize="characters" style="margin-top:6px"><button class="btn" style="background:#334155;margin-top:4px" id="dGo">Activer</button><div id="dMsg" style="font-size:12px;color:#fca5a5"></div></details>` : `<button class="btn" style="background:#334155" onclick="goTab('dev')">🛠️ Ouvrir l'espace développeur</button>`}
+    ${!isDev() ? (!AUTH.reveal ? "" : `<details class="card" open><summary class="muted" style="font-size:12px">Accès</summary><input id="dCode" type="password" placeholder="Code d'accès" autocomplete="off" style="margin-top:6px"><button class="btn" style="background:#334155;margin-top:4px" id="dGo">Activer</button><div id="dMsg" style="font-size:12px;color:#fca5a5"></div></details>`) : `<button class="btn" style="background:#334155" onclick="goTab('dev')">🛠️ Ouvrir l'espace développeur</button>`}
     <button class="btn" style="background:#334155;margin-top:8px" id="uOut">Se déconnecter</button>
     <button class="btn" style="background:none;color:#fca5a5;margin-top:4px;font-size:12px" id="uDel">Supprimer mon compte</button>`;
   $("#pSave").onclick = () => { u.prefs = { boat:$("#pBoat").value.trim(), draft:parseFloat($("#pDraft").value) || BATHY.draft, home:$("#pHome").value, base:$("#pBase").value }; lsSet("marwind_users", AUTH.users); authApplyPrefs(u); if (BATHY.on) bathyBuild(); $("#pMsg").textContent = "✓ Enregistré"; };
@@ -1587,6 +1703,8 @@ function devUi() {
       <button class="btn" style="background:#334155;margin-top:8px" onclick="devStats()">↻ Actualiser</button></div>
     <div class="card"><h3>🔌 Connexions</h3><button class="btn" onclick="devTests()">Tester tous les services</button>${DEV.tests ? `<div style="font-size:12px;line-height:1.6;margin-top:6px">${DEV.tests.map(esc).join("<br>")}</div>` : ""}
       <button class="btn" style="background:#334155;margin-top:6px" onclick="goTab('meteo');setTimeout(meteoDiag,200)">🔍 Diagnostic météo détaillé</button></div>
+    <div class="card"><h3>🚢 Relais AIS</h3>${AIS_RELAY_BAKED ? "" : `<label class="flab">Adresse du relais</label><input id="dRelayUrl" placeholder="https://….workers.dev" value="${esc(DEV.rurl || relayUrl())}">`}
+      <label class="flab">Jeton administrateur</label><input id="dTok" type="password" autocomplete="off" placeholder="${devTok() ? "•••• enregistré" : "Jeton du relais"}"><button class="btn" style="margin-top:6px" onclick="devRelaySave()">Vérifier le relais</button>${DEV.relay ? `<div style="font-size:12px;margin-top:6px;line-height:1.5">${esc(DEV.relay)}</div>` : ""}</div>
     <div class="card"><h3>🧪 Simulation</h3>
       <label class="trow"><input type="checkbox" id="dOff" ${DEV.offline ? "checked" : ""}> Simuler « hors ligne » (bloque tout le réseau)</label>
       <label class="flab">Position GPS simulée (lat, lon)</label><div style="display:flex;gap:6px"><input id="dLat" placeholder="47.55" value="${DEV.fake ? DEV.fake.lat : ""}"><input id="dLon" placeholder="-3.00" value="${DEV.fake ? DEV.fake.lon : ""}"></div>
@@ -1636,7 +1754,7 @@ function navShow() { if (isMobile()) sheetSet("half"); else if ($("#left").class
 
 authLoad();
 function initMap() {
-  map = L.map("map", { center:[48.3,-3.2], zoom:8, zoomControl:true });
+  map = L.map("map", { center:[48.3,-3.2], zoom:8, zoomControl:true, attributionControl:false });
   if (window.innerWidth < 900) $("#left").classList.add("hidden"); // panneau replié par défaut sur mobile
   const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:19, attribution:"© OpenStreetMap" });
   const carto = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", { subdomains:"abcd", maxZoom:20, attribution:"© OpenStreetMap contributors © CARTO" });
@@ -1659,7 +1777,7 @@ function initMap() {
   map.on("baselayerchange", e => { for (const n in BASEL) if (BASEL[n] === e.layer) { try { localStorage.setItem("marwind_base", n); } catch (x) {} } if (e.layer === osm || e.layer === carto) planCheck(e.layer); });
   L.control.layers({ "Aucun fond (carte marine hors ligne)": uni, "Plan clair (Esri) · idéal pour les profondeurs": clair, "Plan rues (Esri)": rues, "Plan CARTO": carto, "Plan OSM": osm, "Satellite": sat }, { "⚓ Balises OpenSeaMap": seamark, "🐟 Mes prises": FISH.layer }).addTo(map);
   L.control.scale({ metric:true }).addTo(map);
-  $("#bnav").innerHTML = NAVITEMS.map(([n, i, l]) => `<button data-n="${n}" onclick="navGo('${n}')"><span>${i}</span><small>${l}</small></button>`).join(""); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
+  favsLoad(); aisLoad(); navBuild(); aisInit(); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
   initBathy(); watchMapSize(); tilesInit(); setTimeout(() => { if (BATHY.on) bathyBuild(); bnavSync(); welcome(); }, 500); map.createPane("fish").style.zIndex = 650; FISH.layer.addTo(map); fishInit();
 
   spotLayer = L.layerGroup();
@@ -2003,11 +2121,11 @@ function bathyBuild() {
 }
 function bathyOfflineHtml() {
   return `<div style="margin:6px 0;padding:6px;border:1px solid #334155;border-radius:6px"><b style="font-size:11px">📥 Hors ligne (fluide, sans serveur)</b>
-      <div class="muted" style="font-size:10px;margin:3px 0">${BDB.keys && BDB.keys.size ? "En mémoire : " + [...BDB.keys].filter(k => k[0] === "0").length + " blocs de 0,5° (~" + Math.round([...BDB.keys].filter(k => k[0] === "0").length * 0.12) + " Mo)" : "Rien en mémoire : les fonds viennent du serveur EMODnet (plus lent)."}</div>
+      
       ${BDB.dl.on ? `<div style="font-size:11px">${esc(BDB.dl.msg)}</div><div style="height:6px;background:#334155;border-radius:3px;margin:3px 0"><div style="height:6px;border-radius:3px;background:#22c55e;width:${BDB.dl.total ? Math.round(100 * BDB.dl.done / BDB.dl.total) : 0}%"></div></div>`
       : `<div style="display:flex;gap:4px;flex-wrap:wrap"><button class="bt" id="bDlB" style="width:auto;padding:3px 8px;font-size:11px">Bretagne (~5 Mo)</button><button class="bt" id="bDlF" style="width:auto;padding:3px 8px;font-size:11px">Façade complète (~40 Mo)</button>${BDB.keys && BDB.keys.size ? `<button class="bt" id="bDlX" style="width:auto;padding:3px 8px;font-size:11px;background:#7f1d1d">Effacer</button>` : ""}</div>${BDB.dl.msg ? `<div style="font-size:11px;margin-top:3px">${esc(BDB.dl.msg)}</div>` : ""}`}
       ${BDB.dl.err ? `<div style="font-size:10px;color:#fca5a5;margin-top:3px">${esc(BDB.dl.err)}</div>` : ""}
-      <div class="muted" style="font-size:10px;margin-top:3px">Une seule fois, avec internet. Tailles estimées. Choisissez le fond « Aucun fond » pour une carte entièrement locale (terre jaune + fonds).</div></div>`;
+      </div>`;
 }
 function bathyOfflineBind(d) {
   const dl = (id, fn) => { const b = d.querySelector(id); if (b) b.onclick = fn; };
@@ -2021,7 +2139,7 @@ function bathyUi() {
   const d = $("#panel"), keepScroll = d.scrollTop;
   const nav = BATHY.mode === "nav", pale = BATHY.mode === "pale";
   const legend = !BATHY.on ? "" : pale
-    ? `<div style="margin-top:6px">${CARTE.map(([l, c]) => `<div class="lg"><i style="background:${c};border:1px solid #64748b"></i>${l}</div>`).join("")}<div class="muted" style="font-size:10px;margin-top:4px">Profondeur sous le zéro hydrographique (LAT) : le niveau réel dépend de la marée.</div></div>`
+    ? `<div style="margin-top:6px">${CARTE.map(([l, c]) => `<div class="lg"><i style="background:${c};border:1px solid #64748b"></i>${l}</div>`).join("")}</div>`
     : nav
     ? `<div style="margin-top:6px">${NAVC.map(([m, c, l]) => `<div class="lg"><i style="background:${c}"></i>${l}</div>`).join("")}<div class="lg"><i style="background:${NAV_DRY[1]}"></i>${NAV_DRY[0]}</div><div class="muted" style="font-size:10px;margin-top:4px">Tirant d'eau ${BATHY.draft.toFixed(1)} m + marge de sécurité ${BATHY.pilot.toFixed(1)} m${BATHY.tide ? (BATHY.st ? " + marée actuelle " + (BATHY.hNow >= 0 ? "+" : "") + BATHY.hNow.toFixed(1) + " m (" + esc(BATHY.st) + ")" : " (aucune station proche : marée ignorée)") : " · à basse mer (LAT)"}.</div></div>`
     : "";
@@ -2038,10 +2156,10 @@ function bathyUi() {
       <button class="bt" data-base="clair" style="width:auto;padding:3px 8px;font-size:11px;background:#334155">Plan clair</button>
       <button class="bt" data-base="rues" style="width:auto;padding:3px 8px;font-size:11px;background:#334155">Rues</button>
       <button class="bt" data-base="sat" style="width:auto;padding:3px 8px;font-size:11px;background:#334155">Satellite</button></div>
-    ${BATHY.msg ? `<div class="muted" style="font-size:10px;margin:4px 0">${esc(BATHY.msg)}</div>` : ""}
+    ${BATHY.msg ? `` : ""}
     ${bathyOfflineHtml()}
     ${legend}
-    <div class="muted" style="font-size:10px;margin-top:6px">Bathymétrie modélisée (maille native ~115 m, plus fine impossible), non vérifiée : ne remplace pas les cartes marines. Nécessite internet.</div></div>`;
+    </div>`;
   bathyOfflineBind(d);
   d.querySelector("#bOn").onchange = e => { BATHY.on = e.target.checked; try { localStorage.setItem("marwind_bathy", BATHY.on ? "1" : "0"); } catch (x) {} bathyBuild(); bathyUi(); };
   d.querySelectorAll("input[name=bm]").forEach(r => r.onchange = e => { BATHY.mode = e.target.value; BATHY.on = true; bathyBuild(); bathyUi(); });
@@ -2187,7 +2305,7 @@ function syncMarkers() {
 const MPP_LIMIT = 5000 / (96 / 2.54);
 function metersPerPixel() { return 156543.03392 * Math.cos(map.getCenter().lat * Math.PI / 180) / Math.pow(2, map.getZoom()); }
 function iconsVisible() { return metersPerPixel() <= MPP_LIMIT; }
-function setHint(txt, warn) { const h = document.getElementById("zoomHint"); if (!h) return; h.textContent = txt || ""; h.className = warn ? "warn" : ""; h.style.display = txt ? "block" : "none"; }
+function setHint(txt, warn) { const h = document.getElementById("zoomHint"); if (!h) return; txt = ""; h.textContent = txt || ""; h.className = warn ? "warn" : ""; h.style.display = txt ? "block" : "none"; }
 function refreshSpotVisibility() {
   if (!map || !spotLayer) return;
   const on = iconsVisible();
@@ -2408,7 +2526,7 @@ function osmInfoHtml(s) {
     ${s.cap ? `<div class="row"><span class="muted">Capacité</span><b>${s.cap} places</b></div>` : ""}
     ${s.tel ? `<div class="row"><span class="muted">Téléphone</span><b>${esc(s.tel)}</b></div>` : ""}
     ${s.web ? `<div class="row"><span class="muted">Site</span><a class="link" href="${esc(s.web)}" target="_blank" rel="noreferrer noopener">ouvrir ↗</a></div>` : ""}
-    <p class="muted" style="font-size:11px;margin:6px 0">Nom, position, capacité et contacts : OpenStreetMap (ODbL). Pour une réservation réelle, contactez la capitainerie (VHF, téléphone ou site).</p>
+    
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button class="btn" style="margin:0" onclick="useSpotAs('from','${s.id}')">🧭 Départ</button>
       <button class="btn" style="margin:0" onclick="useSpotAs('to','${s.id}')">🏁 Arrivée</button>
@@ -2428,6 +2546,7 @@ function renderPanel() {
   const p = $("#panel");
   if (TAB === "fonds") { bathyUi(); return; }
   if (TAB === "more") { moreUi(); return; }
+  if (TAB === "ais") { aisUi(); return; }
   if (TAB === "account") { accountUi(); return; }
   if (TAB === "dev") { devUi(); return; }
   if (TAB === "fish") { fishUi(); return; }
@@ -2442,7 +2561,7 @@ function renderPanel() {
           <div class="muted">${esc(spotLine(s))} · ${w.dir} ${w.wind} kt · <span class="${a.ok?"ok":"bad"}">${a.ok?"✔ Abri":"⚠️ Exposé"}</span></div>
         </div>`;
       }).join("") + (LISTN > 150 ? `<p class="muted" style="text-align:center;margin:8px 0">${LISTN - 150} autres lieux : précisez votre recherche.</p>` : "") +
-      `<p class="muted" style="font-size:11px;margin:8px 0">${SPOTS.length} lieux (dont ${OSM.n} issus d'OpenStreetMap, ${OSM.bulk ? "base hors ligne du " + esc(OSM.bulk.date) : "chargés au fil de votre navigation : zoomez à 1 cm = 5 km pour en charger d'autres"}).</p>`;
+      ``;
     const inp = $("#search");
     inp.oninput = () => { SEARCH = inp.value; renderPanel(); $("#search").focus(); };
   }
@@ -2470,7 +2589,7 @@ function renderPanel() {
       const xNow = (idx * 300 / (nT - 1)).toFixed(1), xSel = TT ? (TT.i * 300 / (nT - 1)).toFixed(1) : xNow;
       tideHtml = `
         <span class="chip ${T.ok ? "free" : "prem"}">${T.harm ? "Marées harmoniques TICON-4 · hors ligne" : T.ok ? "Modèle marin (Open-Meteo)" : "⚠️ Simulation — données marines indisponibles"}</span>
-        ${T.harm ? `<p class="muted" style="font-size:11px;margin:6px 0 0">Station de référence : <b>${esc(T.station.n)}</b> (${T.dist.toFixed(0)} mil.) · hauteurs au-dessus du zéro hydrographique</p>` : ""}
+        ${T.harm ? `` : ""}
         <div style="display:flex;justify-content:space-between;margin-top:8px">
           <span>Hauteur actuelle</span><b style="color:#38bdf8">${T.vals[idx].toFixed(2)} m</b>
         </div>
@@ -2481,13 +2600,13 @@ function renderPanel() {
           <line x1="${xNow}" x2="${xNow}" y1="0" y2="68" stroke="#94a3b8" stroke-dasharray="2 3"/>
           <line id="mTideCur" x1="${xSel}" x2="${xSel}" y1="0" y2="68" stroke="#f472b6" stroke-width="2"/>
         </svg>
-        <p class="muted" style="font-size:10px;margin:2px 0 6px">Hauteur d'eau sur 72 h (${T.harm ? "zéro hydrographique" : "référence MSL"}) — gris = maintenant, <span style="color:#f472b6">rose = heure du curseur</span> (<span id="mTideHere">${TT ? TT.v.toFixed(2) + " m · " + TT.txt : ""}</span>)</p>
-        ${METEO.tideSnap && METEO.tideSnap.gap > 0 ? `<p class="muted" style="font-size:10px;margin:0 0 6px">Point à terre : marée et houle calculées au point en mer le plus proche (${METEO.tideSnap.gap.toFixed(1)} mil.).</p>` : ""}
+        
+        ${METEO.tideSnap && METEO.tideSnap.gap > 0 ? `` : ""}
         ${nxt.map(e => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #334155;font-size:12px">
           <span>${e.type === "haute" ? "🌕" : "🌑"} Marée ${e.type}</span>
           <span><b>${e.t.slice(11, 16)}</b> <span class="muted">${e.t.slice(8, 10)}/${e.t.slice(5, 7)}</span> · <b>${e.v.toFixed(2)} m</b> <span class="muted">(${inTxt(e.ms)})</span></span>
         </div>`).join("")}
-        <p class="muted" style="font-size:10px;margin-top:6px">${T.harm ? "Prédiction astronomique (sans effet de la pression ni du vent), heures locales ; l'heure et la hauteur au port peuvent différer de la station de quelques minutes. Constantes : TICON-4 (CC BY 4.0). " : ""}Valeurs indicatives — vérifiez <a href="https://maree.shom.fr" target="_blank" rel="noopener" style="color:#38bdf8">maree.shom.fr</a> pour la navigation.</p>`;
+        `;
     }
     p.innerHTML = `
       <div class="card">
@@ -2521,7 +2640,7 @@ function renderPanel() {
           <div><div class="muted" style="font-size:10px">ÉTAT</div><div style="font-size:12px;font-weight:700" id="mTideState">${TT ? TT.txt : "…"}</div></div>
           <div><div class="muted" style="font-size:10px">HEURE</div><div style="font-size:12px;font-weight:700" id="mHourVal">${D.times[h].slice(5,16).replace("T"," ")} (${h - nowIdx(D) >= 0 ? "+" : ""}${h - nowIdx(D)} h)</div></div>
         </div>
-        <p class="muted" style="margin-top:10px;font-size:11px">Échéance : glissez pour explorer les 72 prochaines heures</p>
+        
         <input id="mHour" type="range" min="0" max="${Math.min(71, D.wind.length - 1)}" value="${h}" style="width:100%">
       </div>
       ${wgCard(D, mod)}`}
@@ -2529,17 +2648,15 @@ function renderPanel() {
         ${tideHtml}
       </div>
       <div class="card"><h3>Carte du vent</h3>
-        <p class="muted" style="margin:4px 0">Force et direction du vent sur la zone affichée de la carte (façade Manche + Atlantique) ; les flèches se recalent quand vous déplacez la carte, selon le modèle choisi (${mod.label}). Grille ${mod.step}° (~${Math.round(mod.step*60)} milles), soit jusqu'à ${Math.round(4.0/mod.step) * Math.round(2.0/mod.step)} flèches.</p>
+        
         <button class="btn" onclick="showWindOnMap()">🌬️ Afficher le vent sur la carte</button>
         <button class="btn" style="background:#7f1d1d" onclick="clearWind()">Masquer les flèches</button>
-        <button class="btn" style="background:#334155" onclick="meteoDiag()">🔍 Tester les fichiers météo (diagnostic)</button>
-        ${METEO.diag ? `<div style="margin-top:6px;font-size:11px;line-height:1.5">${METEO.diag.busy ? "⏳ Test en cours…<br>" : ""}${METEO.diag.lines.map(esc).join("<br>")}</div>` : ""}
+        
+        
         ${METEO.gridErr ? `<p style="font-size:11px;color:#fca5a5;margin-top:6px">⚠️ Dernière erreur du vent réel : ${esc(METEO.gridErr.slice(0, 160))}</p>` : ""}
-        ${METEO.grid ? `<p class="muted" style="margin-top:8px;font-size:11px">${METEO.grid.ok ? "✅ Données réelles" + (METEO.grid.partial ? " (incomplètes : " + METEO.grid.partial + " lot(s) en échec)" : "") : "⚠️ Simulation"} · ${METEO.grid.pts.length} points · échéance +${METEO.hour} h (cliquez une flèche pour le détail)</p>` : ""}
+        ${METEO.grid ? `` : ""}
       </div>
-      <div class="card"><h3>Sources officielles</h3>
-        ${WFILES.map(f => `<div style="padding:5px 0;border-bottom:1px solid #334155"><a href="${f.url}" target="_blank" rel="noopener" style="color:#38bdf8">${f.name}</a><div class="muted" style="font-size:11px">${f.desc}</div></div>`).join("")}
-      </div>`;
+      `;
     $("#mModel").onchange = e => { METEO.model = e.target.value; METEO.data = null; loadMeteoPoint(); if (METEO.grid) showWindOnMap(); };
     $("#mSpot").onchange = e => {
       const s = SPOTS.find(x => x.id === e.target.value); if (!s) return;
@@ -2589,7 +2706,7 @@ function renderPanel() {
         <div class="row"><span class="muted">Zone Météo-France</span><span style="font-size:12px">${zone(lastLon)}</span></div>
         <button class="btn" onclick="ROUTE.shown=true;computeAutoRoute();renderPanel()">Tracer la route sur la carte</button>
         <button class="btn" style="background:#7f1d1d" onclick="clearAllRoutes()" ${ROUTE.shown||hasRoute()?"":"disabled"}>✕ Effacer le routage</button>
-        <p class="muted" style="margin-top:6px;font-size:11px">Le routage est facultatif : efface-le pour parcourir la carte librement.</p>`
+        `
         : `
         <p class="muted" style="margin:8px 0">${MANUAL.on?"Cliquez sur la carte pour poser vos waypoints, dans l'ordre.":"Activez la pose de waypoints, puis cliquez sur la carte."}</p>
         <button class="btn" onclick="toggleManualPts()">${MANUAL.on?"⏸ Terminer la pose":"✏️ Poser mes waypoints"}</button>
@@ -2603,7 +2720,7 @@ function renderPanel() {
         <button class="btn" style="background:#7f1d1d" onclick="clearAllRoutes()" ${hasRoute()||MANUAL.on?"":"disabled"}>✕ Effacer le routage</button>`}
       </div>
       <div class="card"><h3>Fichiers météo recommandés</h3>
-        <p class="muted" style="margin:4px 0 8px">${dist===null?"Tracez une route pour obtenir les fichiers adaptés.":dist<=15?"Route courte : bulletins côtiers + marées suffisent.":dist<=55?"Route moyenne : ajoutez un GRIB haute résolution.":"Longue route : bulletins large + GRIB et routage conseillés."}</p>
+        
         ${files.map(f=>`<div style="border-top:1px solid #334155;padding:7px 0">
           <div class="row"><a class="link" href="${f.url}" target="_blank" rel="noreferrer">${esc(f.name)} ↗</a>
           <span class="chip ${f.tag==="Gratuit"?"free":f.tag==="Premium"?"prem":""}">${f.tag}</span></div>
@@ -2694,6 +2811,7 @@ function moveWp(i, ll) {
 }
 function flashBanner(msg) {
   const b = document.getElementById("manBanner"); if (!b) return;
+  if (!/^(⛔|⚠️|📍 Touchez)/.test(msg)) return;
   b.textContent = msg; b.style.display = "block";
   clearTimeout(flashBanner.t);
   flashBanner.t = setTimeout(() => { b.textContent = "✏️ Mode manuel : cliquez sur la carte pour poser vos waypoints"; updateBanner(); }, 3000);
@@ -2740,7 +2858,7 @@ function portTideHtml(s) {
   const day = (e) => { const d = e.t.slice(0, 10); return d === today ? "aujourd'hui" : d === tom ? "demain" : e.t.slice(8, 10) + "/" + e.t.slice(5, 7); };
   return `<div class="card" style="margin-top:8px"><h3>🌊 Marées</h3>
     ${nx.map(e => `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #334155;font-size:12px"><span>${e.type === "haute" ? "🌕 Pleine mer" : "🌑 Basse mer"}</span><span><b>${e.t.slice(11, 16)}</b> <span class="muted">${day(e)}</span> · <b>${e.v.toFixed(2)} m</b></span></div>`).join("")}
-    <p class="muted" style="font-size:10px;margin:6px 0 0">Station ${esc(H.station.n)} (${H.dist.toFixed(0)} mil.)${cf ? " · coefficient ≈ " + cf : ""} · calcul hors ligne, hauteurs au-dessus du zéro hydrographique. Indicatif : consultez le SHOM.</p></div>`;
+    </div>`;
 }
 function renderDrawer() {
   const d = $("#drawer");
@@ -2797,7 +2915,7 @@ function renderDrawer() {
         <p class="muted" style="margin-top:6px">Numéro de carte</p><input id="bCard" placeholder="4242 4242 4242 4242" value="${BOOK.card}">
         <div class="row" style="margin-top:8px"><span class="muted">Total estimé</span><b class="tot" style="color:#34d399">${s.price*BOOK.nights + Math.round(BOOK.loa*.5)} €</b></div>
         <button class="btn green" id="bPay" ${BOOK.card.replace(/\D/g,"").length<12||!BOOK.name.trim()?"disabled":""} onclick="pay('${s.id}')">Payer et confirmer</button>
-        <p class="muted" style="text-align:center;margin-top:4px">Démo : aucun paiement réel.</p>
+        
       </div>` : ""}
       ${s.kind==="port" && BOOK.step==="confirme" && BOOKINGS[0] ? `
       <div class="card" style="text-align:center;border-color:#047857;background:rgba(6,78,59,.3)">
