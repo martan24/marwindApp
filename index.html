@@ -2111,43 +2111,8 @@ async function bathyDownload(name, S, W, N, E) {
 async function bathyOfflineClear() { try { await bClear(); BDB.keys = new Set(); BDB.mem.clear(); BDB.dl.msg = "Données hors ligne effacées"; BATHY.grid = null; BATHY.cache = []; if (BATHY.on || BATHY.iso) bathyEnsure(); } catch (e) { BDB.dl.err = "Effacement impossible"; } if (BATHY.open) bathyUi(); }
 const BPRE = { bret:["Bretagne", 47.0, -5.5, 49.0, -1.0], fac:["façade Dunkerque → Hendaye", 43.0, -6.5, 51.5, 3.0] };
 async function bathyFetchGrid(S, W, N, E, maxPx) {
-  let g = null, err = null;
-  try { g = await bathyFetchLocal(S, W, N, E, maxPx); } catch (e) {}
-  if (!g) try { g = await bathyFetchNet(S, W, N, E, maxPx); } catch (e) { err = e; }
-  const m = await littoMerge(S, W, N, E, maxPx, g).catch(() => null);   // Litto3D prioritaire près des côtes
-  if (m) return m; if (g) return g; throw err || new Error("aucune donnée");
-}
-// ============ Litto3D® (Shom - IGN) : MNT 5 m du littoral breton, prioritaire sur EMODnet là où il existe ============
-// Tuiles préparées par tools/litto3d_tiles.py : 0,01° × 0,01°, 200×200 mailles, Int16 gzip, décimètres rapportés au zéro hydrographique.
-const LITTO = { base:"litto3d/", idx:null, p:null, mem:new Map() };
-function littoIndex() {
-  return LITTO.p || (LITTO.p = fetch(LITTO.base + "index.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : null)
-    .then(j => { if (j && Array.isArray(j.tiles) && j.tiles.length) { j.set = new Set(j.tiles); LITTO.idx = j; try { map.attributionControl.addAttribution("Litto3D® © Shom-IGN"); } catch (e) {} } return LITTO.idx; }).catch(() => null));
-}
-async function littoTile(k) {
-  if (LITTO.mem.has(k)) { const v = LITTO.mem.get(k); LITTO.mem.delete(k); LITTO.mem.set(k, v); return v; }
-  let a = null;
-  try {
-    const r = await fetch(LITTO.base + "t/" + k + ".bin"), raw = r.ok ? await r.arrayBuffer() : null;   // le cache HTTP du navigateur garde les tuiles déjà vues
-    if (raw) { const u = new Uint8Array(raw); a = new Int16Array(u[0] === 0x1f && u[1] === 0x8b ? (await gz(u, true)).buf : u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength)); }
-  } catch (e) { a = null; }
-  LITTO.mem.set(k, a); if (LITTO.mem.size > 120) LITTO.mem.delete(LITTO.mem.keys().next().value); return a;
-}
-async function littoMerge(S, W, N, E, maxPx, g) {
-  const ix = await littoIndex(); if (!ix) return null;
-  const T = ix.tile, n = ix.n, res = ix.res, keys = [];
-  for (let a = Math.floor(S / T); a <= Math.floor(N / T); a++) for (let o = Math.floor(W / T); o <= Math.floor(E / T); o++) if (ix.set.has(a + "_" + o)) keys.push(a + "_" + o);
-  if (!keys.length || keys.length > 900) return null;
-  const dy = Math.max(res, (N - S) / maxPx), dx = Math.max(res, (E - W) / maxPx);
-  if (g && dy > g.dy * 0.8 && dx > g.dx * 0.8) return null;                           // vue trop large : EMODnet suffit
-  const tiles = new Map(); await Promise.all(keys.map(async k => tiles.set(k, await littoTile(k))));
-  const w = Math.ceil((E - W) / dx), h = Math.ceil((N - S) / dy), v = new Float32Array(w * h); let hit = 0;
-  for (let j = 0; j < h; j++) { const lat = N - (j + 0.5) * dy, a = Math.floor(lat / T), r = Math.min(n - 1, Math.floor(((a + 1) * T - lat) / res));
-    for (let i = 0; i < w; i++) { const lon = W + (i + 0.5) * dx, o = Math.floor(lon / T), t = tiles.get(a + "_" + o);
-      if (t) { const x = t[r * n + Math.min(n - 1, Math.floor((lon - o * T) / res))]; if (x !== BNONE) { v[j * w + i] = x / 10; hit++; continue; } }
-      const e = g ? gSample(g, lat, lon) : null; v[j * w + i] = e === null ? NaN : e; } }
-  if (!hit) return null;
-  return { v, w, h, W, N, E:W + w * dx, S:N - h * dy, dx, dy, litto:hit / (w * h) };
+  try { const g = await bathyFetchLocal(S, W, N, E, maxPx); if (g) return g; } catch (e) {}
+  return bathyFetchNet(S, W, N, E, maxPx);
 }
 async function bathyFetchNet(S, W, N, E, maxPx) {
   const GT = await loadGeoTiff(), nat = 1 / 960;                          // maille native : 1/16 de minute d'arc
@@ -2284,7 +2249,7 @@ function bathyDraw() {
     if (BATHY.on) BATHY.navOv = L.imageOverlay(bathyImage(g), [[g.S, g.W], [g.N, g.E]], { opacity:BATHY.op, pane:"bathy", interactive:false }).addTo(map);
   }
   if (BATHY.iso) drawIso(g);
-  if (!g.stat) { let mn = 1e9, mx = -1e9, n = 0; for (let i = 0; i < g.v.length; i += 7) { const x = g.v[i]; if (x === x) { n++; if (x < mn) mn = x; if (x > mx) mx = x; } } g.stat = (n ? `fonds lus : ${(-mx).toFixed(0)} à ${(-mn).toFixed(0)} m` : "aucune donnée dans cette zone") + (g.litto ? " · Litto3D 5 m près des côtes" : ""); }
+  if (!g.stat) { let mn = 1e9, mx = -1e9, n = 0; for (let i = 0; i < g.v.length; i += 7) { const x = g.v[i]; if (x === x) { n++; if (x < mn) mn = x; if (x > mx) mx = x; } } g.stat = n ? `fonds lus : ${(-mx).toFixed(0)} à ${(-mn).toFixed(0)} m` : "aucune donnée dans cette zone"; }
   BATHY.msg = `✓ ${g.stat} · maille ~${Math.round(g.dy * 111320)} m` + (BATHY.iso ? ` · isobathes tous les ${BATHY.step} m (plus fines en zoomant)` : "");
   if (BATHY.open) bathyUi();
 }
