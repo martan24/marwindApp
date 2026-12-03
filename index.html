@@ -1698,6 +1698,105 @@ async function devRelayTest() {
   try { const j = await relayAdmin(devTok()); DEV.relay = "✓ Relais OK · clé AISStream " + j.key + (j.origin ? " · origine " + j.origin : ""); } catch (e) { DEV.relay = "✗ " + e.message; }
   devUi();
 }
+// ================== ⚠️ DANGERS SIGNALÉS PAR LES UTILISATEURS (rochers, épaves non cartographiés) ==================
+// Appui long sur la carte (ou bouton ⚠️ « à ma position ») → signalement. Partagé entre tous via une petite base Supabase gratuite
+// (adresse + clé publique ci-dessous) ; sans base configurée, les signalements restent sur cet appareil.
+// Modération simple : chacun peut confirmer 👍 ou signaler une erreur 🚩 ; un danger contesté par 3 personnes de plus que de confirmations est masqué.
+const ROCK_DB_BAKED = { url:"", key:"" };   // ex. { url:"https://xxxx.supabase.co", key:"clé anon publique" }
+const ROCK_KINDS = { rocher:["Rocher qui découvre", "#f97316"], immerge:["Roche toujours immergée", "#ef4444"], epave:["Épave", "#a855f7"], autre:["Autre danger", "#eab308"] };
+const ROCKS = { list:[], layer:null, err:"", loaded:{}, busy:false };
+function rockDb() { let o = ROCK_DB_BAKED; if (!o.url) { try { o = JSON.parse(localStorage.getItem("marwind_rockdb") || "{}"); } catch (e) { o = {}; } } return o && o.url && o.key ? { url:o.url.replace(/\/+$/, ""), key:o.key } : null; }
+function devId() { let d = null; try { d = localStorage.getItem("marwind_dev_id"); if (!d) { d = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("marwind_dev_id", d); } } catch (e) { d = "anon"; } return d; }
+function rocksLocal() { try { const a = JSON.parse(localStorage.getItem("marwind_rocks") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function rocksLocalSave(a) { try { localStorage.setItem("marwind_rocks", JSON.stringify(a.slice(-300))); } catch (e) {} }
+const rockHidden = r => (r.flags || 0) >= 3 && (r.flags || 0) > (r.confirms || 0);
+async function rockApi(path, opt = {}) {
+  const db = rockDb(); if (!db) throw new Error("base non configurée");
+  const rq = await fetch(db.url + "/rest/v1/" + path, Object.assign({ signal:AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined }, opt, { headers:Object.assign({ apikey:db.key, Authorization:"Bearer " + db.key, "Content-Type":"application/json" }, opt.headers || {}) }));
+  if (!rq.ok) { const t = await rq.text().catch(() => ""); const e = new Error("HTTP " + rq.status + " " + t.slice(0, 120)); e.status = rq.status; throw e; }
+  const t = await rq.text(); return t ? JSON.parse(t) : null;
+}
+async function rocksLoad() {
+  if (!map || ROCKS.busy) return; const db = rockDb();
+  if (!db) { ROCKS.list = rocksLocal(); rocksDraw(); return; }
+  const b = map.getBounds().pad(0.5), key = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(v => v.toFixed(1)).join(",");
+  if (ROCKS.loaded[key] && Date.now() - ROCKS.loaded[key] < 120000) return; ROCKS.busy = true;
+  try {
+    const a = await rockApi(`rocks?select=*&lat=gte.${b.getSouth().toFixed(4)}&lat=lte.${b.getNorth().toFixed(4)}&lon=gte.${b.getWest().toFixed(4)}&lon=lte.${b.getEast().toFixed(4)}&limit=1000`);
+    const byId = new Map(ROCKS.list.map(x => [String(x.id), x])); a.forEach(x => byId.set(String(x.id), x)); ROCKS.list = [...byId.values()];
+    try { localStorage.setItem("marwind_rocks_cache", JSON.stringify(ROCKS.list.slice(-1500))); } catch (e) {}
+    ROCKS.loaded[key] = Date.now(); ROCKS.err = "";
+  } catch (e) { ROCKS.err = String(e.message || e); if (!ROCKS.list.length) { try { ROCKS.list = JSON.parse(localStorage.getItem("marwind_rocks_cache") || "[]"); } catch (x) {} } }
+  ROCKS.busy = false; rocksDraw();
+}
+function rockIcon(r) { const c = (ROCK_KINDS[r.kind] || ROCK_KINDS.autre)[1]; return L.divIcon({ className:"", iconSize:[24, 22], iconAnchor:[12, 14], html:`<svg width="24" height="22" viewBox="0 0 24 22"><path d="M12 2 23 20H1Z" fill="${c}" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/><text x="12" y="17.5" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">!</text></svg>` }); }
+function rockPop(r) {
+  const k = (ROCK_KINDS[r.kind] || ROCK_KINDS.autre)[0], d = r.created_at ? new Date(r.created_at).toLocaleDateString("fr-FR") : "", shared = !!rockDb() && !r.local;
+  return `<b>⚠️ ${esc(k)}</b>${r.note ? "<br>" + esc(r.note) : ""}<br><small>Signalé le ${d}${shared ? ` · 👍 ${r.confirms || 0} · 🚩 ${r.flags || 0}` : " · visible sur cet appareil uniquement"}</small>
+    ${shared ? `<div style="display:flex;gap:6px;margin-top:6px"><button class="mini" onclick="rockVote('${r.id}',1)">👍 Je confirme</button><button class="mini" onclick="rockVote('${r.id}',-1)">🚩 Erreur</button></div>` : `<div style="margin-top:6px"><button class="mini" onclick="rockDelLocal('${r.id}')">Supprimer</button></div>`}
+    <div style="font-size:10px;color:#64748b;margin-top:4px">Signalement d'utilisateur, non vérifié : ne remplace pas les cartes marines officielles.</div>`;
+}
+function rocksDraw() {
+  if (!ROCKS.layer) return; ROCKS.layer.clearLayers();
+  ROCKS.list.forEach(r => { if (rockHidden(r)) return; L.marker([r.lat, r.lon], { icon:rockIcon(r), pane:"rocks", keyboard:false }).bindPopup(() => rockPop(r)).addTo(ROCKS.layer); });
+}
+function rockForm(lat, lon, viaGps) {
+  const id = "rf" + Date.now();
+  L.popup({ maxWidth:260 }).setLatLng([lat, lon]).setContent(`<div id="${id}"><b>⚠️ Signaler un danger ${viaGps ? "à ma position" : "ici"}</b>
+    <div style="font-size:11px;color:#64748b">${lat.toFixed(5)}, ${lon.toFixed(5)}</div>
+    <select id="${id}k" style="width:100%;margin:6px 0">${Object.entries(ROCK_KINDS).map(([k, [l]]) => `<option value="${k}">${l}</option>`).join("")}</select>
+    <input id="${id}n" maxlength="200" placeholder="Précision (facultatif) : découvre à mi-marée…" style="width:100%">
+    <label style="display:flex;gap:6px;align-items:flex-start;font-size:11px;margin:6px 0"><input type="checkbox" id="${id}c" style="width:auto;flex:none;margin-top:2px"> J'ai vu ce danger moi-même, à cet endroit.</label>
+    <button class="btn" id="${id}b">Envoyer</button>
+    <div style="font-size:10px;color:#64748b;margin-top:4px">${rockDb() ? "Visible par tous les utilisateurs." : "Enregistré sur cet appareil (partage pas encore activé)."}</div></div>`).openOn(map);
+  setTimeout(() => { const b = document.getElementById(id + "b"); if (!b) return; b.onclick = async () => {
+    if (!document.getElementById(id + "c").checked) { flashBanner("⚠️ Cochez la case pour confirmer que vous avez vu ce danger"); return; }
+    b.disabled = true; b.textContent = "…";
+    await rockAdd({ lat:+lat.toFixed(5), lon:+lon.toFixed(5), kind:document.getElementById(id + "k").value, note:document.getElementById(id + "n").value.trim().slice(0, 200) });
+    map.closePopup();
+  }; }, 50);
+}
+async function rockAdd(r) {
+  const day = new Date().toISOString().slice(0, 10); let n = 0; try { const o = JSON.parse(localStorage.getItem("marwind_rock_day") || "{}"); n = o.d === day ? o.n : 0; } catch (e) {}
+  if (n >= 10) { flashBanner("⚠️ 10 signalements maximum par jour"); return; }
+  try { localStorage.setItem("marwind_rock_day", JSON.stringify({ d:day, n:n + 1 })); } catch (e) {}
+  if (rockDb()) {
+    try { const a = await rockApi("rocks", { method:"POST", headers:{ Prefer:"return=representation" }, body:JSON.stringify(Object.assign({ dev:devId() }, r)) }); ROCKS.list.push(a[0]); rocksDraw(); flashBanner("✅ Merci ! Danger signalé à tous les utilisateurs"); return; }
+    catch (e) { flashBanner("⚠️ Envoi impossible (" + (e.message || e) + ") : enregistré sur cet appareil"); }
+  } else flashBanner("✅ Danger enregistré sur cet appareil");
+  const loc = Object.assign({ id:"l" + Date.now().toString(36), local:true, created_at:new Date().toISOString() }, r), a = rocksLocal(); a.push(loc); rocksLocalSave(a); ROCKS.list.push(loc); rocksDraw();
+}
+function rockDelLocal(id) { rocksLocalSave(rocksLocal().filter(x => x.id !== id)); ROCKS.list = ROCKS.list.filter(x => String(x.id) !== String(id)); map.closePopup(); rocksDraw(); }
+async function rockVote(id, v) {
+  try { await rockApi("rock_votes", { method:"POST", body:JSON.stringify({ rock_id:+id, dev:devId(), vote:v }) }); const r = ROCKS.list.find(x => String(x.id) === String(id)); if (r) { if (v > 0) r.confirms = (r.confirms || 0) + 1; else r.flags = (r.flags || 0) + 1; } flashBanner(v > 0 ? "👍 Merci, confirmation enregistrée" : "🚩 Merci, erreur signalée"); }
+  catch (e) { flashBanner(e.status === 409 ? "ℹ️ Vous avez déjà donné votre avis sur ce danger" : "⚠️ Vote impossible : " + (e.message || e)); }
+  map.closePopup(); rocksDraw();
+}
+async function rockHere() { flashBanner("📍 Recherche de votre position…"); const p = await getUserPos(true); if (!p) { flashBanner("⚠️ Position GPS indisponible : faites un appui long sur la carte à l'endroit du danger"); return; } map.setView([p.lat, p.lon], Math.max(map.getZoom(), 14)); rockForm(p.lat, p.lon, true); }
+// dangers proches d'une route (< ~55 m) : utilisés par la vérification de route
+function rocksNear(pts, nm = 0.03) {
+  const out = []; if (!pts || pts.length < 2) return out;
+  for (const r of ROCKS.list) { if (rockHidden(r)) continue; const q = [r.lat, r.lon];
+    for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], k = Math.cos(a[0] * Math.PI / 180), ax = (b[1] - a[1]) * k, ay = b[0] - a[0], px = (q[1] - a[1]) * k, py = q[0] - a[0], t = Math.max(0, Math.min(1, (px * ax + py * ay) / (ax * ax + ay * ay || 1))), dd = Math.hypot(px - ax * t, py - ay * t) * 60;
+      if (dd < nm) { const h = q.slice(); h.rock = true; out.push(h); break; } } }
+  return out;
+}
+function rocksInit() {
+  map.createPane("rocks").style.zIndex = 645; ROCKS.layer = L.layerGroup().addTo(map);
+  try { ROCKS.list = rockDb() ? JSON.parse(localStorage.getItem("marwind_rocks_cache") || "[]") : []; } catch (e) {}
+  ROCKS.list = ROCKS.list.concat(rocksLocal()); rocksDraw();
+  map.on("contextmenu", e => rockForm(e.latlng.lat, e.latlng.lng, false));   // appui long (mobile) ou clic droit
+  let t = null; map.on("moveend", () => { clearTimeout(t); t = setTimeout(rocksLoad, 800); }); rocksLoad();
+  const C = L.control({ position:"topleft" }); C.onAdd = () => { const b = L.DomUtil.create("button", "rockbtn"); b.title = "Signaler un danger à ma position"; b.textContent = "⚠️"; b.style.cssText = "width:34px;height:34px;border-radius:6px;border:2px solid rgba(0,0,0,.2);background:#fff;font-size:17px;cursor:pointer"; L.DomEvent.disableClickPropagation(b); b.onclick = rockHere; return b; }; C.addTo(map);
+}
+async function rockDbSave() {
+  const u = ($("#dRkUrl") || {}).value || "", k = ($("#dRkKey") || {}).value || "";
+  try { localStorage.setItem("marwind_rockdb", JSON.stringify({ url:u.trim(), key:k.trim() })); } catch (e) {}
+  DEV.rock = "…"; devUi();
+  try { await rockApi("rocks?select=id&limit=1"); DEV.rock = "✓ Base des dangers joignable : les signalements sont partagés"; ROCKS.loaded = {}; rocksLoad(); }
+  catch (e) { DEV.rock = "✗ " + (e.message || e); }
+  devUi();
+}
 // ================== barre d'onglets personnalisable ==================
 const ALLTABS = { navily:["⚓", "Ports"], routage:["🧭", "Route"], meteo:["🌬️", "Météo"], fish:["🎣", "Pêche"], ais:["🚢", "Bateaux"], fonds:["🌊", "Fonds"], social:["👥", "Communauté"], data:["📥", "Hors ligne"], ia:["🤖", "Assistant"], account:["👤", "Compte"], dev:["🛠️", "Dév"] };
 const FAV_MAX = 5; let FAVS = ["navily", "routage", "meteo", "fish"];
@@ -1796,6 +1895,7 @@ function devUi() {
       <button class="btn" style="background:#334155;margin-top:6px" onclick="goTab('meteo');setTimeout(meteoDiag,200)">🔍 Diagnostic météo détaillé</button></div>
     <div class="card"><h3>🚢 Relais AIS</h3>${AIS_RELAY_BAKED ? "" : `<label class="flab">Adresse du relais</label><input id="dRelayUrl" placeholder="https://….workers.dev" value="${esc(DEV.rurl || relayUrl())}">`}
       <label class="flab">Jeton administrateur</label><input id="dTok" type="password" autocomplete="off" placeholder="${devTok() ? "•••• enregistré" : "Jeton du relais"}"><button class="btn" style="margin-top:6px" onclick="devRelaySave()">Vérifier le relais</button>${DEV.relay ? `<div style="font-size:12px;margin-top:6px;line-height:1.5">${esc(DEV.relay)}</div>` : ""}</div>
+    <div class="card"><h3>⚠️ Base des dangers signalés</h3>${ROCK_DB_BAKED.url ? `<p class="muted" style="font-size:12px">Intégrée à l'appli.</p>` : `<label class="flab">Adresse Supabase</label><input id="dRkUrl" placeholder="https://xxxx.supabase.co" value="${esc((rockDb() || {}).url || "")}"><label class="flab">Clé publique (anon)</label><input id="dRkKey" autocomplete="off" value="${esc((rockDb() || {}).key || "")}"><button class="btn" style="margin-top:6px" onclick="rockDbSave()">Enregistrer et tester</button>`}${DEV.rock ? `<div style="font-size:12px;margin-top:6px">${esc(DEV.rock)}</div>` : ""}</div>
     <div class="card"><h3>🧪 Simulation</h3>
       <label class="trow"><input type="checkbox" id="dOff" ${DEV.offline ? "checked" : ""}> Simuler « hors ligne » (bloque tout le réseau)</label>
       <label class="flab">Position GPS simulée (lat, lon)</label><div style="display:flex;gap:6px"><input id="dLat" placeholder="47.55" value="${DEV.fake ? DEV.fake.lat : ""}"><input id="dLon" placeholder="-3.00" value="${DEV.fake ? DEV.fake.lon : ""}"></div>
@@ -1888,6 +1988,7 @@ function initMap() {
     }
   });
   map.on("moveend", windViewSync);
+  rocksInit();
 }
 
 
@@ -2357,6 +2458,7 @@ async function gridBlock(hits) {
   const seen = new Set(), R = GMODE === "fine" ? 8 : 3;
   const landAt = async (la, lo) => { const [X, Y] = llPx(la, lo, PL_Z), m = await landMask(PL_Z, Math.floor(X / 256), Math.floor(Y / 256)); return !!(m && m[(Math.floor(Y) % 256) * 256 + (Math.floor(X) % 256)]); };
   for (const h of hits) { const [hx, hy] = cellOf(h);
+    if (h.rock) { for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const x = hx + dx, y = hy + dy; if (x >= 0 && x < NX && y >= 0 && y < NY) { LANDG[x * NY + y] = 1; NEARD[x * NY + y] = 0; } } continue; }
     for (let dx = -R; dx <= R; dx++) for (let dy = -R; dy <= R; dy++) {
       const x = hx + dx, y = hy + dy, v = x * NY + y; if (x < 0 || x >= NX || y < 0 || y >= NY || seen.has(v) || LANDG[v]) continue; seen.add(v);
       const c = cellCenter(x, y), qa = GRID.dLat * 0.3, qo = GRID.dLon * 0.3;
@@ -2378,7 +2480,7 @@ async function routeLandHits(pts, skipEndsNM = 0.08) {
     }
     run += L0;
   }
-  return hits;
+  return hits.concat(rocksNear(pts));
 }
 function setBase(k) {
   if (!BASEL) return;
@@ -2972,7 +3074,7 @@ async function routeRefine(path, a, b) {
   const hits = await routeLandHits(p.pts); if (id !== ROUTE_REF) return; drawAutoRoute(p); if (hits.length) routeWarn(hits, routeLayers);
 }
 function routeWarn(hits, arr) {
-  hits.slice(0, 30).forEach(h => arr.push(L.circleMarker(h, { radius:9, color:"#ef4444", weight:3, fillOpacity:.15 }).addTo(map).bindTooltip("⚠️ Terre ou haut-fond sur la route")));
+  hits.slice(0, 30).forEach(h => arr.push(L.circleMarker(h, { radius:9, color:"#ef4444", weight:3, fillOpacity:.15 }).addTo(map).bindTooltip(h.rock ? "⚠️ Danger signalé par un utilisateur sur la route" : "⚠️ Terre ou haut-fond sur la route")));
   flashBanner("⚠️ La route touche la terre à " + hits.length + " endroit(s) (cercles rouges) : ajoutez un waypoint pour contourner");
 }
 function drawAutoRoute(path) {
