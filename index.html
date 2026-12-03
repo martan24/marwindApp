@@ -2294,7 +2294,7 @@ function landSync() {
 // De loin : polygones GSHHG intégrés (légers, ~100 m). De près (à partir de 1 cm ≈ 1 km) : trait de côte précis,
 // lu dans les tuiles du plan clair Esri (terre grise / mer bleutée, détail de l'ordre du mètre), recoloré en jaune.
 // Les mêmes masques servent à vérifier qu'une route ne touche jamais la terre. Sans réseau ni tuile enregistrée : retour aux polygones GSHHG.
-const PL_MINZ = 13, PL_Z = 15, PL_MAXZ = 17, PL_SRC = [TILEDEF.planign.url, "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"];   // Plan IGN (France), sinon plan Esri
+const PL_MINZ = 13, PL_Z = 14, PL_MAXZ = 16, PL_SRC = ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"];   // plan Esri : contours nets, sans estran ni écritures (le Plan IGN, trop chargé, donnait une côte imprécise)
 const PLM = new Map();   // masques terre/mer déjà calculés (z/x/y → Uint8Array 256×256, 1 = terre)
 const llPx = (la, lo, z) => { const n = 256 * 2 ** z, rr = la * Math.PI / 180; return [(lo + 180) / 360 * n, (1 - Math.log(Math.tan(rr) + 1 / Math.cos(rr)) / Math.PI) / 2 * n]; };
 const pxLL = (x, y, z) => { const n = 256 * 2 ** z, lo = x / n * 360 - 180, la = Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI; return [la, lo]; };
@@ -2409,7 +2409,7 @@ function initBathy() {
   map.createPane("land").style.zIndex = 255;
   { const rd = L.canvas({ pane:"land", padding:0.4 }), st = { renderer:rd, stroke:false, fillColor:CARTE[0][1], fillOpacity:1, interactive:false, smoothFactor:1.2 };   // un tracé par polygone : les recouvrements ne se « soustraient » pas (règle pair-impair)
     BATHY.land = L.layerGroup(LAND_COARSE.concat(decodeLand(LAND_GSHHG)).map(r => L.polygon(r, st))); }
-  BATHY.fland = new L.GridLayer.FineLand({ pane:"land", attribution:"Trait de côte © IGN, Esri", minZoom:PL_MINZ, maxZoom:20, keepBuffer:2, updateWhenZooming:false });
+  BATHY.fland = new L.GridLayer.FineLand({ pane:"land", attribution:"Trait de côte © Esri", minZoom:PL_MINZ, maxZoom:20, keepBuffer:2, updateWhenZooming:false });
   map.on("zoomend", landSync);
   const bgSync = () => { const u = BASEL && BASEL.uni && map.hasLayer(BASEL.uni); document.getElementById("map").style.background = u ? "#cfe3f5" : ""; };
   map.on("baselayerchange", () => setTimeout(() => { landSync(); bgSync(); }, 0)); landSync();
