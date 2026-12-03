@@ -76,8 +76,6 @@ def main():
     o = ap.parse_args()
     ports = load_ram(o.ram) if o.ram else PORTS
     files = sorted(glob.glob(os.path.join(o.src, "**", "*.asc"), recursive=True))
-    if any("MNT5M" in os.path.basename(f).upper() for f in files):     # zip Shom : on garde le MNT 5 m (pas le 1 m)
-        files = [f for f in files if "MNT5M" in os.path.basename(f).upper()]
     if not files: sys.exit("Aucun fichier .asc trouvé dans " + o.src)
     print(f"{len(files)} fichiers ASC, {len(ports)} ports de référence{' (RAM)' if o.ram else ' (tableau PROVISOIRE)'}")
 
