@@ -3142,7 +3142,7 @@ function refreshSpotVisibility() {
 // Chargé à la demande, par tuiles de ~13 km, uniquement aux échelles où les icônes sont affichées.
 const OSM = { loaded:{}, inflight:{}, busy:0, queue:[], failedAt:0, timer:null, fails:0, n:0 };
 const OSM_COVER = { s:43.3, n:51.2, w:-5.9, e:2.7 };      // façade Manche + Atlantique (France et rives voisines)
-const OSM_MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+const OSM_MIRRORS = ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
 const OSM_Z = 9, OSM_KEY = "marwind_osm_v3";
 const tileOf = (lat, lon) => { const n = Math.pow(2, OSM_Z), r = lat * Math.PI / 180; return [Math.floor((lon + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n)]; };
 const tileBox = (x, y) => { const n = Math.pow(2, OSM_Z), lat = (yy) => Math.atan(Math.sinh(Math.PI * (1 - 2 * yy / n))) * 180 / Math.PI; return { s:lat(y + 1), n:lat(y), w:x / n * 360 - 180, e:(x + 1) / n * 360 - 180 }; };
@@ -3238,6 +3238,10 @@ function osmBulkLoad() {
   const sp = osmToSpots(B.els); OSM.bulk.n = mergeOsm(sp); return OSM.bulk.n;
 }
 async function overpass(q, ms = 70000) {
+  for (let t = 0; t < 2; t++) { if (t) await new Promise(r => setTimeout(r, 2500)); const j = await overpass1(q, ms); if (j) return j; }   // serveurs souvent saturés : 2e essai
+  return null;
+}
+async function overpass1(q, ms) {
   for (const url of OSM_MIRRORS) {
     try {
       const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms);
@@ -3618,18 +3622,39 @@ function routeWarn(hits, arr) {
 // Les cardinales sont contournées du bon côté (Nord → par le nord…), les dangers isolés et autres balises à bonne distance.
 const MARKS = { cache:new Map() };
 const MARK_RE = "^(buoy|beacon)_(lateral|cardinal|isolated_danger|safe_water|special_purpose)$";
+// cache par carreaux de 0,1° (localStorage, 30 jours) : requêtes Overpass courtes et la route marche ensuite hors ligne
+const MK_KEY = "marwind_marks_v1", MK_T = 0.1;
+function mkTiles(pts) {
+  const set = new Set(), add = (la, lo) => set.add(Math.floor(la / MK_T) + ":" + Math.floor(lo / MK_T));
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[Math.min(i + 1, pts.length - 1)], n = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / 0.02));
+    for (let s = 0; s <= n; s++) { const la = a[0] + (b[0] - a[0]) * s / n, lo = a[1] + (b[1] - a[1]) * s / n; for (const d of [[0, 0], [.012, .016], [.012, -.016], [-.012, .016], [-.012, -.016]]) add(la + d[0], lo + d[1]); }
+  }
+  return [...set];
+}
 async function marksNear(pts) {
-  const v = []; pts.forEach((p, i) => { if (i === 0 || i === pts.length - 1 || distNM(v[v.length - 1], p) > 0.15) v.push(p); });
-  const key = v.map(p => p[0].toFixed(3) + "," + p[1].toFixed(3)).join(",");
-  if (MARKS.cache.has(key)) return MARKS.cache.get(key);
-  const j = await overpass(`[out:json][timeout:40];node(around:900,${key})["seamark:type"~"${MARK_RE}"];out;`, 45000);
-  if (!j) return null;
-  const out = j.elements.filter(e => e.type === "node").map(e => {
-    const t = e.tags || {}, ty = t["seamark:type"], cat = (t["seamark:" + ty + ":category"] || "").toLowerCase(), kind = ty.replace(/^(buoy|beacon)_/, "");
-    const side = kind !== "lateral" ? null : /starboard/.test(cat) ? "stbd" : /port/.test(cat) ? "port" : null;
-    return { id:e.id, p:[e.lat, e.lon], kind, cat, side, name:t["seamark:name"] || t.name || "" };
-  });
-  MARKS.cache.set(key, out); return out;
+  let c = {}; try { c = JSON.parse(localStorage.getItem(MK_KEY) || "{}") || {}; } catch (e) {}
+  const now = Date.now(), tiles = mkTiles(pts), fresh = t => (MARKS.cache.get(t) || (c[t] && now - c[t].ts < 30 * 864e5 ? c[t] : null));
+  const miss = tiles.filter(t => !fresh(t)); let fail = 0;
+  for (let k = 0; k < miss.length; k += 10) {
+    const part = miss.slice(k, k + 10), bb = part.map(t => { const [y, x] = t.split(":").map(Number); return `node["seamark:type"~"${MARK_RE}"](${(y * MK_T).toFixed(1)},${(x * MK_T).toFixed(1)},${((y + 1) * MK_T).toFixed(1)},${((x + 1) * MK_T).toFixed(1)});`; }).join("");
+    const j = await overpass(`[out:json][timeout:60];(${bb});out;`, 65000);
+    if (!j) { fail += part.length; continue; }
+    const by = {}; part.forEach(t => by[t] = { ts:now, m:[] });
+    j.elements.forEach(e => { if (e.type !== "node") return; const t = Math.floor(e.lat / MK_T) + ":" + Math.floor(e.lon / MK_T); if (!by[t]) return;
+      const g = e.tags || {}, ty = g["seamark:type"]; by[t].m.push([e.id, +e.lat.toFixed(6), +e.lon.toFixed(6), ty, g["seamark:" + ty + ":category"] || "", g["seamark:name"] || g.name || ""]); });
+    part.forEach(t => { MARKS.cache.set(t, by[t]); c[t] = by[t]; });
+  }
+  if (miss.length > fail) try { const ks = Object.keys(c).sort((x, y) => c[x].ts - c[y].ts); while (ks.length > 600) delete c[ks.shift()]; localStorage.setItem(MK_KEY, JSON.stringify(c)); } catch (e) {}
+  MARKS.partial = fail > 0;
+  if (fail === tiles.length) return null;
+  const seen = new Set(), out = [];
+  tiles.forEach(t => { const e = fresh(t); if (e) e.m.forEach(([id, la, lo, ty, cat0, name]) => {
+    if (seen.has(id)) return; seen.add(id);
+    const cat = cat0.toLowerCase(), kind = ty.replace(/^(buoy|beacon)_/, ""), side = kind !== "lateral" ? null : /starboard/.test(cat) ? "stbd" : /port/.test(cat) ? "port" : null;
+    out.push({ id, p:[la, lo], kind, cat, side, name });
+  }); });
+  return out;
 }
 // petite projection locale en mètres (précise à l'échelle d'un chenal)
 function mProj(ref) { const k = Math.cos(ref[0] * Math.PI / 180) * 111320; return { xy:p => [(p[1] - ref[1]) * k, (p[0] - ref[0]) * 110540], ll:q => [ref[0] + q[1] / 110540, ref[1] + q[0] / k] }; }
@@ -3739,7 +3764,7 @@ function applyMarks(pts0, marks, useGates, useDetours) {
 async function routeMarks(p, id) {
   ROUTE_INFO.marks = "⏳ Vérification des balises…"; if (TAB === "routage") renderPanel();
   const marks = await marksNear(p.pts); if (id !== ROUTE_REF) return;
-  if (!marks) { ROUTE_INFO.marks = "⚠️ Balises OpenSeaMap injoignables : route tracée sans en tenir compte"; if (TAB === "routage") renderPanel(); return; }
+  if (!marks) { ROUTE_INFO.marks = "⚠️ Serveur des balises OpenSeaMap saturé : route tracée sans en tenir compte. Retracez la route dans un moment."; if (TAB === "routage") renderPanel(); return; }
   if (!marks.length) { ROUTE_INFO.marks = "Aucune balise sur le trajet"; if (TAB === "routage") renderPanel(); return; }
   let best = null;
   for (const [g, d] of [[true, true], [true, false], [false, true]]) {
@@ -3753,7 +3778,7 @@ async function routeMarks(p, id) {
   const q = Object.assign({}, p, { pts:best.pts, names:best.names });
   if (changed) { let d = 0; for (let i = 1; i < q.pts.length; i++) d += distNM(q.pts[i - 1], q.pts[i]); if (p.gapA) d += distNM(p.gapA[0], p.gapA[1]); if (p.gapB) d += distNM(p.gapB[0], p.gapB[1]); q.dist = Math.round(d); ROUTE_INFO.dist = q.dist; drawAutoRoute(q); }
   best.gates.forEach(g => [g.port, g.stbd].forEach(m => routeLayers.push(L.circleMarker(m.p, { radius:5, color:m.side === "port" ? "#dc2626" : "#16a34a", weight:2, fillOpacity:.9, interactive:true }).addTo(map).bindTooltip(markLabel(m)))));
-  ROUTE_INFO.marks = "✅ " + marks.length + " balise(s) prises en compte · " + best.gates.length + " porte(s) de chenal · " + best.det + " contournement(s)";
+  ROUTE_INFO.marks = (MARKS.partial ? "⚠️ Balises chargées en partie (serveur saturé) · " : "✅ ") + marks.length + " balise(s) prises en compte · " + best.gates.length + " porte(s) de chenal · " + best.det + " contournement(s)";
   if (changed) flashBanner("⚠️ Route ajustée aux balises et chenaux (indicatif)");
   if (TAB === "routage") renderPanel();
 }
