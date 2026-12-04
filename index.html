@@ -146,6 +146,7 @@
   table.wg td.sel,table.wg th.sel{outline:2px solid #22d3ee;outline-offset:-2px}
   .wgd{font-size:9px;font-weight:400;opacity:.8}
   .aisI{background:none;border:none} .aisI svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+  .wvparts{position:absolute;left:0;top:0;z-index:450;pointer-events:none}.windview .leaflet-tile-pane{filter:brightness(.55) saturate(.35)}.wvlegend{background:rgba(15,23,42,.88);color:#e2e8f0;font-size:10px;padding:6px 8px;border-radius:8px;width:230px;margin-left:56px!important}.wvlegend button{background:#334155;color:#fff;border:none;border-radius:4px;cursor:pointer;padding:1px 6px}
   .curbtn{width:34px;height:34px;border-radius:6px;border:2px solid rgba(0,0,0,.2);background:#fff;color:#94a3b8;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}.curbtn.on{background:#0f172a;color:#fff}.curarrow{background:none;border:none}
   .leaflet-control-attribution{background:rgba(15,23,42,.55)!important;color:#94a3b8!important;font-size:9px!important;line-height:1.3;padding:0 4px!important;border-radius:4px 0 0 0;max-width:75vw;text-align:right} .leaflet-control-attribution a{color:#cbd5e1!important}
 </style>
@@ -458,7 +459,7 @@ async function fetchWindGrid(mod) {
   if (span / step < 6) step = Math.max(0.03, +(span / 8).toFixed(3));
   for (;;) {
     coords = [];
-    for (let i = Math.ceil(S / step); i * step <= N; i++) for (let j = Math.ceil(W / step); j * step <= E; j++) { const c = [+(i * step).toFixed(3), +(j * step).toFixed(3)]; if (usableSea(c)) coords.push(c); }
+    for (let i = Math.ceil(S / step); i * step <= N; i++) for (let j = Math.ceil(W / step); j * step <= E; j++) { const c = [+(i * step).toFixed(3), +(j * step).toFixed(3)]; coords.push(c); }   // terre comprise : la vue vent colore toute la carte
     if (coords.length <= 130) break;   // Open-Meteo facture chaque point : trop de points d'un coup déclenche l'erreur 429 (limite par minute)
     step = +(step + 0.02).toFixed(3);
   }
@@ -688,7 +689,7 @@ async function meteoDiag() {
   await get("Houle / niveau marin", `https://marine-api.open-meteo.com/v1/marine?latitude=${P.lat}&longitude=${P.lon}&hourly=wave_height,sea_level_height_msl&forecast_days=3&timezone=auto`, j => { const w = (j.hourly.wave_height || []).filter(x => x !== null).length, t = (j.hourly.sea_level_height_msl || []).filter(x => x !== null).length; return `${w} valeurs de houle, ${t} de niveau de mer` + (w ? "" : " (point trop près de la côte pour le modèle de houle ?)"); });
   D.lines.push("ℹ️ Marées : calcul local (hors ligne), indépendant d'Open-Meteo."); D.busy = false; renderPanel();
 }
-function clearWind() { METEO.windAuto = false; windLayers.forEach(l => map.removeLayer(l)); windLayers = []; renderPanel(); }
+function clearWind() { METEO.windAuto = false; wvOff(); windLayers.forEach(l => map.removeLayer(l)); windLayers = []; renderPanel(); }
 // les flèches suivent la zone affichée : on recharge quand on sort de la zone chargée ou qu'on change nettement de zoom
 let windSyncT = null;
 function windViewSync() {
@@ -702,6 +703,7 @@ function windViewSync() {
 }
 function lastValid(a, h) { for (let k = Math.min(h, a.length - 1); k >= 0; k--) if (a[k] !== null && a[k] !== undefined) return k; return -1; }
 function drawWindArrows() {
+  if (METEO.windAuto && METEO.grid) { if (!WV.on) wvOn(); else wvDraw(); return; }   // vue vent (particules) à la place des flèches
   windLayers.forEach(l => map.removeLayer(l)); windLayers = []; if (!METEO.grid) return;
   METEO.grid.pts.forEach(p => {
     const k = lastValid(p.wind, METEO.hour); if (k < 0 || p.dir[k] == null) return;   // jamais de flèche sur une valeur manquante
@@ -2235,7 +2237,7 @@ function bathyPaint(g) {
   }
   ctx.putImageData(im, 0, 0);
   cv.toBlob(bl => {
-    if (!bl || seq !== BATHY.pseq || !BATHY.on || ZONE.on || BATHY.mode === "emod") return;
+    if (!bl || seq !== BATHY.pseq || !BATHY.on || ZONE.on || WV.on || BATHY.mode === "emod") return;
     const ov = L.imageOverlay(URL.createObjectURL(bl), [[S, W], [N, E]], { opacity:nav ? BATHY.op : 1, pane:"bathy", interactive:false }), old = BATHY.navOv; BATHY.navOv = ov;
     ov.once("load", () => { if (old) { map.removeLayer(old); if (String(old._url).startsWith("blob:")) URL.revokeObjectURL(old._url); } });   // l'ancienne image reste jusqu'à ce que la nouvelle soit prête : pas de clignotement
     ov.addTo(map);
@@ -2257,7 +2259,7 @@ function bathyDraw() {
 }
 // affichage progressif : on repeint tout de suite avec la grille déjà en mémoire (même plus grossière), puis on affine en arrière-plan ; les grilles sont mises en cache
 async function bathyEnsure() {
-  if (!BATHY.iso && !BATHY.on || ZONE.on) { bathyClearGrid(); if (BATHY.open) bathyUi(); return; }   // carte de pêche affichée : elle remplace les couleurs de profondeur
+  if (!BATHY.iso && !BATHY.on || ZONE.on || WV.on) { bathyClearGrid(); if (BATHY.open) bathyUi(); return; }   // carte de pêche affichée : elle remplace les couleurs de profondeur
   const tok = ++BATHY.tok; bathyTideUpdate();
   const z = Math.round(map.getZoom()), cov = (g, vb) => g && vb.getSouth() >= g.S && vb.getNorth() <= g.N && vb.getWest() >= g.W && vb.getEast() <= g.E;
   let vb = map.getBounds(), g = BATHY.grid;
@@ -2389,7 +2391,7 @@ function planCheck(layer) {
 // terre en jaune vif sur tous les plans (sauf satellite) : polygones du trait de côte GSHHG, nets à tout zoom, par-dessus le fond et les couleurs de profondeur
 function landSync() {
   if (!BATHY.land) return;
-  const show = !(BASEL && ((BASEL.sat && map.hasLayer(BASEL.sat)) || (BASEL.orthoign && map.hasLayer(BASEL.orthoign))));
+  const show = !(BASEL && ((BASEL.sat && map.hasLayer(BASEL.sat)) || (BASEL.orthoign && map.hasLayer(BASEL.orthoign)))) && !(typeof WV !== "undefined" && WV && WV.on);
   document.getElementById("map").classList.toggle("satbase", !show);
   const fine = show && !!BATHY.fland, coarse = show && !fine;   // trait de côte OpenStreetMap à tous les zooms
   if (coarse && !map.hasLayer(BATHY.land)) BATHY.land.addTo(map); else if (!coarse && map.hasLayer(BATHY.land)) map.removeLayer(BATHY.land);
@@ -2860,7 +2862,7 @@ function zoneOn() {
     let t = null; map.on("moveend", () => { if (!ZONE.on) return; clearTimeout(t); t = setTimeout(zoneEnsure, 250); });
     map.on("click", e => { if (ZONE.on && TAB === "fish" && !FISH.placing && !BATHY.sound) zonePopup(e.latlng); });
   }
-  if (ZONE.on) return; ZONE.on = true; bathyBuild(); zoneEnsure();
+  if (ZONE.on) return; if (WV.on) clearWind(); ZONE.on = true; bathyBuild(); zoneEnsure();
 }
 function zoneOff() { if (!ZONE.on) return; ZONE.on = false; ZONE.tok++; zoneClearOv(); map.closePopup(); bathyBuild(); }
 function zoneTab(was, t) { if (t === "fish" && ZONE.want) zoneOn(); else if (t !== "fish" && was === "fish") zoneOff(); }
@@ -2982,6 +2984,91 @@ function curInit() {
     L.DomEvent.disableClickPropagation(b); b.onclick = () => curSet(!CUR.on); CUR.btn = b; return b; }; C.addTo(map);
   let t = null; map.on("moveend", () => { if (!CUR.on) return; clearTimeout(t); t = setTimeout(() => curEnsure(), 700); });
   setTimeout(() => curEnsure(), 1500);
+}
+// ================== 🌬️ VUE VENT : fond coloré selon la force + particules animées qui suivent le vent ==================
+// Remplace les flèches de vent : quand on affiche le vent, la carte bascule dans une vue dédiée (fonds marins et terre jaune masqués, plan assombri).
+// Données : grille Open-Meteo déjà chargée (METEO.grid, modèle choisi dans l'onglet Météo), à l'heure du curseur Météo. Couleurs : palette vent de l'app (WG_WIND).
+var WV = { on:false, prevBase:null, ov:null, cv:null, ctx:null, f:null, parts:[], raf:0, legend:null, pseq:0, moving:false };
+function wvPrevBase() { for (const k in BASEL || {}) if (map.hasLayer(BASEL[k])) return k; return null; }
+function wvOn() {
+  if (WV.on) return; WV.on = true;
+  if (ZONE.on) zoneOff();
+  if (!map.getPane("windv")) {
+    map.createPane("windv").style.zIndex = 258;
+    const cv = WV.cv = L.DomUtil.create("canvas", "wvparts", map.getContainer()); WV.ctx = cv.getContext("2d");
+    map.on("movestart zoomstart", () => { if (!WV.on) return; WV.moving = true; WV.ctx.clearRect(0, 0, WV.cv.width, WV.cv.height); });
+    map.on("moveend zoomend resize", () => { if (!WV.on) return; WV.moving = false; wvDraw(); });
+    const lg = L.control({ position:"bottomleft" }); lg.onAdd = () => { const d = L.DomUtil.create("div", "wvlegend"); L.DomEvent.disableClickPropagation(d); WV.legend = d; return d; }; lg.addTo(map);
+  }
+  WV.prevBase = wvPrevBase(); if (BASEL && BASEL.clair) setBase("clair");
+  document.getElementById("map").classList.add("windview");
+  windLayers.forEach(l => map.removeLayer(l)); windLayers = [];
+  landSync(); bathyBuild(); wvDraw();
+}
+function wvOff() {
+  if (!WV.on) return; WV.on = false; cancelAnimationFrame(WV.raf); WV.raf = 0;
+  if (WV.ov) { map.removeLayer(WV.ov); WV.ov = null; } if (WV.ctx) WV.ctx.clearRect(0, 0, WV.cv.width, WV.cv.height);
+  document.getElementById("map").classList.remove("windview"); if (WV.legend) WV.legend.innerHTML = "";
+  if (WV.prevBase && BASEL[WV.prevBase]) setBase(WV.prevBase); else landSync();
+  bathyBuild();
+}
+// champ de vent sur une grille d'écran (1 maille = 12 px) : interpolation inverse-distance des points du modèle
+function wvField() {
+  const G = METEO.grid; if (!G || !G.pts.length) return null;
+  const sz = map.getSize(), st = 12, w = Math.ceil(sz.x / st) + 1, h = Math.ceil(sz.y / st) + 1, U = new Float32Array(w * h), V = new Float32Array(w * h), S = new Float32Array(w * h);
+  const P = []; G.pts.forEach(p => { const k = lastValid(p.wind, METEO.hour); if (k < 0 || p.dir[k] == null) return; const s = p.wind[k], r = p.dir[k] * Math.PI / 180, c = map.latLngToContainerPoint([p.lat, p.lon]); P.push([c.x, c.y, -s * Math.sin(r), -s * Math.cos(r)]); });
+  if (!P.length) return null;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = i * st, y = j * st; let su = 0, sv = 0, sw = 0;
+    for (const p of P) { const d2 = (p[0] - x) ** 2 + (p[1] - y) ** 2 + 1; const q = 1 / (d2 * d2); su += q * p[2]; sv += q * p[3]; sw += q; }
+    const k = j * w + i; U[k] = su / sw; V[k] = sv / sw; S[k] = Math.hypot(U[k], V[k]);
+  }
+  return { w, h, st, U, V, S, sim:!G.ok };
+}
+function wvSample(F, x, y) {   // vitesse (nœuds) au pixel x,y, interpolation bilinéaire
+  const fx = x / F.st, fy = y / F.st, i = Math.floor(fx), j = Math.floor(fy); if (i < 0 || j < 0 || i >= F.w - 1 || j >= F.h - 1) return null;
+  const tx = fx - i, ty = fy - j, k = j * F.w + i, b = (A) => (A[k] * (1 - tx) + A[k + 1] * tx) * (1 - ty) + (A[k + F.w] * (1 - tx) + A[k + F.w + 1] * tx) * ty;
+  return [b(F.U), b(F.V)];
+}
+function wvDraw() {
+  if (!WV.on) return; const F = WV.f = wvField(); if (!F) { wvLegend(); return; }
+  // fond coloré : petite image lissée posée sur la vue
+  const cv = document.createElement("canvas"); cv.width = F.w; cv.height = F.h; const cx = cv.getContext("2d"), im = cx.createImageData(F.w, F.h);
+  for (let k = 0; k < F.S.length; k++) { const c = wgPal(WG_WIND, F.S[k]); im.data[k * 4] = c[0]; im.data[k * 4 + 1] = c[1]; im.data[k * 4 + 2] = c[2]; im.data[k * 4 + 3] = 255; }
+  cx.putImageData(im, 0, 0);
+  const seq = ++WV.pseq, sz = map.getSize(), b = L.latLngBounds(map.containerPointToLatLng([-F.st / 2, -F.st / 2]), map.containerPointToLatLng([(F.w - 0.5) * F.st, (F.h - 0.5) * F.st]));
+  cv.toBlob(bl => {
+    if (!bl || seq !== WV.pseq || !WV.on) return;
+    const ov = L.imageOverlay(URL.createObjectURL(bl), b, { pane:"windv", opacity:0.72, interactive:false, className:"wvfield", attribution:"Vent © Open-Meteo" }), old = WV.ov; WV.ov = ov;
+    ov.once("load", () => { if (old) { map.removeLayer(old); URL.revokeObjectURL(old._url); } }); ov.addTo(map);
+  });
+  // particules
+  const dpr = Math.min(2, window.devicePixelRatio || 1); WV.cv.width = sz.x * dpr; WV.cv.height = sz.y * dpr; WV.cv.style.width = sz.x + "px"; WV.cv.style.height = sz.y + "px"; WV.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const n = Math.round(Math.min(3500, sz.x * sz.y / 260)); WV.parts = [];
+  for (let i = 0; i < n; i++) WV.parts.push(wvSpawn(sz, true));
+  wvLegend(); if (!WV.raf) WV.raf = requestAnimationFrame(wvTick);
+}
+function wvSpawn(sz, rnd) { return { x:Math.random() * sz.x, y:Math.random() * sz.y, age:rnd ? Math.floor(Math.random() * 90) : 0, max:60 + Math.floor(Math.random() * 60) }; }
+function wvTick() {
+  WV.raf = 0; if (!WV.on) return; WV.raf = requestAnimationFrame(wvTick);
+  if (WV.moving || !WV.f || document.hidden) return;
+  const c = WV.ctx, sz = map.getSize(), F = WV.f, k = 0.11;   // ~0,11 px par image et par nœud : 20 kt ≈ 130 px/s
+  c.globalCompositeOperation = "destination-in"; c.fillStyle = "rgba(0,0,0,0.9)"; c.fillRect(0, 0, sz.x, sz.y);   // traînée qui s'efface
+  c.globalCompositeOperation = "source-over"; c.strokeStyle = "rgba(255,255,255,0.85)"; c.lineWidth = 1.1; c.beginPath();
+  for (let i = 0; i < WV.parts.length; i++) {
+    let p = WV.parts[i]; const v = wvSample(F, p.x, p.y);
+    if (!v || ++p.age > p.max) { WV.parts[i] = wvSpawn(sz, false); continue; }
+    const nx = p.x + v[0] * k, ny = p.y - v[1] * k; c.moveTo(p.x, p.y); c.lineTo(nx, ny); p.x = nx; p.y = ny;
+  }
+  c.stroke();
+}
+function wvLegend() {
+  if (!WV.legend) return; if (!WV.on) { WV.legend.innerHTML = ""; return; }
+  const G = METEO.grid, P = G && G.pts.find(p => p.times && lastValid(p.wind, METEO.hour) >= 0), t = P ? P.times[lastValid(P.wind, METEO.hour)] : "";
+  const stops = [0, 5, 10, 15, 20, 25, 30, 40], grad = "linear-gradient(90deg," + stops.map((s, i) => `rgb(${wgPal(WG_WIND, s).join(",")}) ${Math.round(i / (stops.length - 1) * 100)}%`).join(",") + ")";
+  WV.legend.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🌬️ Vent${t ? " · " + esc(t.slice(5, 16).replace("T", " ")) : ""}</b><button onclick="clearWind()" title="Quitter la vue vent">✕</button></div>
+    <div style="height:8px;border-radius:4px;background:${grad};margin:4px 0 2px"></div><div style="display:flex;justify-content:space-between">${stops.map(s => `<span>${s}</span>`).join("")}</div>
+    <div style="opacity:.8">nœuds · ${G && G.ok ? "modèle " + esc((MODELS.find(x => x.id === METEO.model) || {}).label || "") : "⚠️ simulation, ne pas s'y fier"}</div>`;
 }
 // ================== ÉCHELLE : icônes visibles à partir de 1 cm = 5 km ==================
 // 1 cm écran = 37,8 px CSS (96 dpi) ; 5 km → 132 m par pixel. Résolution Web Mercator = 156543 · cos(lat) / 2^zoom.
@@ -3336,14 +3423,14 @@ function renderPanel() {
       <div class="card"><h3>Carte du vent</h3>
         
         <button class="btn" onclick="showWindOnMap()">🌬️ Afficher le vent sur la carte</button>
-        <button class="btn" style="background:#7f1d1d" onclick="clearWind()">Masquer les flèches</button>
+        <button class="btn" style="background:#7f1d1d" onclick="clearWind()">Quitter la vue vent</button>
         
         
         ${METEO.gridErr ? `<p style="font-size:11px;color:#fca5a5;margin-top:6px">⚠️ Dernière erreur du vent réel : ${esc(METEO.gridErr.slice(0, 160))}</p>` : ""}
         ${METEO.grid ? `` : ""}
       </div>
       `;
-    $("#mModel").onchange = e => { METEO.model = e.target.value; METEO.data = null; loadMeteoPoint(); if (METEO.grid) showWindOnMap(); };
+    $("#mModel").onchange = e => { METEO.model = e.target.value; METEO.data = null; loadMeteoPoint(); if (METEO.windAuto) showWindOnMap(); };
     $("#mSpot").onchange = e => {
       const s = SPOTS.find(x => x.id === e.target.value); if (!s) return;
       setMeteoPoint(s.lat, s.lon, s.name, "spot");
