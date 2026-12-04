@@ -3695,12 +3695,12 @@ function markRule(m, P, X, pts, lats, c) {
   return null;
 }
 // nombre de balises passées du mauvais côté (latérales à moins de 200 m, cardinales à moins de 150 m)
-function markViolations(pts, marks) {
+function markViolations(pts, marks, list) {
   const P = mProj(pts[0]), X = pts.map(P.xy), lats = marks.filter(m => m.side); let n = 0;
   for (const m of marks) {
     const q = P.xy(m.p), c = nearOnPath(X, q); if (c.d > (m.side ? 200 : 150)) continue;
     const r = markRule(m, P, X, pts, lats, c); if (!r) continue;
-    if ((c.c[0] - q[0]) * r.f[0] + (c.c[1] - q[1]) * r.f[1] > 5) n++;
+    if ((c.c[0] - q[0]) * r.f[0] + (c.c[1] - q[1]) * r.f[1] > 5) { n++; if (list) list.push(m); }
   }
   return n;
 }
@@ -3738,8 +3738,9 @@ async function routeMarks(p, id) {
   if (!q) return say((v0 ? "⚠️ " : pre) + marks.length + " balise(s) sur le trajet" + (v0 ? " · " + v0 + " passée(s) du mauvais côté : pas de passage plus sûr trouvé, corrigez en mode manuel" : " · toutes passées du bon côté"));
   let d = 0; for (let i = 1; i < q.pts.length; i++) d += distNM(q.pts[i - 1], q.pts[i]); if (p.gapA) d += distNM(p.gapA[0], p.gapA[1]); if (p.gapB) d += distNM(p.gapB[0], p.gapB[1]);
   const np = Object.assign({}, p, { pts:q.pts, names:q.names, dist:Math.round(d) }); ROUTE_INFO.dist = np.dist; drawAutoRoute(np);
+  if (v1) { const bad = []; markViolations(q.pts, marks, bad); bad.forEach(m => routeLayers.push(L.circleMarker(m.p, { radius:12, color:"#facc15", weight:3, fill:false }).addTo(map).bindTooltip("⚠️ Balise peut-être passée du mauvais côté : vérifiez sur la carte marine"))); }
   if (v0) flashBanner("⚠️ Route ajustée pour respecter les balises (indicatif)");
-  say((v1 ? "⚠️ " : pre) + marks.length + " balise(s) sur le trajet · " + r.nLat + " balise(s) de chenal prises dans le bon sens" + (v1 ? " · " + v1 + " encore passée(s) du mauvais côté : vérifiez sur la carte" : ""));
+  say((v1 ? "⚠️ " : pre) + marks.length + " balise(s) sur le trajet · " + r.nLat + " balise(s) de chenal prises dans le bon sens" + (v1 ? " · " + v1 + " douteuse(s), entourée(s) en jaune : vérifiez sur la carte" : ""));
 }
 function drawAutoRoute(path) {
   clearAutoRoute(); ROUTE_INFO.pts = path.pts;
