@@ -1477,6 +1477,7 @@ function fishUi() {
       <button class="btn" style="margin-top:8px" onclick="fishShow('${r.id}')">🗺️ Voir sur la carte</button>
       <div style="display:flex;gap:6px;margin-top:4px"><button class="btn" style="background:#334155" onclick="fishEdit('${r.id}')">✏️ Modifier</button><button class="btn" style="background:#7f1d1d" onclick="fishDelete('${r.id}')">🗑️ Supprimer</button></div></div>`;
   } else {
+    h += zoneCardHtml();
     h += `<div class="card"><h3>🎣 Pêche</h3>
       <button class="btn" onclick="fishPickFile(true)">📸 Photographier une prise</button><button class="btn" style="background:#334155;margin-top:4px" onclick="fishPickFile(false)">🖼️ Choisir une photo de la galerie</button></div>`;
     const ins = fishInsights();
@@ -1485,12 +1486,12 @@ function fishUi() {
       FISH.list.map(r => `<div class="card" style="display:flex;gap:10px;cursor:pointer;padding:8px" onclick="fishOpen('${r.id}')"><img src="${fUrl(r, "thumb")}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;flex:none"><div style="min-width:0"><b>${esc(r.species)}</b>${r.size ? " · " + r.size + " cm" : ""}<br><span style="font-size:11px" class="muted">${fDate(r.ts)}</span><br><span style="font-size:11px">${esc(fPlace(r.lat, r.lon))}</span><br><span style="font-size:11px" class="muted">${chips(r)}</span></div></div>`).join("")
       : (FISH.ready ? `<div class="muted" style="text-align:center;margin:20px">Aucune prise pour l'instant.</div>` : "");
   }
-  p.innerHTML = h; p.scrollTop = keep;
+  p.innerHTML = h; p.scrollTop = keep; zoneBind(p);
   const ts = p.querySelector("#fTs"); if (ts) ts.onchange = () => { const v = new Date(ts.value).getTime(); if (isFinite(v) && FISH.draft) { FISH.draft.ts = v; fishEnv(FISH.draft); } };
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.03";
+const APP_VERSION = "2026.12.04";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -1602,7 +1603,7 @@ function moreUi() {
   const order = FAVS.filter(t => all.includes(t)).concat(rest);
   $("#panel").innerHTML = `<div class="menu">${rest.map(t => `<button class="mi" onclick="goTab('${t}')"><span class="mic">${ALLTABS[t][0]}</span><span><b>${lab(t)}</b></span><span class="chev">›</span></button>`).join("")}</div>
     <div class="card" style="margin-top:12px"><h3>⭐ Ma barre</h3>${order.map(t => { const f = FAVS.indexOf(t) >= 0; return `<div class="row" style="align-items:center;gap:6px"><span style="flex:1">${ALLTABS[t][0]} ${lab(t)}</span>${f ? `<button class="mini" onclick="favMove('${t}',-1)" aria-label="Monter">▲</button><button class="mini" onclick="favMove('${t}',1)" aria-label="Descendre">▼</button>` : ""}<button class="mini" onclick="favToggle('${t}')" aria-label="Favori" style="font-size:16px">${f ? "★" : "☆"}</button></div>`; }).join("")}</div>
-    <p class="muted" style="font-size:10px;text-align:center;margin:12px 4px 4px;line-height:1.4">Marwindapp ${APP_VERSION} · Aide à la navigation : ne remplace pas les cartes marines officielles.<br>Données : © IGN, © OpenStreetMap (ODbL), OpenFreeMap © OpenMapTiles, Esri, OpenSeaMap, EMODnet, Open-Meteo.</p>`;
+    <p class="muted" style="font-size:10px;text-align:center;margin:12px 4px 4px;line-height:1.4">Marwindapp ${APP_VERSION} · Aide à la navigation : ne remplace pas les cartes marines officielles.<br>Données : © IGN, © OpenStreetMap (ODbL), OpenFreeMap © OpenMapTiles, Esri, OpenSeaMap, EMODnet (bathymétrie, géologie), Open-Meteo.</p>`;
 }
 // ================== AIS : autres bateaux (via le relais du développeur, sans clé pour l'utilisateur) ==================
 const AIS_RELAY_BAKED = "";   // URL du relais Cloudflare, ex. "https://marwind-ais.moncompte.workers.dev"
@@ -2233,7 +2234,7 @@ function bathyPaint(g) {
   }
   ctx.putImageData(im, 0, 0);
   cv.toBlob(bl => {
-    if (!bl || seq !== BATHY.pseq || !BATHY.on || BATHY.mode === "emod") return;
+    if (!bl || seq !== BATHY.pseq || !BATHY.on || ZONE.on || BATHY.mode === "emod") return;
     const ov = L.imageOverlay(URL.createObjectURL(bl), [[S, W], [N, E]], { opacity:nav ? BATHY.op : 1, pane:"bathy", interactive:false }), old = BATHY.navOv; BATHY.navOv = ov;
     ov.once("load", () => { if (old) { map.removeLayer(old); if (String(old._url).startsWith("blob:")) URL.revokeObjectURL(old._url); } });   // l'ancienne image reste jusqu'à ce que la nouvelle soit prête : pas de clignotement
     ov.addTo(map);
@@ -2255,7 +2256,7 @@ function bathyDraw() {
 }
 // affichage progressif : on repeint tout de suite avec la grille déjà en mémoire (même plus grossière), puis on affine en arrière-plan ; les grilles sont mises en cache
 async function bathyEnsure() {
-  if (!BATHY.iso && !BATHY.on) { bathyClearGrid(); if (BATHY.open) bathyUi(); return; }
+  if (!BATHY.iso && !BATHY.on || ZONE.on) { bathyClearGrid(); if (BATHY.open) bathyUi(); return; }   // carte de pêche affichée : elle remplace les couleurs de profondeur
   const tok = ++BATHY.tok; bathyTideUpdate();
   const z = Math.round(map.getZoom()), cov = (g, vb) => g && vb.getSouth() >= g.S && vb.getNorth() <= g.N && vb.getWest() >= g.W && vb.getEast() <= g.E;
   let vb = map.getBounds(), g = BATHY.grid;
@@ -2651,6 +2652,261 @@ function syncMarkers() {
   if (cand.length > cap) { cand.sort((x, y) => (x.pri || 0) - (y.pri || 0)); cand.splice(cap).forEach(drop); }
   cand.forEach(s => { const m = markers[s.id] || addSpotMarker(s); setLabel(m, s); if (!spotLayer.hasLayer(m)) spotLayer.addLayer(m); });
 }
+// ================== 🎯 CARTE DE PÊCHE : fonds colorés selon les chances de prise (bar, lieu, maquereau, dorade) ==================
+// Note par maille = (profondeur × nature du fond × relief/cassure × courant local) × (marée, coefficient, mer, vent, pression, lumière, saison, eau).
+// Sources : profondeurs EMODnet Bathymetry (grille déjà utilisée par l'onglet Fonds), nature des fonds EMODnet Geology (Folk 5 classes),
+// courants + houle + température de l'eau Open-Meteo Marine (modèle Météo-France, marée incluse), vent/pression Open-Meteo, marée harmonique hors ligne.
+// Règles indicatives (savoir-faire de pêcheurs), pas une vérité scientifique : les seuils sont faciles à ajuster ci-dessous.
+var ZONE = { on:false, want:(() => { try { return localStorage.getItem("marwind_zone") !== "0"; } catch (e) { return true; } })(), sp:(() => { try { return localStorage.getItem("marwind_zone_sp") || "bar"; } catch (e) { return "bar"; } })(),
+  h:0, grid:null, sea:null, wx:null, ov:null, tok:0, pseq:0, msg:"", cond:null, score:null, curC:null, inited:false, seaBusy:false, wxBusy:false };
+const EMOG = "https://drive.emodnet-geology.eu/geoserver/gtk/wms";
+const SUBN = ["inconnu", "vase / sable vaseux", "sable", "graviers, cailloutis", "sédiments mélangés", "roche et blocs"];
+const SUBC = [[146, 221, 250, 1], [247, 242, 124, 2], [207, 203, 103, 3], [219, 176, 159, 4], [126, 0, 4, 5]];   // couleurs de la légende EMODnet (style folk_5_substrate_class)
+const ztrap = (x, a, b, c, d) => x == null || x !== x ? null : x <= a || x >= d ? 0 : x < b ? (x - a) / (b - a) : x <= c ? 1 : (d - x) / (d - c);
+// sub : note selon la nature du fond (1 vase … 5 roche) ; w : poids des critères de lieu (d profondeur, s fond, r relief, c courant)
+const ZRULES = {
+  bar:{ label:"Bar", depth:d => ztrap(d, 0, 2, 15, 35), sub:[0.55, 0.25, 0.45, 0.75, 0.85, 1], rockish:true, w:{ d:1, s:1.2, r:1.2, c:0.9 },
+    cur:u => ztrap(u, 0.05, 0.5, 2, 3.5), tide:(up, f) => (up ? 1 : 0.7) * (0.35 + 0.65 * Math.sin(Math.PI * f)), coef:c => ztrap(c, 30, 60, 95, 125),
+    wave:h => ztrap(h, 0.1, 0.5, 1.6, 3), wind:k => ztrap(k, -1, 5, 18, 28), sst:null, press:"falling", light:[1, 0.6, 0.8],
+    season:[0.5, 0.5, 0.6, 0.8, 1, 1, 1, 1, 1, 1, 0.9, 0.7], tip:"roches et cassures près de la côte, courant qui se lève à mi-marée montante, coefficient moyen à fort, eau un peu mousseuse, pression stable ou en légère baisse." },
+  lieu:{ label:"Lieu", depth:d => ztrap(d, 3, 10, 50, 90), sub:[0.5, 0.15, 0.3, 0.6, 0.7, 1], rockish:true, w:{ d:1.1, s:1.2, r:1.5, c:0.6 },
+    cur:u => ztrap(u, -1, 0.2, 1.5, 3), tide:(up, f) => (up ? 1 : 0.9) * (0.75 + 0.25 * Math.sin(Math.PI * f)), coef:c => ztrap(c, 20, 40, 85, 110),
+    wave:h => ztrap(h, -1, 0, 1.5, 3), wind:k => ztrap(k, -1, 0, 15, 25), sst:null, press:"stable", light:[1, 0.75, 0.4],
+    season:[1, 1, 1, 0.9, 0.85, 0.8, 0.8, 0.8, 0.85, 0.9, 1, 1], tip:"têtes de roche, épaves et tombants plus profonds, courant modéré, à l'aube et au crépuscule." },
+  maquereau:{ label:"Maquereau", depth:d => ztrap(d, 2, 6, 40, 80), sub:[0.8, 0.7, 0.85, 0.85, 0.8, 0.8], rockish:false, w:{ d:0.8, s:0.3, r:0.7, c:1 },
+    cur:u => ztrap(u, 0.05, 0.4, 1.8, 3), tide:(up, f) => (up ? 1 : 0.9) * (0.6 + 0.4 * Math.sin(Math.PI * f)), coef:c => ztrap(c, 20, 45, 90, 115),
+    wave:h => ztrap(h, -1, 0, 1, 2.2), wind:k => ztrap(k, -1, 0, 12, 20), sst:t => ztrap(t, 9, 12, 19, 23), press:"high", light:[1, 0.85, 0.25],
+    season:[0.05, 0.05, 0.1, 0.3, 0.7, 1, 1, 1, 0.9, 0.6, 0.25, 0.08], tip:"bancs en pleine eau sur les lignes de courant et les bords de plateaux, mer calme, eau à plus de 12 °C (été)." },
+  dorade:{ label:"Dorade", depth:d => ztrap(d, 0.5, 3, 20, 35), sub:[0.55, 0.3, 0.6, 0.9, 1, 0.8], rockish:true, w:{ d:1.2, s:1.2, r:0.7, c:0.7 },
+    cur:u => ztrap(u, -1, 0, 0.8, 1.8), tide:(up, f) => (up ? 1 : 0.65) * (0.5 + 0.5 * Math.sin(Math.PI * f)), coef:c => ztrap(c, 15, 35, 75, 100),
+    wave:h => ztrap(h, -1, 0, 1, 2), wind:k => ztrap(k, -1, 0, 14, 22), sst:t => ztrap(t, 10, 13, 22, 26), press:"stable", light:[1, 0.8, 0.5],
+    season:[0.15, 0.15, 0.2, 0.5, 0.85, 1, 1, 1, 1, 0.85, 0.5, 0.2], tip:"limites roche / sable et fonds mélangés (moulières), peu de courant, marée montante, eau tiède (printemps à automne)." },
+};
+// couleur : bleu (peu probable) → vert → jaune → orange → rouge → rose (tous les facteurs réunis)
+const ZPAL = [[0, [30, 58, 138]], [0.25, [37, 99, 235]], [0.4, [20, 184, 166]], [0.52, [132, 204, 22]], [0.62, [250, 204, 21]], [0.72, [249, 115, 22]], [0.82, [239, 68, 68]], [0.91, [236, 72, 153]], [1, [255, 120, 225]]];
+const zColor = (s) => { for (let k = 1; k < ZPAL.length; k++) if (s <= ZPAL[k][0]) { const [a, ca] = ZPAL[k - 1], [b, cb] = ZPAL[k], t = (s - a) / (b - a); return [0, 1, 2].map(j => Math.round(ca[j] + (cb[j] - ca[j]) * t)); } return ZPAL[ZPAL.length - 1][1]; };
+const ZGRAD = "linear-gradient(90deg," + ZPAL.map(([s, c]) => `rgb(${c.join(",")}) ${Math.round(s * 100)}%`).join(",") + ")";
+const zGmean = (items) => { let s = 0, w = 0; for (const [f, k] of items) { if (f == null) continue; s += k * Math.log(Math.max(0.03, f)); w += k; } return w ? Math.exp(s / w) : 0.6; };
+function zoneTs() { if (!ZONE.h) return Date.now(); const t = new Date(); t.setMinutes(0, 0, 0); return t.getTime() + ZONE.h * 36e5; }
+const zIdx = (t, ts) => { if (!t || !t.length) return -1; let b = 0, bd = 1e18; for (let i = 0; i < t.length; i++) { const d = Math.abs(t[i] * 1000 - ts); if (d < bd) { bd = d; b = i; } } return bd <= 2 * 36e5 ? b : -1; };
+
+// ---- données ----
+async function zoneFetchWx(lat, lon) {   // vent, rafales, pression au centre de la vue (la veille incluse pour la tendance de pression)
+  const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl&wind_speed_unit=kn&timeformat=unixtime&past_days=1&forecast_days=3`);
+  if (!r.ok) throw new Error("météo HTTP " + r.status); const j = await r.json(), h = j.hourly;
+  return { lat, lon, at:Date.now(), t:h.time, wind:h.wind_speed_10m, dir:h.wind_direction_10m, gust:h.wind_gusts_10m, p:h.pressure_msl };
+}
+async function zoneFetchSea(S, W, N, E) {   // 6 × 6 points en mer : courant (vitesse, direction), creux, température de l'eau
+  const la = [], lo = [], n = 6;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { la.push((S + (N - S) * (i + 0.5) / n).toFixed(3)); lo.push((W + (E - W) * (j + 0.5) / n).toFixed(3)); }
+  const r = await fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${la.join(",")}&longitude=${lo.join(",")}&hourly=ocean_current_velocity,ocean_current_direction,wave_height,sea_surface_temperature&timeformat=unixtime&forecast_days=3&cell_selection=sea`);
+  if (!r.ok) throw new Error("mer HTTP " + r.status); const j = await r.json(), seen = new Set(), pts = [];
+  (Array.isArray(j) ? j : [j]).forEach(it => {
+    const h = it && it.hourly; if (!h || !h.ocean_current_velocity || !h.ocean_current_velocity.some(v => v != null)) return;
+    const k = it.latitude.toFixed(3) + "," + it.longitude.toFixed(3); if (seen.has(k)) return; seen.add(k);
+    pts.push({ lat:it.latitude, lon:it.longitude, t:h.time, v:h.ocean_current_velocity, d:h.ocean_current_direction, wave:h.wave_height, sst:h.sea_surface_temperature });
+  });
+  return { box:[S, W, N, E], at:Date.now(), pts };
+}
+async function zoneSubstrate(g) {   // image WMS EMODnet Geology alignée sur la grille des profondeurs, couleurs → classes de fond (0 = inconnu)
+  const out = new Uint8Array(g.w * g.h);
+  const one = async (layer) => {
+    const u = `${EMOG}?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${layer}&STYLES=folk_5_substrate_class&CRS=EPSG:4326&BBOX=${g.S.toFixed(6)},${g.W.toFixed(6)},${g.N.toFixed(6)},${g.E.toFixed(6)}&WIDTH=${g.w}&HEIGHT=${g.h}&FORMAT=image/png&TRANSPARENT=true`;
+    const r = await fetch(u); if (!r.ok) throw new Error("EMODnet Geology HTTP " + r.status);
+    const bm = await createImageBitmap(await r.blob()), cv = document.createElement("canvas"); cv.width = g.w; cv.height = g.h;
+    const cx = cv.getContext("2d"); cx.drawImage(bm, 0, 0, g.w, g.h); const px = cx.getImageData(0, 0, g.w, g.h).data;
+    for (let i = 0; i < out.length; i++) {
+      if (out[i] || px[i * 4 + 3] < 128) continue; const R = px[i * 4], G = px[i * 4 + 1], B = px[i * 4 + 2]; let best = 0, bd = 2500;
+      for (const [r, gg, b, k] of SUBC) { const d = (R - r) ** 2 + (G - gg) ** 2 + (B - b) ** 2; if (d < bd) { bd = d; best = k; } }
+      out[i] = best;
+    }
+  };
+  await one("seabed_substrate_250k");                          // carte détaillée (1/250 000)
+  try { await one("seabed_substrate_1m"); } catch (e) {}       // complète les trous avec la carte générale (1/1 000 000)
+  return out;
+}
+function zoneRelief(g) {   // pente maximale (m/m) dans un rayon de ~250 m : repère les cassures, tombants, têtes de roche
+  if (g.rel) return g.rel;
+  const { w, h, v } = g, lat = (g.N + g.S) / 2, mx = g.dx * 111320 * Math.cos(lat * Math.PI / 180), my = g.dy * 111320, s = new Float32Array(w * h);
+  const at = (i, j, d) => { const x = v[Math.max(0, Math.min(h - 1, j)) * w + Math.max(0, Math.min(w - 1, i))]; return x === x ? Math.min(0, x) : d; };
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = v[j * w + i]; if (a !== a) continue; const c = Math.min(0, a); s[j * w + i] = Math.hypot((at(i + 1, j, c) - at(i - 1, j, c)) / (2 * mx), (at(i, j + 1, c) - at(i, j - 1, c)) / (2 * my)); }
+  const rr = Math.max(1, Math.min(3, Math.round(250 / my))), o = new Float32Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let m = 0; for (let y = Math.max(0, j - rr); y <= Math.min(h - 1, j + rr); y++) for (let x = Math.max(0, i - rr); x <= Math.min(w - 1, i + rr); x++) if (s[y * w + x] > m) m = s[y * w + x]; o[j * w + i] = m; }
+  return g.rel = o;
+}
+const zRelF = (r) => 0.15 + 0.85 * Math.max(0, Math.min(1, (r - 0.003) / 0.037));
+const zRelN = (r) => r >= 0.04 ? "forte cassure / tombant" : r >= 0.015 ? "pente marquée" : r >= 0.006 ? "pente douce" : "fond plat";
+
+// ---- conditions du moment (communes à toute la vue) ----
+function zoneConditions(R, ts, lat, lon) {
+  const it = [], add = (k, lab, val, f, w) => it.push({ k, lab, val, f:f == null ? null : 0.1 + 0.9 * f, w });
+  const T = fishTide(lat, lon, ts), coef = T && T.coef ? T.coef : coefBrest(ts);
+  let up = true, f = 0.5;
+  if (T && T.prev && T.next) { up = !T.prev.high; f = Math.max(0, Math.min(1, (ts - T.prev.ms) / (T.next.ms - T.prev.ms))); }
+  const ph = f < 0.15 ? "début" : f < 0.4 ? "1re moitié" : f < 0.6 ? "mi-marée" : f < 0.85 ? "2e moitié" : "fin (étale proche)";
+  add("tide", "🌊 Marée", T ? `${up ? "montante" : "descendante"}, ${ph}` + (T.next ? ` · ${T.next.high ? "PM" : "BM"} dans ${fHM(T.next.ms - ts)}` : "") : "pas de station proche", T ? R.tide(up, f) : null, 1);
+  add("coef", "📈 Coefficient", coef ? String(coef) : "—", coef ? R.coef(coef) : null, 0.8);
+  const W = ZONE.wx, wi = W ? zIdx(W.t, ts) : -1;
+  if (wi >= 0) {
+    add("wind", "💨 Vent", `${dir8(W.dir[wi])} ${Math.round(W.wind[wi])} kt` + (W.gust[wi] != null ? ` (raf. ${Math.round(W.gust[wi])})` : ""), R.wind(W.wind[wi]), 0.6);
+    const p = W.p[wi], p3 = wi >= 3 ? W.p[wi - 3] : null, dp = p != null && p3 != null ? p - p3 : null; let pf = null;
+    if (dp != null) {
+      if (R.press === "falling") pf = dp < -4 ? 0.45 : dp <= -0.5 ? 1 : dp < 0.5 ? 0.85 : dp < 1.5 ? 0.7 : 0.5;
+      else if (R.press === "high") pf = (p >= 1015 ? 1 : p >= 1008 ? 0.75 : 0.5) * (Math.abs(dp) < 1.5 ? 1 : 0.7);
+      else pf = Math.abs(dp) < 1 ? 1 : Math.abs(dp) < 2.5 ? 0.75 : 0.5;
+    }
+    add("press", "🧭 Pression", p == null ? "—" : `${Math.round(p)} hPa` + (dp != null ? ` (${dp > 0.4 ? "en hausse" : dp < -0.4 ? "en baisse" : "stable"} : ${dp > 0 ? "+" : ""}${dp.toFixed(1).replace(".", ",")} en 3 h)` : ""), pf, 0.6);
+  } else add("wind", "💨 Vent / pression", ZONE.wxBusy ? "chargement…" : "indisponible", null, 0);
+  // mer : moyenne des points de la vue
+  let wv = null, st = null; const S = ZONE.sea;
+  if (S && S.pts.length) { let a = 0, na = 0, b = 0, nb = 0; S.pts.forEach(p => { const i = zIdx(p.t, ts); if (i < 0) return; if (p.wave[i] != null) { a += p.wave[i]; na++; } if (p.sst[i] != null) { b += p.sst[i]; nb++; } }); if (na) wv = a / na; if (nb) st = b / nb; }
+  add("wave", "🌊 Mer", wv == null ? (ZONE.seaBusy ? "chargement…" : "—") : `${seaName(wv)} · creux ${wv.toFixed(1).replace(".", ",")} m`, wv == null ? null : R.wave(wv), 0.8);
+  if (R.sst) add("sst", "🌡️ Eau", st == null ? "—" : `${st.toFixed(1).replace(".", ",")} °C`, st == null ? null : R.sst(st), 0.7);
+  const sa = sunAlt(lat, lon, ts), li = sa >= 10 ? 1 : sa >= -6 ? 0 : 2;
+  add("light", "☀️ Lumière", ["aube / crépuscule", "plein jour", "nuit"][li], R.light[li], 0.6);
+  const mo = new Date(ts).getMonth(); add("season", "📅 Saison", new Date(ts).toLocaleDateString("fr-FR", { month:"long" }), R.season[mo], 1);
+  const mult = zGmean(it.filter(x => x.w > 0).map(x => [x.f, x.w]));
+  const tideCur = 0.3 + 2.2 * Math.min(1.2, (coef || 70) / 100) * Math.sin(Math.PI * f);   // estimation si aucun courant n'est disponible
+  return { it, mult, tideCur, coef, up, f };
+}
+function zoneCurPts(ts) { const S = ZONE.sea; if (!S) return []; const o = []; S.pts.forEach(p => { const i = zIdx(p.t, ts); if (i >= 0 && p.v[i] != null) o.push({ lat:p.lat, lon:p.lon, v:p.v[i] / 1.852, d:p.d[i] }); }); return o; }
+function zoneCellCur(pts, lat, lon, kx) {   // interpolation inverse-distance des courants modélisés
+  if (!pts.length) return null; let s = 0, w = 0;
+  for (const p of pts) { const d2 = ((p.lon - lon) * kx) ** 2 + (p.lat - lat) ** 2; if (d2 < 1e-8) return p.v; const q = 1 / d2; s += q * p.v; w += q; }
+  return s / w;
+}
+
+// ---- calcul et dessin ----
+function zoneCompute() {
+  const g = ZONE.grid; if (!ZONE.on || !g || !map) return;
+  const R = ZRULES[ZONE.sp] || ZRULES.bar, ts = zoneTs(), c = map.getCenter();
+  const C = ZONE.cond = zoneConditions(R, ts, c.lat, c.lng), rel = zoneRelief(g), sub = g.sub, pts = zoneCurPts(ts), kx = Math.cos(c.lat * Math.PI / 180);
+  const n = g.w * g.h, sc = ZONE.score = new Float32Array(n).fill(NaN), cc = ZONE.curC = new Float32Array(n).fill(NaN), mul = 0.3 + 0.7 * C.mult;
+  // courant : calculé sur une grille 4× plus grossière (le modèle a une maille de ~8 km) puis lu par maille
+  const st = 4, cw = Math.ceil(g.w / st), ch = Math.ceil(g.h / st), cg = new Float32Array(cw * ch);
+  for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) { const u = zoneCellCur(pts, g.N - (j * st + st / 2) * g.dy, g.W + (i * st + st / 2) * g.dx, kx); cg[j * cw + i] = u == null ? C.tideCur : u; }
+  for (let j = 0; j < g.h; j++) for (let i = 0; i < g.w; i++) {
+    const k = j * g.w + i, v = g.v[k]; if (v !== v || v > 0) continue;
+    const d = -v, fd = R.depth(d) || 0, r = zRelF(rel[k]), u = cg[Math.floor(j / st) * cw + Math.floor(i / st)];
+    let s = sub ? sub[k] : 0, fs = R.sub[s]; if (!s && R.rockish) fs = 0.35 + 0.55 * (r - 0.15) / 0.85;   // fond inconnu : le relief sert d'indice de roche
+    cc[k] = u;
+    sc[k] = fd <= 0 ? 0.02 : zGmean([[fd, R.w.d], [fs, R.w.s], [r, R.w.r], [R.cur(u), R.w.c]]) * mul;
+  }
+  zonePaint(); zoneUi();
+}
+function zonePaint() {
+  const g = ZONE.grid, v = ZONE.score; if (!g || !v || !ZONE.on) return;
+  const seq = ++ZONE.pseq, z = map.getZoom(), vb = map.getBounds().pad(0.1);
+  const S = Math.max(vb.getSouth(), g.S), N = Math.min(vb.getNorth(), g.N), W = Math.max(vb.getWest(), g.W), E = Math.min(vb.getEast(), g.E); if (!(N > S && E > W)) return;
+  const a = map.project([N, W], z), b = map.project([S, E], z), pw = b.x - a.x, ph = b.y - a.y;
+  let k = Math.min(1.5, window.devicePixelRatio || 1); while (pw * ph * k * k > 3e6 && k > 0.3) k *= 0.85;
+  const Wc = Math.max(2, Math.round(pw * k)), Hc = Math.max(2, Math.round(ph * k)), cv = document.createElement("canvas"); cv.width = Wc; cv.height = Hc;
+  const ctx = cv.getContext("2d"), im = ctx.createImageData(Wc, Hc), px = im.data, gw = g.w, LUT = [];
+  for (let i = 0; i <= 100; i++) LUT.push(zColor(i / 100));
+  const C0 = new Int32Array(Wc), C1 = new Int32Array(Wc), TX = new Float32Array(Wc);
+  for (let x = 0; x < Wc; x++) { const fx = Math.max(0, Math.min(gw - 1, (W + (x + 0.5) / Wc * (E - W) - g.W) / g.dx - 0.5)); C0[x] = Math.floor(fx); C1[x] = Math.min(gw - 1, C0[x] + 1); TX[x] = fx - C0[x]; }
+  for (let y = 0; y < Hc; y++) {
+    const lat = map.unproject([a.x, a.y + (y + 0.5) / Hc * ph], z).lat, fy = Math.min(g.h - 1, Math.max(0, (g.N - lat) / g.dy - 0.5)), r0 = Math.floor(fy), r1 = Math.min(g.h - 1, r0 + 1), ty = fy - r0, R0 = r0 * gw, R1 = r1 * gw;
+    for (let x = 0; x < Wc; x++) {
+      const c0 = C0[x], c1 = C1[x], tx = TX[x], p = v[R0 + c0], q = v[R0 + c1], r = v[R1 + c0], t = v[R1 + c1];
+      let s; if (p === p && q === q && r === r && t === t) s = (p * (1 - tx) + q * tx) * (1 - ty) + (r * (1 - tx) + t * tx) * ty; else { s = v[(ty < 0.5 ? R0 : R1) + (tx < 0.5 ? c0 : c1)]; if (s !== s) continue; }
+      const col = LUT[Math.max(0, Math.min(100, Math.round(s * 100)))], o = (y * Wc + x) * 4; px[o] = col[0]; px[o + 1] = col[1]; px[o + 2] = col[2]; px[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(im, 0, 0);
+  cv.toBlob(bl => {
+    if (!bl || seq !== ZONE.pseq || !ZONE.on) return;
+    const ov = L.imageOverlay(URL.createObjectURL(bl), [[S, W], [N, E]], { opacity:0.85, pane:"zone", interactive:false, attribution:"Nature des fonds © EMODnet Geology · Courants © Open-Meteo (Météo-France)" }), old = ZONE.ov; ZONE.ov = ov;
+    ov.once("load", () => { if (old) { map.removeLayer(old); URL.revokeObjectURL(old._url); } });
+    ov.addTo(map);
+  });
+}
+function zoneClearOv() { if (ZONE.ov) { map.removeLayer(ZONE.ov); try { URL.revokeObjectURL(ZONE.ov._url); } catch (e) {} ZONE.ov = null; } ZONE.pseq++; }
+async function zoneEnsure() {
+  if (!ZONE.on || !map) return;
+  const tok = ++ZONE.tok, z = Math.round(map.getZoom()), vb = map.getBounds();
+  if (z < 8) { zoneClearOv(); ZONE.msg = "🔍 Zoomez sur la côte (échelle 1 cm = 5 km environ) pour voir les coins de pêche."; zoneUi(); return; }
+  const inside = (b) => b && vb.getSouth() >= b[0] && vb.getWest() >= b[1] && vb.getNorth() <= b[2] && vb.getEast() <= b[3];
+  const c = map.getCenter();
+  // vent et pression : au centre, renouvelés toutes les heures ou après un grand déplacement
+  if (!ZONE.wxBusy && (!ZONE.wx || Date.now() - ZONE.wx.at > 36e5 || Math.abs(ZONE.wx.lat - c.lat) > 0.3 || Math.abs(ZONE.wx.lon - c.lng) > 0.4)) {
+    ZONE.wxBusy = true; zoneFetchWx(c.lat, c.lng).then(w => { ZONE.wx = w; }).catch(() => {}).then(() => { ZONE.wxBusy = false; zoneCompute(); });
+  }
+  // courants : 36 points sur la zone, renouvelés toutes les 3 h ou quand on sort de la zone
+  if (!ZONE.seaBusy && (!ZONE.sea || Date.now() - ZONE.sea.at > 3 * 36e5 || !inside(ZONE.sea.box) || (ZONE.sea.box[2] - ZONE.sea.box[0]) > 4 * (vb.getNorth() - vb.getSouth()))) {
+    const pb = vb.pad(0.3); ZONE.seaBusy = true;
+    zoneFetchSea(pb.getSouth(), pb.getWest(), pb.getNorth(), pb.getEast()).then(s => { ZONE.sea = s; ZONE.seaErr = ""; }).catch(e => { ZONE.seaErr = String(e.message || e); }).then(() => { ZONE.seaBusy = false; zoneCompute(); });
+  }
+  let g = ZONE.grid;
+  if (!(g && inside([g.S, g.W, g.N, g.E]) && Math.abs(g.zi - z) <= 1)) {
+    ZONE.msg = "⏳ Lecture des fonds…"; zoneUi();
+    const pb = vb.pad(0.25);
+    try { g = await bathyFetchGrid(pb.getSouth(), pb.getWest(), pb.getNorth(), pb.getEast(), 320); }
+    catch (e) { if (tok === ZONE.tok) { ZONE.msg = "⚠️ Profondeurs indisponibles (" + String(e.message || e) + ")"; zoneUi(); } return; }
+    if (tok !== ZONE.tok || !ZONE.on) return;
+    g.zi = z; ZONE.grid = g; ZONE.msg = "⏳ Lecture de la nature des fonds…";
+    zoneSubstrate(g).then(s => { g.sub = s; if (ZONE.grid === g) { ZONE.msg = ""; zoneCompute(); } }).catch(e => { if (ZONE.grid === g) { ZONE.msg = "⚠️ Nature des fonds indisponible : le relief sert d'indice."; zoneCompute(); } });
+  }
+  zoneCompute();
+}
+function zoneOn() {
+  if (!map) return;
+  if (!ZONE.inited) {
+    ZONE.inited = true; map.createPane("zone").style.zIndex = 252;   // sous la terre jaune (255) : la terre n'est jamais colorée
+    let t = null; map.on("moveend", () => { if (!ZONE.on) return; clearTimeout(t); t = setTimeout(zoneEnsure, 250); });
+    map.on("click", e => { if (ZONE.on && TAB === "fish" && !FISH.placing && !BATHY.sound) zonePopup(e.latlng); });
+  }
+  if (ZONE.on) return; ZONE.on = true; bathyBuild(); zoneEnsure();
+}
+function zoneOff() { if (!ZONE.on) return; ZONE.on = false; ZONE.tok++; zoneClearOv(); map.closePopup(); bathyBuild(); }
+function zoneTab(was, t) { if (t === "fish" && ZONE.want) zoneOn(); else if (t !== "fish" && was === "fish") zoneOff(); }
+
+// ---- « pourquoi ici ? » : détail au point touché ----
+function zonePopup(ll) {
+  const g = ZONE.grid, sc = ZONE.score; if (!g || !sc) return;
+  const i = Math.floor((ll.lng - g.W) / g.dx), j = Math.floor((g.N - ll.lat) / g.dy); if (i < 0 || j < 0 || i >= g.w || j >= g.h) return;
+  const k = j * g.w + i, v = g.v[k], s = sc[k], R = ZRULES[ZONE.sp]; if (v !== v || v > 0 || s !== s) return;
+  const sub = g.sub ? g.sub[k] : 0, rel = zoneRelief(g)[k], u = ZONE.curC[k], pct = Math.round(s * 100), dot = (f) => f >= 0.75 ? "🟢" : f >= 0.45 ? "🟡" : "🔴";
+  const verdict = pct >= 82 ? "Coin idéal en ce moment" : pct >= 68 ? "Très bon coin" : pct >= 52 ? "Coin correct" : pct >= 35 ? "Moyen" : "Peu probable";
+  const fs = sub ? R.sub[sub] : null, real = zoneCurPts(zoneTs()).length > 0;
+  const rows = [[dot(R.depth(-v) || 0), "Profondeur", `${(-v).toFixed(0)} m (zéro des cartes)`], [fs == null ? "⚪" : dot(fs), "Fond", SUBN[sub]], [dot(zRelF(rel)), "Relief", zRelN(rel)], [dot(R.cur(u)), "Courant", `${u.toFixed(1).replace(".", ",")} kt${real ? "" : " (estimé)"}`]];
+  L.popup({ maxWidth:260 }).setLatLng(ll).setContent(`<b>${R.label} : ${verdict}</b> <span style="color:#64748b">(${pct} / 100)</span>
+    <table style="font-size:12px;margin-top:4px">${rows.map(r => `<tr><td>${r[0]}</td><td style="padding-right:6px">${r[1]}</td><td>${esc(r[2])}</td></tr>`).join("")}</table>
+    <div style="font-size:11px;color:#64748b;margin-top:4px">Conditions du moment : ${Math.round(ZONE.cond.mult * 100)} / 100 (détail dans le volet Pêche).<br>Estimation : ne remplace pas les cartes marines officielles.</div>`).openOn(map);
+}
+
+// ---- volet ----
+function zoneWhen() { return ZONE.h ? new Date(zoneTs()).toLocaleString("fr-FR", { weekday:"long", day:"numeric", hour:"2-digit", minute:"2-digit" }) : "maintenant"; }
+function zoneCardHtml() {
+  const sps = Object.entries(ZRULES).map(([k, r]) => `<button class="bt" data-zsp="${k}" style="width:auto;padding:4px 10px;font-size:12px;${k === ZONE.sp ? "background:#db2777;color:#fff" : "background:#334155"}">${r.label}</button>`).join("");
+  return `<div class="card" id="zCard"><h3>🎯 Carte des coins de pêche</h3>
+    <label class="trow"><input type="checkbox" id="zOn" ${ZONE.want ? "checked" : ""}> Colorer les fonds selon les chances de prise</label>
+    ${ZONE.want ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0">${sps}</div>
+    <div style="font-size:12px;margin-top:4px">Quand : <b id="zWhen">${zoneWhen()}</b></div>
+    <input type="range" id="zH" min="0" max="60" step="1" value="${ZONE.h}" style="width:100%">
+    <div style="height:10px;border-radius:5px;background:${ZGRAD};margin-top:6px"></div>
+    <div style="display:flex;justify-content:space-between;font-size:10px" class="muted"><span>peu probable</span><span>correct</span><span>tous les facteurs réunis</span></div>
+    <div id="zMsg" style="font-size:11px;margin-top:4px"></div><div id="zCond"></div>
+    <div class="muted" style="font-size:10px;margin-top:6px;line-height:1.4">Touchez la carte pour savoir pourquoi un coin est bon. Estimation calculée (profondeurs et fonds EMODnet, courants et météo Open-Meteo, marée calculée) : ne remplace pas les cartes marines officielles. Respectez la réglementation (tailles, périodes, zones protégées).</div>` : ""}
+    </div>`;
+}
+function zoneUi() {
+  if (TAB !== "fish") return; const box = document.getElementById("zCond"); if (!box) return;
+  const w = document.getElementById("zWhen"); if (w) w.textContent = zoneWhen();
+  const m = document.getElementById("zMsg"); if (m) m.innerHTML = esc(ZONE.msg) + (ZONE.seaErr ? `<div style="color:#fca5a5">⚠️ Courants indisponibles (${esc(ZONE.seaErr)}) : estimés d'après la marée.</div>` : "");
+  const C = ZONE.cond, R = ZRULES[ZONE.sp]; if (!C) { box.innerHTML = ""; return; }
+  const dot = (f) => f == null ? "⚪" : f >= 0.75 ? "🟢" : f >= 0.45 ? "🟡" : "🔴", pct = Math.round(C.mult * 100);
+  box.innerHTML = `<div style="font-size:12px;margin-top:6px"><b>Conditions pour le ${R.label.toLowerCase()} : ${pct} / 100</b> ${pct >= 75 ? "👍 belle fenêtre" : pct >= 55 ? "correct" : "peu favorable"}</div>
+    <table class="ftab">${C.it.map(x => `<tr><td>${dot(x.f)} ${x.lab}</td><td>${esc(x.val)}</td></tr>`).join("")}</table>
+    <div class="muted" style="font-size:11px;margin-top:4px">Ce que cherche le ${R.label.toLowerCase()} : ${esc(R.tip)}</div>`;
+}
+function zoneBind(p) {
+  const on = p.querySelector("#zOn"); if (!on) return;
+  on.onchange = () => { ZONE.want = on.checked; try { localStorage.setItem("marwind_zone", ZONE.want ? "1" : "0"); } catch (e) {} if (ZONE.want) zoneOn(); else zoneOff(); fishUi(); };
+  p.querySelectorAll("[data-zsp]").forEach(b => b.onclick = () => { ZONE.sp = b.dataset.zsp; try { localStorage.setItem("marwind_zone_sp", ZONE.sp); } catch (e) {} p.querySelectorAll("[data-zsp]").forEach(x => { const a = x.dataset.zsp === ZONE.sp; x.style.background = a ? "#db2777" : "#334155"; x.style.color = a ? "#fff" : ""; }); zoneCompute(); });
+  const h = p.querySelector("#zH"); if (h) { let raf = 0; h.oninput = () => { ZONE.h = +h.value; const w = document.getElementById("zWhen"); if (w) w.textContent = zoneWhen(); cancelAnimationFrame(raf); raf = requestAnimationFrame(zoneCompute); }; }
+  zoneUi();
+}
 // ================== ÉCHELLE : icônes visibles à partir de 1 cm = 5 km ==================
 // 1 cm écran = 37,8 px CSS (96 dpi) ; 5 km → 132 m par pixel. Résolution Web Mercator = 156543 · cos(lat) / 2^zoom.
 const MPP_LIMIT = 5000 / (96 / 2.54);
@@ -2872,7 +3128,7 @@ async function dlRestore() {
   } catch (e) {}
 }
 // ---- actions depuis la fiche d'un lieu OpenStreetMap ----
-function goTab(t) { TAB = t; document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x.dataset.tab === t)); const st = document.getElementById("sheetT"); if (st) st.textContent = TABNAMES[t] || ""; renderPanel(); bnavSync(); }
+function goTab(t) { const was = TAB; TAB = t; document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x.dataset.tab === t)); const st = document.getElementById("sheetT"); if (st) st.textContent = TABNAMES[t] || ""; renderPanel(); bnavSync(); zoneTab(was, t); }
 function useSpotAs(which, id) { ROUTE[which] = id; ROUTE.shown = false; ROUTE_INFO.dist = null; clearAutoRoute(); RMODE = "auto"; goTab("routage"); }
 function spotWeather(id) { const s = SPOTS.find(x => x.id === id); if (!s) return; setMeteoPoint(s.lat, s.lon, s.name, "spot"); goTab("meteo"); }
 function osmInfoHtml(s) {
