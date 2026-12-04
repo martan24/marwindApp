@@ -146,7 +146,7 @@
   table.wg td.sel,table.wg th.sel{outline:2px solid #22d3ee;outline-offset:-2px}
   .wgd{font-size:9px;font-weight:400;opacity:.8}
   .aisI{background:none;border:none} .aisI svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
-  .wvparts{position:absolute;left:0;top:0;z-index:450;pointer-events:none}.windview .leaflet-tile-pane{filter:brightness(.55) saturate(.35)}.wvlegend{background:rgba(15,23,42,.88);color:#e2e8f0;font-size:10px;padding:6px 8px;border-radius:8px;width:230px;margin-left:56px!important}.wvlegend button{background:#334155;color:#fff;border:none;border-radius:4px;cursor:pointer;padding:1px 6px}
+  .wvparts{position:absolute;left:0;top:0;z-index:450;pointer-events:none}.windview .leaflet-tile-pane{filter:brightness(.55) saturate(.35)}.windview .leaflet-land-pane{filter:brightness(0);opacity:.38}.wvlegend{background:rgba(15,23,42,.88);color:#e2e8f0;font-size:10px;padding:6px 8px;border-radius:8px;width:230px;margin-left:56px!important}.wvlegend button{background:#334155;color:#fff;border:none;border-radius:4px;cursor:pointer;padding:1px 6px}
   .curbtn{width:34px;height:34px;border-radius:6px;border:2px solid rgba(0,0,0,.2);background:#fff;color:#94a3b8;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}.curbtn.on{background:#0f172a;color:#fff}.curarrow{background:none;border:none}
   .leaflet-control-attribution{background:rgba(15,23,42,.55)!important;color:#94a3b8!important;font-size:9px!important;line-height:1.3;padding:0 4px!important;border-radius:4px 0 0 0;max-width:75vw;text-align:right} .leaflet-control-attribution a{color:#cbd5e1!important}
 </style>
@@ -2391,7 +2391,7 @@ function planCheck(layer) {
 // terre en jaune vif sur tous les plans (sauf satellite) : polygones du trait de côte GSHHG, nets à tout zoom, par-dessus le fond et les couleurs de profondeur
 function landSync() {
   if (!BATHY.land) return;
-  const show = !(BASEL && ((BASEL.sat && map.hasLayer(BASEL.sat)) || (BASEL.orthoign && map.hasLayer(BASEL.orthoign)))) && !(typeof WV !== "undefined" && WV && WV.on);
+  const show = !(BASEL && ((BASEL.sat && map.hasLayer(BASEL.sat)) || (BASEL.orthoign && map.hasLayer(BASEL.orthoign))));
   document.getElementById("map").classList.toggle("satbase", !show);
   const fine = show && !!BATHY.fland, coarse = show && !fine;   // trait de côte OpenStreetMap à tous les zooms
   if (coarse && !map.hasLayer(BATHY.land)) BATHY.land.addTo(map); else if (!coarse && map.hasLayer(BATHY.land)) map.removeLayer(BATHY.land);
@@ -2988,13 +2988,14 @@ function curInit() {
 // ================== 🌬️ VUE VENT : fond coloré selon la force + particules animées qui suivent le vent ==================
 // Remplace les flèches de vent : quand on affiche le vent, la carte bascule dans une vue dédiée (fonds marins et terre jaune masqués, plan assombri).
 // Données : grille Open-Meteo déjà chargée (METEO.grid, modèle choisi dans l'onglet Météo), à l'heure du curseur Météo. Couleurs : palette vent de l'app (WG_WIND).
+const WV_PAL = [[0, [38, 64, 150]], [5, [40, 112, 196]], [10, [36, 160, 170]], [15, [58, 172, 92]], [20, [196, 196, 58]], [25, [228, 140, 48]], [30, [216, 62, 58]], [40, [168, 40, 118]], [50, [104, 40, 150]]];   // palette propre à la vue vent (bleu calme → rouge/violet fort)
 var WV = { on:false, prevBase:null, ov:null, cv:null, ctx:null, f:null, parts:[], raf:0, legend:null, pseq:0, moving:false };
 function wvPrevBase() { for (const k in BASEL || {}) if (map.hasLayer(BASEL[k])) return k; return null; }
 function wvOn() {
   if (WV.on) return; WV.on = true;
   if (ZONE.on) zoneOff();
   if (!map.getPane("windv")) {
-    map.createPane("windv").style.zIndex = 258;
+    map.createPane("windv").style.zIndex = 252;   // sous la terre, qui devient un voile sombre : les côtes restent lisibles
     const cv = WV.cv = L.DomUtil.create("canvas", "wvparts", map.getContainer()); WV.ctx = cv.getContext("2d");
     map.on("movestart zoomstart", () => { if (!WV.on) return; WV.moving = true; WV.ctx.clearRect(0, 0, WV.cv.width, WV.cv.height); });
     map.on("moveend zoomend resize", () => { if (!WV.on) return; WV.moving = false; wvDraw(); });
@@ -3034,17 +3035,17 @@ function wvDraw() {
   if (!WV.on) return; const F = WV.f = wvField(); if (!F) { wvLegend(); return; }
   // fond coloré : petite image lissée posée sur la vue
   const cv = document.createElement("canvas"); cv.width = F.w; cv.height = F.h; const cx = cv.getContext("2d"), im = cx.createImageData(F.w, F.h);
-  for (let k = 0; k < F.S.length; k++) { const c = wgPal(WG_WIND, F.S[k]); im.data[k * 4] = c[0]; im.data[k * 4 + 1] = c[1]; im.data[k * 4 + 2] = c[2]; im.data[k * 4 + 3] = 255; }
+  for (let k = 0; k < F.S.length; k++) { const c = wgPal(WV_PAL, F.S[k]); im.data[k * 4] = c[0]; im.data[k * 4 + 1] = c[1]; im.data[k * 4 + 2] = c[2]; im.data[k * 4 + 3] = 255; }
   cx.putImageData(im, 0, 0);
   const seq = ++WV.pseq, sz = map.getSize(), b = L.latLngBounds(map.containerPointToLatLng([-F.st / 2, -F.st / 2]), map.containerPointToLatLng([(F.w - 0.5) * F.st, (F.h - 0.5) * F.st]));
   cv.toBlob(bl => {
     if (!bl || seq !== WV.pseq || !WV.on) return;
-    const ov = L.imageOverlay(URL.createObjectURL(bl), b, { pane:"windv", opacity:0.72, interactive:false, className:"wvfield", attribution:"Vent © Open-Meteo" }), old = WV.ov; WV.ov = ov;
+    const ov = L.imageOverlay(URL.createObjectURL(bl), b, { pane:"windv", opacity:0.85, interactive:false, className:"wvfield", attribution:"Vent © Open-Meteo" }), old = WV.ov; WV.ov = ov;
     ov.once("load", () => { if (old) { map.removeLayer(old); URL.revokeObjectURL(old._url); } }); ov.addTo(map);
   });
   // particules
   const dpr = Math.min(2, window.devicePixelRatio || 1); WV.cv.width = sz.x * dpr; WV.cv.height = sz.y * dpr; WV.cv.style.width = sz.x + "px"; WV.cv.style.height = sz.y + "px"; WV.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const n = Math.round(Math.min(3500, sz.x * sz.y / 260)); WV.parts = [];
+  const n = Math.round(Math.min(3500, sz.x * sz.y / 380)); WV.parts = [];
   for (let i = 0; i < n; i++) WV.parts.push(wvSpawn(sz, true));
   wvLegend(); if (!WV.raf) WV.raf = requestAnimationFrame(wvTick);
 }
@@ -3053,7 +3054,7 @@ function wvTick() {
   WV.raf = 0; if (!WV.on) return; WV.raf = requestAnimationFrame(wvTick);
   if (WV.moving || !WV.f || document.hidden) return;
   const c = WV.ctx, sz = map.getSize(), F = WV.f, k = 0.11;   // ~0,11 px par image et par nœud : 20 kt ≈ 130 px/s
-  c.globalCompositeOperation = "destination-in"; c.fillStyle = "rgba(0,0,0,0.9)"; c.fillRect(0, 0, sz.x, sz.y);   // traînée qui s'efface
+  c.globalCompositeOperation = "destination-in"; c.fillStyle = "rgba(0,0,0,0.92)"; c.fillRect(0, 0, sz.x, sz.y);   // traînée qui s'efface
   c.globalCompositeOperation = "source-over"; c.strokeStyle = "rgba(255,255,255,0.85)"; c.lineWidth = 1.1; c.beginPath();
   for (let i = 0; i < WV.parts.length; i++) {
     let p = WV.parts[i]; const v = wvSample(F, p.x, p.y);
@@ -3065,7 +3066,7 @@ function wvTick() {
 function wvLegend() {
   if (!WV.legend) return; if (!WV.on) { WV.legend.innerHTML = ""; return; }
   const G = METEO.grid, P = G && G.pts.find(p => p.times && lastValid(p.wind, METEO.hour) >= 0), t = P ? P.times[lastValid(P.wind, METEO.hour)] : "";
-  const stops = [0, 5, 10, 15, 20, 25, 30, 40], grad = "linear-gradient(90deg," + stops.map((s, i) => `rgb(${wgPal(WG_WIND, s).join(",")}) ${Math.round(i / (stops.length - 1) * 100)}%`).join(",") + ")";
+  const stops = [0, 5, 10, 15, 20, 25, 30, 40], grad = "linear-gradient(90deg," + stops.map((s, i) => `rgb(${wgPal(WV_PAL, s).join(",")}) ${Math.round(i / (stops.length - 1) * 100)}%`).join(",") + ")";
   WV.legend.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>🌬️ Vent${t ? " · " + esc(t.slice(5, 16).replace("T", " ")) : ""}</b><button onclick="clearWind()" title="Quitter la vue vent">✕</button></div>
     <div style="height:8px;border-radius:4px;background:${grad};margin:4px 0 2px"></div><div style="display:flex;justify-content:space-between">${stops.map(s => `<span>${s}</span>`).join("")}</div>
     <div style="opacity:.8">nœuds · ${G && G.ok ? "modèle " + esc((MODELS.find(x => x.id === METEO.model) || {}).label || "") : "⚠️ simulation, ne pas s'y fier"}</div>`;
