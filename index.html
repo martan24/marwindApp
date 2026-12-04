@@ -149,6 +149,20 @@
   .wvparts{position:absolute;left:0;top:0;z-index:450;pointer-events:none}.windview .leaflet-tile-pane{filter:brightness(.55) saturate(.35)}.windview .leaflet-land-pane{filter:brightness(0);opacity:.38}.wvlegend{background:rgba(15,23,42,.88);color:#e2e8f0;font-size:10px;padding:6px 8px;border-radius:8px;width:230px;margin-left:56px!important}.wvlegend button{background:#334155;color:#fff;border:none;border-radius:4px;cursor:pointer;padding:1px 6px}
   .curbtn{width:34px;height:34px;border-radius:6px;border:2px solid rgba(0,0,0,.2);background:#fff;color:#94a3b8;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}.curbtn.on{background:#0f172a;color:#fff}.curarrow{background:none;border:none}
   .leaflet-control-attribution{background:rgba(15,23,42,.55)!important;color:#94a3b8!important;font-size:9px!important;line-height:1.3;padding:0 4px!important;border-radius:4px 0 0 0;max-width:75vw;text-align:right} .leaflet-control-attribution a{color:#cbd5e1!important}
+  /* ---- didacticiel ---- */
+  #tuto { position:fixed; inset:0; z-index:5000; background:rgba(2,6,23,.3); display:flex; align-items:flex-end; justify-content:center; padding:16px; padding-bottom:calc(76px + env(safe-area-inset-bottom)); pointer-events:auto; }
+  @media (min-width:800px) { #tuto { align-items:center; padding-bottom:16px; } }
+  #tuto .tcard { background:#1e293b; border:1px solid #22d3ee; border-radius:14px; max-width:420px; width:100%; padding:16px 16px 10px; box-shadow:0 12px 40px rgba(0,0,0,.5); color:#e2e8f0; animation:tutoIn .2s ease-out; }
+  @keyframes tutoIn { from { transform:translateY(12px); opacity:0; } to { transform:none; opacity:1; } }
+  #tuto h3 { margin:0 0 8px; font-size:16px; color:#22d3ee; }
+  #tuto .tbody { font-size:14px; line-height:1.5; }
+  #tuto .tfoot { display:flex; justify-content:space-between; align-items:center; margin-top:14px; gap:8px; }
+  #tuto .tdots i { display:inline-block; width:7px; height:7px; border-radius:50%; background:#475569; margin-right:5px; } #tuto .tdots i.on { background:#22d3ee; }
+  #tuto .tpri { background:#22d3ee; color:#0f172a; border:none; border-radius:8px; padding:8px 14px; font-weight:600; font-size:14px; cursor:pointer; }
+  #tuto .tsec { background:none; color:#94a3b8; border:none; padding:8px 10px; font-size:14px; cursor:pointer; }
+  #tuto .tskip { display:block; margin:10px auto 0; background:none; border:none; color:#64748b; font-size:11px; text-decoration:underline; cursor:pointer; }
+  .tuto-hl { outline:3px solid #22d3ee !important; outline-offset:2px; border-radius:8px; animation:tutoPulse 1.2s ease-in-out infinite; }
+  @keyframes tutoPulse { 50% { outline-color:rgba(34,211,238,.25); } }
 </style>
 </head>
 <body>
@@ -1617,6 +1631,7 @@ function moreUi() {
   const order = FAVS.filter(t => all.includes(t)).concat(rest);
   $("#panel").innerHTML = `<div class="menu">${rest.map(t => `<button class="mi" onclick="goTab('${t}')"><span class="mic">${ALLTABS[t][0]}</span><span><b>${lab(t)}</b></span><span class="chev">›</span></button>`).join("")}</div>
     <div class="card" style="margin-top:12px"><h3>⭐ Ma barre</h3>${order.map(t => { const f = FAVS.indexOf(t) >= 0; return `<div class="row" style="align-items:center;gap:6px"><span style="flex:1">${ALLTABS[t][0]} ${lab(t)}</span>${f ? `<button class="mini" onclick="favMove('${t}',-1)" aria-label="Monter">▲</button><button class="mini" onclick="favMove('${t}',1)" aria-label="Descendre">▼</button>` : ""}<button class="mini" onclick="favToggle('${t}')" aria-label="Favori" style="font-size:16px">${f ? "★" : "☆"}</button></div>`; }).join("")}</div>
+    <div class="card" style="margin-top:12px"><h3>⚙️ Paramètres</h3><button class="btn" onclick="tutoRestart()">🎓 Didacticiel : revoir les explications</button></div>
     <p class="muted" style="font-size:10px;text-align:center;margin:12px 4px 4px;line-height:1.4">Marwindapp ${APP_VERSION} · Aide à la navigation : ne remplace pas les cartes marines officielles.<br>Données : © IGN, © OpenStreetMap (ODbL), OpenFreeMap © OpenMapTiles, Esri, OpenSeaMap, EMODnet (bathymétrie, géologie), Open-Meteo.</p>`;
 }
 // ================== AIS : autres bateaux (via le relais du développeur, sans clé pour l'utilisateur) ==================
@@ -4089,6 +4104,81 @@ if (typeof L === "undefined") {
 } else {
   osmBulkLoad(); initMap(); if (!OSM.bulk) osmCacheLoad(); renderPanel(); dlRestore();
 }
+// ================== didacticiel de première utilisation ==================
+// Accueil au 1er lancement, puis une courte explication la 1re fois que chaque onglet s'ouvre.
+// Mémorisé dans localStorage ("marwind_tuto") ; relançable depuis le menu ⋯ (bouton « Didacticiel »).
+const TUTO_STEPS = {
+  welcome:[
+    ["⚓ Petit tour de l'appli", "Marwindapp est votre compagnon de pêche en bateau : ports, météo, marées, courants, route et coins de pêche, réunis sur une seule carte.<br><br>Ce petit guide vous montre l'essentiel. Chaque onglet aura ensuite sa propre explication, la première fois que vous l'ouvrez."],
+    ["🗺️ La carte", "Déplacez-vous avec un doigt, zoomez avec deux doigts.<br>📍 recentre la carte sur votre position.<br><b>Appui long</b> (ou clic droit) sur la carte : signaler un danger à cet endroit.", ".fab"],
+    ["⚠️ ➡️ Les boutons de la carte", "<b>⚠️</b> signale un danger (roche, filet, épave…) à votre position, pour prévenir les autres plaisanciers.<br><b>➡️</b> affiche les flèches de courant : leur sens et leur longueur indiquent la direction et la force (golfe du Morbihan compris).", ".rockbtn"],
+    ["🧭 Les onglets", "Changez d'outil avec la barre d'onglets : Ports, Météo, Route, Pêche…<br>Le bouton <b>⋯ Plus</b> donne accès aux autres onglets, et permet de choisir vos favoris (★) dans la barre.", "#bnav|#tabs"],
+    ["❓ Besoin d'un rappel ?", "Vous pourrez relancer ce didacticiel à tout moment depuis <b>⋯ Plus → Didacticiel</b>.<br><br>⚠️ Marwindapp est une aide à la navigation : elle ne remplace pas les cartes marines officielles. Bonne navigation !"]
+  ],
+  navily:[["⚓ Ports et mouillages", "Cherchez un port, une crique ou un mouillage par son nom, ou touchez-le sur la carte.<br>Pour chaque lieu : météo du moment, abri (✔ abrité ou ⚠️ exposé au vent), avis, et marées du jour avec le coefficient."]],
+  meteo:[
+    ["🌬️ Météo & marées", "Choisissez le point météo : <b>📍 Ma position</b>, un port, un waypoint de votre route, ou touchez simplement la carte.<br>Vous obtenez vent, rafales, houle, température, pluie et la courbe de marée. Le modèle de prévision se change en haut."],
+    ["▶️ Voir l'évolution", "Faites glisser le curseur des heures, ou touchez <b>▶️ Faire défiler les heures</b> : le vent, la marée et les flèches de courant de la carte avancent ensemble."],
+    ["🌬️ La vue vent", "<b>Afficher le vent sur la carte</b> colore la mer selon la force du vent, avec des particules animées qui montrent sa direction. Touchez <b>Quitter la vue vent</b> pour revenir à la carte normale."]
+  ],
+  routage:[
+    ["🧭 Préparer une route", "<b>🤖 Auto</b> : choisissez un départ et une arrivée, l'appli trace le chemin le plus court par la mer en évitant la terre.<br><b>✏️ Manuel</b> : touchez la carte pour poser vos propres waypoints."],
+    ["⏱️ Distance et durée", "Réglez la vitesse de votre bateau pour obtenir la distance en milles et la durée estimée. Les dangers signalés près de la route sont indiqués.<br><b>✕ Effacer le routage</b> retire la route de la carte."]
+  ],
+  social:[["👥 Communauté", "Créez ou rejoignez un groupe de bateaux (même port d'attache, bateaux similaires…) pour partager vos sorties avec d'autres plaisanciers."]],
+  fonds:[
+    ["🌊 Fonds marins", "La carte colore les profondeurs : plus c'est foncé, plus c'est profond. Le mode <b>Navigation</b> tient compte de votre tirant d'eau et de la marée pour montrer où ça passe."],
+    ["📏 Outils", "<b>Sonde</b> : touchez la carte pour connaître la profondeur à cet endroit.<br><b>Isobathes</b> : lignes de même profondeur.<br><b>➶ Flèches de courant</b> : sens et force du courant."]
+  ],
+  data:[["📥 Hors ligne", "En mer, le réseau est rare. Téléchargez à l'avance la carte (et les fonds) de votre zone de navigation : elle restera disponible sans connexion.<br>Vous voyez ici la place utilisée et pouvez supprimer les anciennes cartes."]],
+  fish:[
+    ["🎣 Carnet de pêche", "<b>📸 Photographiez une prise</b> : l'espèce est proposée automatiquement, la position et les conditions (marée, vent…) sont enregistrées. Retrouvez vos coins dans <b>Où retourner</b>."],
+    ["🎯 Carte des coins de pêche", "Cochez <b>Colorer les fonds</b> puis choisissez une espèce (bar, lieu, maquereau, dorade…). Du bleu (peu probable) au rouge et au rose (tous les facteurs réunis)."],
+    ["⏳ Choisir le moment", "Le curseur <b>Quand</b> avance dans les prochaines heures : la carte se met à jour avec la marée, le courant et la météo prévus.<br>Touchez un coin coloré pour savoir <b>pourquoi</b> il est bon. Respectez la réglementation (tailles, périodes, zones)."]
+  ],
+  ais:[["🚢 Bateaux autour de vous", "Affichez en direct les navires équipés d'un émetteur AIS (cargos, pêcheurs, plaisance…). Filtrez par type, et touchez un bateau pour voir son nom, sa vitesse et sa destination."]],
+  ia:[["🤖 Assistant", "Posez vos questions en langage courant : « où m'abriter ? », « quel créneau pour sortir demain ? »…<br>L'assistant connaît votre port, la météo, votre route et vos groupes. Les boutons proposent des questions toutes prêtes."]],
+  account:[["👤 Mon compte", "Créez un compte pour sauvegarder vos prises et vos réglages.<br>Renseignez votre bateau, son <b>tirant d'eau</b> (utilisé par la carte des fonds) et votre port d'attache. Vous pouvez aussi exporter vos données."]],
+  more:[["⋯ Menu", "Tous les onglets sont ici. Avec les étoiles ★ de <b>Ma barre</b>, choisissez jusqu'à 5 favoris pour la barre du bas et changez leur ordre avec ▲ ▼.<br>Le bouton <b>Didacticiel</b> relance ce guide."]]
+};
+const TUTO = { seen:{}, off:false, q:null, i:0, el:null, hl:null };
+function tutoLoad() { try { const o = JSON.parse(localStorage.getItem("marwind_tuto") || "{}"); TUTO.seen = o.seen || {}; TUTO.off = !!o.off; } catch (e) {} }
+function tutoSave() { try { localStorage.setItem("marwind_tuto", JSON.stringify({ seen:TUTO.seen, off:TUTO.off })); } catch (e) {} }
+function tutoShow(key, force) {
+  if (!TUTO_STEPS[key] || (!force && (TUTO.off || TUTO.seen[key]))) return false;
+  if (TUTO.q && TUTO.q !== key) return false;          // un guide est déjà affiché
+  TUTO.q = key; TUTO.i = 0; tutoDraw(); return true;
+}
+function tutoDraw() {
+  const steps = TUTO_STEPS[TUTO.q], s = steps[TUTO.i], last = TUTO.i === steps.length - 1;
+  if (!TUTO.el) { TUTO.el = document.createElement("div"); TUTO.el.id = "tuto"; document.body.appendChild(TUTO.el); }
+  TUTO.el.innerHTML = `<div class="tcard" role="dialog" aria-modal="true" aria-labelledby="tutoT">
+    <h3 id="tutoT">${s[0]}</h3><div class="tbody">${s[1]}</div>
+    <div class="tfoot">${steps.length > 1 ? `<span class="tdots">${steps.map((x, j) => `<i class="${j === TUTO.i ? "on" : ""}"></i>`).join("")}</span>` : "<span></span>"}
+      <span>${TUTO.i > 0 ? `<button class="tsec" onclick="tutoGo(-1)">← Retour</button>` : ""}<button class="tpri" onclick="tutoGo(1)">${last ? "Compris 👍" : "Suivant →"}</button></span></div>
+    <button class="tskip" onclick="tutoStop()">Ne plus afficher les conseils</button></div>`;
+  tutoHl(s[2]);
+}
+function tutoHl(sel) {
+  if (TUTO.hl) TUTO.hl.classList.remove("tuto-hl"); TUTO.hl = null;
+  const e = (sel || "").split("|").map(x => x && document.querySelector(x)).find(x => x && x.offsetParent !== null); if (e) { e.classList.add("tuto-hl"); TUTO.hl = e; }
+}
+function tutoGo(d) {
+  const steps = TUTO_STEPS[TUTO.q]; TUTO.i += d;
+  if (TUTO.i < 0) TUTO.i = 0;
+  if (TUTO.i < steps.length) { tutoDraw(); return; }
+  const done = TUTO.q; TUTO.seen[done] = 1; tutoSave(); tutoClose();
+  if (done === "welcome") setTimeout(tutoPanel, 250);   // enchaîne sur l'onglet affiché, si le volet est ouvert
+}
+function tutoClose() { tutoHl(null); if (TUTO.el) TUTO.el.remove(); TUTO.el = null; TUTO.q = null; }
+function tutoStop() { TUTO.off = true; tutoSave(); tutoClose(); flashBanner("⚠️ Conseils masqués : relancez-les avec ⋯ Plus → Didacticiel"); }
+function tutoPanel() { const l = document.getElementById("left"); if (l && !l.classList.contains("hidden") && l.offsetParent !== null) tutoShow(TAB); }
+function tutoRestart() { TUTO.seen = {}; TUTO.off = false; tutoSave(); tutoClose(); tutoShow("welcome", true); }
+// chaque changement d'onglet : affiche l'explication la 1re fois (après l'accueil)
+{ const _goTab = goTab; goTab = function (t) { _goTab(t); if (TUTO.seen.welcome) setTimeout(() => tutoShow(t), 200); }; }
+tutoLoad();
+function tutoStart() { if (document.getElementById("welcome")) { setTimeout(tutoStart, 700); return; } tutoShow("welcome"); }   // attend la fin de l'écran d'accueil (compte)
+if (typeof L !== "undefined") setTimeout(tutoStart, 1200);
 </script>
 </body>
 </html>
