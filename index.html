@@ -689,6 +689,17 @@ async function meteoDiag() {
   await get("Houle / niveau marin", `https://marine-api.open-meteo.com/v1/marine?latitude=${P.lat}&longitude=${P.lon}&hourly=wave_height,sea_level_height_msl&forecast_days=3&timezone=auto`, j => { const w = (j.hourly.wave_height || []).filter(x => x !== null).length, t = (j.hourly.sea_level_height_msl || []).filter(x => x !== null).length; return `${w} valeurs de houle, ${t} de niveau de mer` + (w ? "" : " (point trop près de la côte pour le modèle de houle ?)"); });
   D.lines.push("ℹ️ Marées : calcul local (hors ligne), indépendant d'Open-Meteo."); D.busy = false; renderPanel();
 }
+// défilement automatique des heures : les flèches de courant (et le vent, la marée) évoluent au fil de la marée
+function meteoStop() { clearInterval(METEO.play); METEO.play = 0; if (TAB === "meteo") renderPanel(); }
+function meteoPlay() {
+  const D = METEO.data; if (!D) return; if (!CUR.on) curSet(true);
+  const max = Math.min(71, D.wind.length - 1);
+  METEO.play = setInterval(() => {
+    const hh = document.getElementById("mHour"); if (TAB !== "meteo" || !hh || !METEO.data) { meteoStop(); return; }
+    hh.value = METEO.hour >= max ? 0 : METEO.hour + 1; hh.oninput({ target:hh });
+  }, 900);
+  renderPanel();
+}
 function clearWind() { METEO.windAuto = false; wvOff(); windLayers.forEach(l => map.removeLayer(l)); windLayers = []; renderPanel(); }
 // les flèches suivent la zone affichée : on recharge quand on sort de la zone chargée ou qu'on change nettement de zoom
 let windSyncT = null;
@@ -2921,7 +2932,7 @@ async function curFetch(S, W, N, E) {
   let step = Math.max(0.04, Math.min(N - S, (E - W) * 0.7) / 9), pts;
   for (;;) {   // points en mer seulement, ~120 au plus (Open-Meteo compte chaque point)
     pts = [];
-    for (let la = Math.ceil(S / step) * step; la <= N; la += step) for (let lo = Math.ceil(W / step) * step; lo <= E; lo += step) { const c = [+la.toFixed(3), +lo.toFixed(3)]; try { if (!usableSea(c)) continue; } catch (e) {} pts.push(c); }
+    for (let la = Math.ceil(S / step) * step; la <= N; la += step) for (let lo = Math.ceil(W / step) * step; lo <= E; lo += step) { const c = [+la.toFixed(3), +lo.toFixed(3)]; if (inGolfe(c[0], c[1])) continue; try { if (!usableSea(c)) continue; } catch (e) {} pts.push(c); }
     if (pts.length <= 120) break; step *= 1.15;
   }
   const out = [], seen = new Set(), CH = 50;
@@ -2954,15 +2965,39 @@ function curIcon(v, d) {   // flèche creuse de 44 px, remplie depuis la queue s
     `<path d="${path}" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-linejoin="round"/></svg></div>` +
     `<span style="position:absolute;left:0;right:0;top:36px;text-align:center;font:600 9px/1 system-ui,sans-serif;color:#0f172a;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff">${kt}</span>` });
 }
+// ---- Golfe du Morbihan : le modèle (~8 km) ne voit pas l'intérieur du golfe → petit modèle de marée intégré ----
+// Points des chenaux : [lat, lon, direction du flot (°), vitesse max en vive-eau coef. 95 (nœuds), retard de la renverse sur la marée de Port-Navalo (h)].
+// Valeurs indicatives (ordre de grandeur des courants connus du golfe), vitesse ∝ coefficient, forme en sinus entre deux pleines/basses mers.
+const GOLFE_BOX = [47.553, -3.0, 47.70, -2.66];
+const GOLFE_PTS = [
+  [47.530, -2.945, 20, 1.8, 1.2], [47.540, -2.935, 30, 3, 1.3], [47.551, -2.925, 40, 8, 1.5], [47.556, -2.915, 50, 7, 1.5],
+  [47.562, -2.905, 50, 6, 1.6], [47.567, -2.890, 70, 5.5, 1.7], [47.580, -2.905, 20, 3, 1.8], [47.575, -2.875, 60, 4.5, 1.8],
+  [47.603, -2.858, 30, 4, 2], [47.615, -2.840, 50, 4, 2], [47.585, -2.835, 80, 3, 2], [47.590, -2.810, 70, 2.5, 2.2],
+  [47.628, -2.800, 50, 2.5, 2.3], [47.638, -2.778, 30, 2, 2.5], [47.605, -2.770, 90, 1.5, 2.5], [47.600, -2.730, 100, 1.2, 2.6],
+  [47.575, -2.950, 340, 3.5, 1.7], [47.595, -2.960, 350, 3, 1.9], [47.620, -2.965, 10, 2.5, 2.1],
+];
+function golfeCur(ts) {
+  const out = [], coef = coefBrest(ts) || 70;
+  for (const [la, lo, fd, vm, lag] of GOLFE_PTS) {
+    const T = fishTide(47.548, -2.918, ts - lag * 36e5); if (!T || !T.prev || !T.next) continue;
+    const f = Math.max(0, Math.min(1, (ts - lag * 36e5 - T.prev.ms) / (T.next.ms - T.prev.ms))), flood = !T.prev.high;
+    out.push({ lat:la, lon:lo, v:vm * Math.min(1.25, coef / 95) * Math.sin(Math.PI * f), d:flood ? fd : (fd + 180) % 360, golfe:true });
+  }
+  return out;
+}
+const inGolfe = (la, lo) => la > GOLFE_BOX[0] && la < GOLFE_BOX[2] && lo > GOLFE_BOX[1] && lo < GOLFE_BOX[3];
 function curDraw() {
   if (!CUR.layer) return; CUR.layer.clearLayers();
-  if (!CUR.on || !CUR.data || map.getZoom() < 9) return;
-  const ts = curTs(), when = new Date(ts).toLocaleString("fr-FR", { weekday:"short", hour:"2-digit", minute:"2-digit" });
-  CUR.data.pts.forEach(p => {
-    const i = zIdx(p.t, ts); if (i < 0 || p.v[i] == null || p.d[i] == null) return;
-    const v = p.v[i] / 1.852, d = p.d[i];
+  if (!CUR.on || map.getZoom() < 9) return;
+  const ts = curTs(), when = new Date(ts).toLocaleString("fr-FR", { weekday:"short", hour:"2-digit", minute:"2-digit" }), vb = map.getBounds().pad(0.1), all = [];
+  if (CUR.data) CUR.data.pts.forEach(p => { const i = zIdx(p.t, ts); if (i >= 0 && p.v[i] != null && p.d[i] != null && !inGolfe(p.lat, p.lon)) all.push({ lat:p.lat, lon:p.lon, v:p.v[i] / 1.852, d:p.d[i] }); });
+  if (map.getZoom() >= 10 && vb.intersects(L.latLngBounds([GOLFE_BOX[0] - 0.03, GOLFE_BOX[1]], [GOLFE_BOX[2], GOLFE_BOX[3]]))) all.push(...golfeCur(ts));
+  all.forEach(p => {
+    const v = p.v, d = p.d;
     L.marker([p.lat, p.lon], { icon:curIcon(v, d), pane:"curp", keyboard:false })
-      .bindPopup(`<b>Courant ${v.toFixed(1).replace(".", ",")} nœud${v >= 2 ? "s" : ""}</b> vers le ${compass(d)} (${Math.round(d)}°)<br>${when}<br><span style="font-size:11px;color:#64748b">Flèche = sens du courant ; remplissage = force (pleine à ${CUR.MAX} nœuds).<br>Modèle Météo-France via Open-Meteo, maille ~8 km : de près, les courants réels peuvent être plus forts (pointes, passes). Ne remplace pas les cartes marines officielles.</span>`)
+      .bindPopup(`<b>Courant ${v.toFixed(1).replace(".", ",")} nœud${v >= 2 ? "s" : ""}</b> vers le ${compass(d)} (${Math.round(d)}°)<br>${when}<br><span style="font-size:11px;color:#64748b">Flèche = sens du courant ; remplissage = force (pleine à ${CUR.MAX} nœuds).<br>` + (p.golfe
+        ? `Golfe du Morbihan : modèle simplifié intégré (marée de Port-Navalo + coefficient), ordre de grandeur seulement. Renverses et contre-courants locaux non représentés.`
+        : `Modèle Météo-France via Open-Meteo, maille ~8 km : de près, les courants réels peuvent être plus forts (pointes, passes).`) + ` Ne remplace pas les cartes marines officielles.</span>`)
       .addTo(CUR.layer);
   });
 }
@@ -3416,6 +3451,7 @@ function renderPanel() {
         </div>
         
         <input id="mHour" type="range" min="0" max="${Math.min(71, D.wind.length - 1)}" value="${h}" style="width:100%">
+        <button class="btn" id="mPlay" style="background:${METEO.play ? "#be185d" : "#334155"};margin-top:4px">${METEO.play ? "⏸ Arrêter le défilement" : "▶️ Faire défiler les heures (courants, marée, vent)"}</button>
       </div>
       ${wgCard(D, mod)}`}
       <div class="card"><h3>🌊 Marées — ${esc(METEO.point.name)}</h3>
@@ -3450,6 +3486,7 @@ function renderPanel() {
         if (METEO.grid) drawWindArrows(); curDraw();
       };
       hh.onchange = () => renderPanel();
+      const pl = $("#mPlay"); if (pl) pl.onclick = () => { if (METEO.play) meteoStop(); else meteoPlay(); };
     }
   }
   else if (TAB === "routage") {
