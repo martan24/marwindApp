@@ -2668,7 +2668,7 @@ const ZRULES = {
   bar:{ label:"Bar", depth:d => ztrap(d, 0, 2, 15, 35), sub:[0.55, 0.25, 0.45, 0.75, 0.85, 1], rockish:true, w:{ d:1, s:1.2, r:1.2, c:0.9 },
     cur:u => ztrap(u, 0.05, 0.5, 2, 3.5), tide:(up, f) => (up ? 1 : 0.7) * (0.35 + 0.65 * Math.sin(Math.PI * f)), coef:c => ztrap(c, 30, 60, 95, 125),
     wave:h => ztrap(h, 0.1, 0.5, 1.6, 3), wind:k => ztrap(k, -1, 5, 18, 28), sst:null, press:"falling", light:[1, 0.6, 0.8],
-    season:[0.5, 0.5, 0.6, 0.8, 1, 1, 1, 1, 1, 1, 0.9, 0.7], tip:"roches et cassures près de la côte, courant qui se lève à mi-marée montante, coefficient moyen à fort, eau un peu mousseuse, pression stable ou en légère baisse." },
+    season:[0.6, 0.6, 0.7, 0.85, 1, 1, 1, 1, 1, 1, 0.95, 0.8], tip:"roches et cassures près de la côte, courant qui se lève à mi-marée montante, coefficient moyen à fort, eau un peu mousseuse, pression stable ou en légère baisse." },
   lieu:{ label:"Lieu", depth:d => ztrap(d, 3, 10, 50, 90), sub:[0.5, 0.15, 0.3, 0.6, 0.7, 1], rockish:true, w:{ d:1.1, s:1.2, r:1.5, c:0.6 },
     cur:u => ztrap(u, -1, 0.2, 1.5, 3), tide:(up, f) => (up ? 1 : 0.9) * (0.75 + 0.25 * Math.sin(Math.PI * f)), coef:c => ztrap(c, 20, 40, 85, 110),
     wave:h => ztrap(h, -1, 0, 1.5, 3), wind:k => ztrap(k, -1, 0, 15, 25), sst:null, press:"stable", light:[1, 0.75, 0.4],
@@ -2764,8 +2764,9 @@ function zoneConditions(R, ts, lat, lon) {
   if (R.sst) add("sst", "🌡️ Eau", st == null ? "—" : `${st.toFixed(1).replace(".", ",")} °C`, st == null ? null : R.sst(st), 0.7);
   const sa = sunAlt(lat, lon, ts), li = sa >= 10 ? 1 : sa >= -6 ? 0 : 2;
   add("light", "☀️ Lumière", ["aube / crépuscule", "plein jour", "nuit"][li], R.light[li], 0.6);
-  const mo = new Date(ts).getMonth(); add("season", "📅 Saison", new Date(ts).toLocaleDateString("fr-FR", { month:"long" }), R.season[mo], 1);
-  const mult = zGmean(it.filter(x => x.w > 0).map(x => [x.f, x.w]));
+  const mo = new Date(ts).getMonth(), sea = R.season[mo]; add("season", "📅 Saison", new Date(ts).toLocaleDateString("fr-FR", { month:"long" }) + (sea < 0.3 ? " (hors saison)" : sea < 0.7 ? " (début / fin de saison)" : ""), sea, 0);
+  // la saison multiplie tout : un poisson absent de la côte ne peut pas donner un coin rouge
+  const mult = zGmean(it.filter(x => x.w > 0).map(x => [x.f, x.w])) * Math.pow(Math.max(0.15, sea), 0.7);
   const tideCur = 0.3 + 2.2 * Math.min(1.2, (coef || 70) / 100) * Math.sin(Math.PI * f);   // estimation si aucun courant n'est disponible
   return { it, mult, tideCur, coef, up, f };
 }
