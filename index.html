@@ -146,6 +146,7 @@
   table.wg td.sel,table.wg th.sel{outline:2px solid #22d3ee;outline-offset:-2px}
   .wgd{font-size:9px;font-weight:400;opacity:.8}
   .aisI{background:none;border:none} .aisI svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+  .curbtn{width:34px;height:34px;border-radius:6px;border:2px solid rgba(0,0,0,.2);background:#fff;color:#94a3b8;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}.curbtn.on{background:#0f172a;color:#fff}.curarrow{background:none;border:none}
   .leaflet-control-attribution{background:rgba(15,23,42,.55)!important;color:#94a3b8!important;font-size:9px!important;line-height:1.3;padding:0 4px!important;border-radius:4px 0 0 0;max-width:75vw;text-align:right} .leaflet-control-attribution a{color:#cbd5e1!important}
 </style>
 </head>
@@ -798,7 +799,7 @@ function wgBind() {
   if (t) t.onclick = ev => {
     const c = ev.target.closest("[data-i]"); if (!c) return;
     METEO.hour = +c.dataset.i; const sl = t.scrollLeft;
-    if (METEO.grid) drawWindArrows();
+    if (METEO.grid) drawWindArrows(); curDraw();
     renderPanel();
     const t2 = $("#wgScroll"); if (t2) t2.scrollLeft = sl;
   };
@@ -1989,7 +1990,7 @@ function initMap() {
     }
   });
   map.on("moveend", windViewSync);
-  rocksInit();
+  rocksInit(); curInit();
 }
 
 
@@ -2347,6 +2348,7 @@ function bathyUi() {
     <label>Opacité <input type="range" id="bOp" min="0.2" max="1" step="0.05" value="${BATHY.op}"></label>
     <label><input type="checkbox" id="bIso" ${BATHY.iso ? "checked" : ""}> Isobathes (précision selon le zoom)</label>
     <label><input type="checkbox" id="bSnd" ${BATHY.sound ? "checked" : ""}> 📏 Sonde : cliquer = profondeur ici</label>
+    <label><input type="checkbox" id="bCur" ${CUR.on ? "checked" : ""}> ➶ Flèches de courant (sens + force)</label>
     <div style="margin:4px 0;display:flex;gap:4px;align-items:center"><span class="muted" style="font-size:11px">Fond :</span>
       <button class="bt" data-base="uni" style="width:auto;padding:3px 8px;font-size:11px;background:#334155">Aucun fond</button>
       <button class="bt" data-base="planign" style="width:auto;padding:3px 8px;font-size:11px;background:#334155">Plan IGN</button>
@@ -2365,6 +2367,7 @@ function bathyUi() {
   const bt = d.querySelector("#bTide"); if (bt) bt.onchange = e => { BATHY.tide = e.target.checked; bathyBuild(); bathyUi(); };
   d.querySelector("#bOp").oninput = e => { BATHY.op = +e.target.value; if (BATHY.layer) BATHY.layer.setOpacity(BATHY.op); if (BATHY.navOv) BATHY.navOv.setOpacity(BATHY.op); };
   d.querySelector("#bIso").onchange = e => { BATHY.iso = e.target.checked; bathyBuild(); bathyUi(); };
+  d.querySelector("#bCur").onchange = e => curSet(e.target.checked);
   d.querySelector("#bSnd").onchange = e => { BATHY.sound = e.target.checked; document.querySelector("#map").classList.toggle("soundmode", BATHY.sound); };
   d.querySelectorAll("[data-base]").forEach(b => b.onclick = () => setBase(b.dataset.base));
   d.scrollTop = keepScroll;
@@ -2793,7 +2796,7 @@ function zoneCompute() {
     cc[k] = u;
     sc[k] = fd <= 0 ? 0.02 : zGmean([[fd, R.w.d], [fs, R.w.s], [r, R.w.r], [R.cur(u), R.w.c]]) * mul;
   }
-  zonePaint(); zoneUi();
+  zonePaint(); zoneUi(); curDraw();
 }
 function zonePaint() {
   const g = ZONE.grid, v = ZONE.score; if (!g || !v || !ZONE.on) return;
@@ -2907,6 +2910,78 @@ function zoneBind(p) {
   p.querySelectorAll("[data-zsp]").forEach(b => b.onclick = () => { ZONE.sp = b.dataset.zsp; try { localStorage.setItem("marwind_zone_sp", ZONE.sp); } catch (e) {} p.querySelectorAll("[data-zsp]").forEach(x => { const a = x.dataset.zsp === ZONE.sp; x.style.background = a ? "#db2777" : "#334155"; x.style.color = a ? "#fff" : ""; }); zoneCompute(); });
   const h = p.querySelector("#zH"); if (h) { let raf = 0; h.oninput = () => { ZONE.h = +h.value; const w = document.getElementById("zWhen"); if (w) w.textContent = zoneWhen(); cancelAnimationFrame(raf); raf = requestAnimationFrame(zoneCompute); }; }
   zoneUi();
+}
+// ================== ➶ COURANTS SUR LA CARTE : flèches jaugées (sens = orientation, force = remplissage + longueur) ==================
+// Open-Meteo Marine (modèle Météo-France, marée incluse, maille ~8 km). Direction = sens VERS lequel porte le courant.
+// L'heure suit le curseur de l'onglet Météo (ou celui de l'onglet Pêche) ; sinon l'heure actuelle.
+var CUR = { on:(() => { try { return localStorage.getItem("marwind_cur") !== "0"; } catch (e) { return true; } })(), data:null, busy:false, layer:null, btn:null, err:"", MAX:3 };
+async function curFetch(S, W, N, E) {
+  let step = Math.max(0.04, Math.min(N - S, (E - W) * 0.7) / 9), pts;
+  for (;;) {   // points en mer seulement, ~120 au plus (Open-Meteo compte chaque point)
+    pts = [];
+    for (let la = Math.ceil(S / step) * step; la <= N; la += step) for (let lo = Math.ceil(W / step) * step; lo <= E; lo += step) { const c = [+la.toFixed(3), +lo.toFixed(3)]; try { if (!usableSea(c)) continue; } catch (e) {} pts.push(c); }
+    if (pts.length <= 120) break; step *= 1.15;
+  }
+  const out = [], seen = new Set(), CH = 50;
+  for (let i = 0; i < pts.length; i += CH) {
+    const ch = pts.slice(i, i + CH);
+    const r = await fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${ch.map(c => c[0]).join(",")}&longitude=${ch.map(c => c[1]).join(",")}&hourly=ocean_current_velocity,ocean_current_direction&timeformat=unixtime&forecast_days=3&cell_selection=sea`);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json(); (Array.isArray(j) ? j : [j]).forEach((it, k) => {
+      const h = it && it.hourly; if (!h || !h.ocean_current_velocity || !h.ocean_current_velocity.some(v => v != null)) return;
+      const key = it.latitude.toFixed(3) + "," + it.longitude.toFixed(3); if (seen.has(key)) return; seen.add(key);   // une seule flèche par maille du modèle
+      out.push({ lat:ch[k][0], lon:ch[k][1], t:h.time, v:h.ocean_current_velocity, d:h.ocean_current_direction });
+    });
+  }
+  return { view:[S, W, N, E], zoom:map.getZoom(), at:Date.now(), pts:out };
+}
+function curTs() {
+  if (TAB === "fish" && typeof ZONE !== "undefined" && ZONE && ZONE.on) return zoneTs();
+  const D = METEO.data; if (TAB === "meteo" && D && D.times && D.times[METEO.hour]) { const t = new Date(D.times[METEO.hour]).getTime(); if (isFinite(t)) return t; }
+  return Date.now();
+}
+function curIcon(v, d) {   // flèche creuse de 44 px, remplie depuis la queue selon la force (pleine à 3 nœuds), un peu plus longue quand ça porte fort
+  const f = Math.max(0.06, Math.min(1, v / CUR.MAX)), L0 = 30 + 14 * f, H = 14, sh = 3.2, hd = 9, fx = (L0 - 1) * f + 1;
+  const path = `M1,${H / 2 - sh} L${L0 - hd},${H / 2 - sh} L${L0 - hd},1 L${L0},${H / 2} L${L0 - hd},${H - 1} L${L0 - hd},${H / 2 + sh} L1,${H / 2 + sh} Z`, id = "cg" + Math.round(f * 100);
+  const kt = v < 0.05 ? "étale" : v.toFixed(1).replace(".", ",");
+  return L.divIcon({ className:"curarrow", iconSize:[50, 50], iconAnchor:[25, 25], html:
+    `<div style="position:absolute;left:0;top:0;width:50px;height:50px;transform:rotate(${(d || 0) - 90}deg);display:flex;align-items:center;justify-content:center">` +
+    `<svg width="${L0}" height="${H}" viewBox="0 0 ${L0} ${H}" style="overflow:visible"><defs><clipPath id="${id}"><rect x="0" y="0" width="${fx.toFixed(1)}" height="${H}"/></clipPath></defs>` +
+    `<path d="${path}" fill="rgba(255,255,255,.55)" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>` +
+    `<path d="${path}" fill="#0f172a" clip-path="url(#${id})"/>` +
+    `<path d="${path}" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-linejoin="round"/></svg></div>` +
+    `<span style="position:absolute;left:0;right:0;top:36px;text-align:center;font:600 9px/1 system-ui,sans-serif;color:#0f172a;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff">${kt}</span>` });
+}
+function curDraw() {
+  if (!CUR.layer) return; CUR.layer.clearLayers();
+  if (!CUR.on || !CUR.data || map.getZoom() < 9) return;
+  const ts = curTs(), when = new Date(ts).toLocaleString("fr-FR", { weekday:"short", hour:"2-digit", minute:"2-digit" });
+  CUR.data.pts.forEach(p => {
+    const i = zIdx(p.t, ts); if (i < 0 || p.v[i] == null || p.d[i] == null) return;
+    const v = p.v[i] / 1.852, d = p.d[i];
+    L.marker([p.lat, p.lon], { icon:curIcon(v, d), pane:"curp", keyboard:false })
+      .bindPopup(`<b>Courant ${v.toFixed(1).replace(".", ",")} nœud${v >= 2 ? "s" : ""}</b> vers le ${compass(d)} (${Math.round(d)}°)<br>${when}<br><span style="font-size:11px;color:#64748b">Flèche = sens du courant ; remplissage = force (pleine à ${CUR.MAX} nœuds).<br>Modèle Météo-France via Open-Meteo, maille ~8 km : de près, les courants réels peuvent être plus forts (pointes, passes). Ne remplace pas les cartes marines officielles.</span>`)
+      .addTo(CUR.layer);
+  });
+}
+async function curEnsure(force) {
+  if (!CUR.on || !map) return; if (map.getZoom() < 9) { curDraw(); return; }
+  const vb = map.getBounds(), g = CUR.data;
+  if (!force && g && L.latLngBounds([g.view[0], g.view[1]], [g.view[2], g.view[3]]).contains(vb) && Math.abs(map.getZoom() - g.zoom) < 2 && Date.now() - g.at < 3 * 36e5) { curDraw(); return; }
+  if (CUR.busy) return; CUR.busy = true; const pb = vb.pad(0.35);
+  try { CUR.data = await curFetch(pb.getSouth(), pb.getWest(), pb.getNorth(), pb.getEast()); CUR.err = ""; }
+  catch (e) { CUR.err = String(e.message || e); if (!CUR.data) flashBanner("⚠️ Courants indisponibles (" + CUR.err.slice(0, 60) + ")"); }
+  CUR.busy = false; curDraw();
+}
+function curSet(on) { CUR.on = on; try { localStorage.setItem("marwind_cur", on ? "1" : "0"); } catch (e) {} if (CUR.btn) CUR.btn.classList.toggle("on", on); if (on) curEnsure(); else curDraw(); if (TAB === "fonds") bathyUi(); }
+function curInit() {
+  map.createPane("curp").style.zIndex = 620; CUR.layer = L.layerGroup().addTo(map);
+  const C = L.control({ position:"topleft" }); C.onAdd = () => {
+    const b = L.DomUtil.create("button", "curbtn" + (CUR.on ? " on" : "")); b.title = "Afficher / masquer les courants";
+    b.innerHTML = `<svg width="20" height="14" viewBox="0 0 20 14"><path d="M1,4.5 L12,4.5 L12,1 L19,7 L12,13 L12,9.5 L1,9.5 Z" fill="currentColor"/></svg>`;
+    L.DomEvent.disableClickPropagation(b); b.onclick = () => curSet(!CUR.on); CUR.btn = b; return b; }; C.addTo(map);
+  let t = null; map.on("moveend", () => { if (!CUR.on) return; clearTimeout(t); t = setTimeout(() => curEnsure(), 700); });
+  setTimeout(() => curEnsure(), 1500);
 }
 // ================== ÉCHELLE : icônes visibles à partir de 1 cm = 5 km ==================
 // 1 cm écran = 37,8 px CSS (96 dpi) ; 5 km → 132 m par pixel. Résolution Web Mercator = 156543 · cos(lat) / 2^zoom.
@@ -3284,7 +3359,7 @@ function renderPanel() {
         const D2 = METEO.data; if (!D2) return;
         document.getElementById("mHourVal").textContent = D2.times[METEO.hour].slice(5,16).replace("T"," ") + " (" + (METEO.hour - nowIdx(D2) >= 0 ? "+" : "") + (METEO.hour - nowIdx(D2)) + " h)";
         tideSync();
-        if (METEO.grid) drawWindArrows();
+        if (METEO.grid) drawWindArrows(); curDraw();
       };
       hh.onchange = () => renderPanel();
     }
