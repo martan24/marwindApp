@@ -974,7 +974,7 @@ function lineClear(a, b, strict) {
   const g = landGrid(), n = Math.max(2, Math.ceil(distNM(a, b) / 0.08));
   for (let i = 0; i <= n; i++) {
     const cx = Math.floor((a[1] + (b[1] - a[1]) * i / n - GRID.minLon) / GRID.dLon), cy = Math.floor((a[0] + (b[0] - a[0]) * i / n - GRID.minLat) / GRID.dLat);
-    if (cx < 0 || cx >= NX || cy < 0 || cy >= NY || g[cx * NY + cy] || (strict && NEARD[cx * NY + cy] <= strict)) return false;
+    if (cx < 0 || cx >= NX || cy < 0 || cy >= NY || g[cx * NY + cy] || (MPEN && MPEN.has(cx * NY + cy)) || (strict && NEARD[cx * NY + cy] <= strict)) return false;
   }
   return true;
 }
@@ -1028,7 +1028,7 @@ function astarPath(start, end) {
       const v = x * NY + y;
       if (g[v] || done[v]) continue;
       if (dx !== 0 && dy !== 0 && (g[(ux+dx)*NY+uy] || g[ux*NY+(uy+dy)])) continue; // pas de coupe de coin par la terre
-      const d = dist[u] + distNM(up, cellCenter(x, y)) * (NEARD[v] <= 2 ? 4 : NEARD[v] <= 4 ? 2 : NEARD[v] <= 6 ? 1.3 : 1); // forte préférence pour l'eau libre (>330 m de la côte)
+      const d = dist[u] + distNM(up, cellCenter(x, y)) * (NEARD[v] <= 2 ? 4 : NEARD[v] <= 4 ? 2 : NEARD[v] <= 6 ? 1.3 : 1) * (MPEN && MPEN.has(v) ? 40 : 1);   // côté interdit d'une balise : très pénalisé // forte préférence pour l'eau libre (>330 m de la côte)
       if (d < dist[v]) {
         dist[v] = d; prev[v] = u;
         const fv = d + hEst(x, y);
@@ -1055,6 +1055,7 @@ function smoothPass(pts, lv) {
 }
 // 1re passe : garde ~500 m d'eau libre autour de la côte ; 2e passe : simplifie les zones étroites (rivières, ports)
 function smoothPath(pts) { return smoothPass(smoothPass(smoothPass(pts, 3), 1), 0); }
+let MPEN = null;   // cellules du « mauvais côté » des balises (routage auto, temporaire)
 const SEA_FAIL = { pts: null, dist: null, ok: false, fail: true };
 function shortestSeaPath(start, end) {
   GLOCK = false; pickGrid([start, end]); GLOCK = true;   // une seule grille pour tout le calcul
@@ -3536,7 +3537,7 @@ function renderPanel() {
         <div class="row"><span class="muted">Zone Météo-France</span><span style="font-size:12px">${zone(lastLon)}</span></div>
         ${ROUTE.shown && ROUTE_INFO.marks ? `<div class="muted" style="font-size:11px;margin-top:6px">⚓ ${esc(ROUTE_INFO.marks)}</div>` : ""}
         <button class="btn" onclick="ROUTE.shown=true;computeAutoRoute();renderPanel()">Tracer la route sur la carte</button>
-        <p class="muted" style="font-size:10px;line-height:1.4;margin-top:6px">Route indicative : elle passe entre les balises latérales des chenaux (IALA A : rouge à bâbord en entrant au port, verte à tribord) et contourne les cardinales d'après OpenSeaMap, données non exhaustives. Ne remplace pas les cartes marines officielles ni le jugement du chef de bord.</p>
+        <p class="muted" style="font-size:10px;line-height:1.4;margin-top:6px">Route indicative : elle laisse les balises latérales du bon côté (IALA A : rouge à bâbord en entrant au port, verte à tribord ; l'inverse en sortant) et contourne les cardinales d'après OpenSeaMap, données non exhaustives. Ne remplace pas les cartes marines officielles ni le jugement du chef de bord.</p>
         <button class="btn" style="background:#7f1d1d" onclick="clearAllRoutes()" ${ROUTE.shown||hasRoute()?"":"disabled"}>✕ Effacer le routage</button>
         `
         : `
@@ -3617,9 +3618,9 @@ function routeWarn(hits, arr) {
   flashBanner("⚠️ La route touche la terre à " + hits.length + " endroit(s) (cercles rouges) : ajoutez un waypoint pour contourner");
 }
 // ---- balises et chenaux (OpenSeaMap / OSM) ----
-// La route automatique passe ENTRE les marques latérales d'un chenal (portes rouge/verte) : en système IALA A, en venant du large,
-// rouge (bâbord) à gauche et verte (tribord) à droite ; en sortant c'est l'inverse, ce que garantit le passage entre les deux.
-// Les cardinales sont contournées du bon côté (Nord → par le nord…), les dangers isolés et autres balises à bonne distance.
+// La route automatique laisse chaque marque latérale du bon côté (IALA A : en venant du large, rouge/bâbord à gauche,
+// verte/tribord à droite ; en sortant c'est l'inverse), contourne les cardinales du bon côté (Nord → par le nord…)
+// et garde ses distances avec les dangers isolés et autres balises.
 const MARKS = { cache:new Map() };
 const MARK_RE = "^(buoy|beacon)_(lateral|cardinal|isolated_danger|safe_water|special_purpose)$";
 // cache par carreaux de 0,1° (localStorage, 30 jours) : requêtes Overpass courtes et la route marche ensuite hors ligne
@@ -3658,21 +3659,6 @@ async function marksNear(pts) {
 }
 // petite projection locale en mètres (précise à l'échelle d'un chenal)
 function mProj(ref) { const k = Math.cos(ref[0] * Math.PI / 180) * 111320; return { xy:p => [(p[1] - ref[1]) * k, (p[0] - ref[0]) * 110540], ll:q => [ref[0] + q[1] / 110540, ref[1] + q[0] / k] }; }
-// portes : chaque marque latérale est associée à la marque de couleur opposée la plus proche (moins de 450 m)
-function markGates(marks, P) {
-  const lat = marks.filter(m => m.side), gates = [], seen = new Set();
-  for (const m of lat) {
-    let best = null, bd = 450;
-    for (const o of lat) { if (o.side === m.side) continue; const a = P.xy(m.p), b = P.xy(o.p), d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d < bd) { bd = d; best = o; } }
-    if (!best) continue;
-    const port = m.side === "port" ? m : best, stbd = m.side === "port" ? best : m, k = port.id + ":" + stbd.id;
-    if (seen.has(k) || bd < 8) continue; seen.add(k);
-    const a = P.xy(port.p), b = P.xy(stbd.p);
-    gates.push({ port, stbd, a, b, w:bd, mid:P.ll([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) });
-  }
-  gates.forEach(g => { g.port.gw = Math.min(g.port.gw || 1e9, g.w); g.stbd.gw = Math.min(g.stbd.gw || 1e9, g.w); });
-  return gates;
-}
 // point de la route le plus proche d'un point q : distance (m), abscisse le long de la route (m), tronçon, direction
 function nearOnPath(X, q) {
   let best = { d:1e12 }, run = 0;
@@ -3684,103 +3670,76 @@ function nearOnPath(X, q) {
   }
   return best;
 }
-// la route passe-t-elle par la partie centrale de la porte (entre 12 % et 88 % de sa largeur) ?
-function crossGate(X, g) {
-  for (let i = 1; i < X.length; i++) {
-    const p = X[i - 1], r = [X[i][0] - p[0], X[i][1] - p[1]], s2 = [g.b[0] - g.a[0], g.b[1] - g.a[1]], den = r[0] * s2[1] - r[1] * s2[0];
-    if (Math.abs(den) < 1e-9) continue;
-    const qp = [g.a[0] - p[0], g.a[1] - p[1]], t = (qp[0] * s2[1] - qp[1] * s2[0]) / den, u = (qp[0] * r[1] - qp[1] * r[0]) / den;
-    if (t >= 0 && t <= 1 && u >= 0.12 && u <= 0.88) return true;
-  }
-  return false;
-}
-// tronçon par la mer entre deux points imposés (porte, contournement)
-function seaLeg(a, b) {
-  if (distNM(a, b) < 2.5) { pickGrid([a, b]); if (!segHitsLand(a, b)) return [a, b]; }
-  const q = shortestSeaPath(a, b); if (q.fail) return null;
-  const pts = [a].concat(q.pts, [b]); pickGrid(pts);
-  for (let i = 1; i < pts.length; i++) if (segHitsLand(pts[i - 1], pts[i])) return null;
-  return pts;
-}
 const CARD_DIR = { north:[0, 1], south:[0, -1], east:[1, 0], west:[-1, 0] };
-const KIND_FR = { lateral:"balise latérale", cardinal:"cardinale", isolated_danger:"danger isolé", safe_water:"eaux saines", special_purpose:"marque spéciale" };
-function markLabel(m) { return (m.kind === "cardinal" ? "cardinale " + ({ north:"Nord", south:"Sud", east:"Est", west:"Ouest" }[m.cat] || "") : m.side === "port" ? "balise rouge (bâbord)" : m.side === "stbd" ? "balise verte (tribord)" : KIND_FR[m.kind] || "balise") + (m.name ? " « " + m.name + " »" : ""); }
-// applique portes + contournements à une route ; renvoie { pts, names, gates, det } ou null
-function applyMarks(pts0, marks, useGates, useDetours) {
-  const P = mProj(pts0[0]), gates = markGates(marks, P);
-  let pts = pts0.map(p => p.slice()), names = pts.map((_, i) => i === 0 ? "Départ" : i === pts.length - 1 ? "Arrivée" : "Waypoint"), used = [], det = 0;
-  if (useGates && gates.length) {
-    let X = pts.map(P.xy); const need = [];
-    for (const g of gates) {
-      if (pointOnLand(g.mid)) continue;
-      const mx = P.xy(g.mid), c = nearOnPath(X, mx);
-      if (c.d > Math.max(250, g.w * 1.5)) continue;                       // chenal pas emprunté par la route
-      const u = [(g.b[0] - g.a[0]) / g.w, (g.b[1] - g.a[1]) / g.w];
-      if (Math.abs(c.dir[0] * u[0] + c.dir[1] * u[1]) > 0.64) continue;   // la route coupe le chenal en travers : pas une porte à franchir
-      if (crossGate(X, g)) { used.push(g); continue; }
-      need.push({ g, along:c.along });
-    }
-    need.sort((x, y) => x.along - y.along);
-    const vias = []; need.forEach(n => { if (!vias.length || distNM(vias[vias.length - 1].g.mid, n.g.mid) > 0.015) vias.push(n); });
-    if (vias.length) {
-      const out = [pts[0]], nm = ["Départ"], ok = [];
-      for (const v of vias) {                                               // une porte inaccessible (côte trop grossière) est ignorée
-        const leg = seaLeg(out[out.length - 1], v.g.mid); if (!leg) continue;
-        leg.slice(1).forEach((p, k) => { out.push(p); nm.push(k === leg.length - 2 ? "Chenal : passer entre la " + markLabel(v.g.port) + " et la " + markLabel(v.g.stbd) : "Waypoint"); });
-        ok.push(v.g);
-      }
-      if (ok.length) {
-        const leg = seaLeg(out[out.length - 1], pts[pts.length - 1]); if (!leg) return null;
-        leg.slice(1).forEach((p, k) => { out.push(p); nm.push(k === leg.length - 2 ? "Arrivée" : "Waypoint"); });
-        pts = out; names = nm; used = used.concat(ok);
-      }
-    }
+// sens du balisage (IALA A) : en venant du large on laisse les rouges (bâbord) à gauche et les vertes (tribord) à droite.
+// Pour savoir si la route « entre » ou « sort » au droit d'une balise, on compare l'ouverture (distance à la terre)
+// 0,3 à 3 km devant et derrière sur la route : le côté le plus dégagé est le large.
+function openAt(p) { const [cx, cy] = cellOf(p); return cx >= 0 && cx < NX && cy >= 0 && cy < NY && NEARD ? NEARD[cx * NY + cy] : 255; }
+function outboundAt(pts, X, along) {
+  const cum = [0]; for (let i = 1; i < X.length; i++) cum.push(cum[i - 1] + Math.hypot(X[i][0] - X[i - 1][0], X[i][1] - X[i - 1][1]));
+  const at = s => { s = Math.max(0, Math.min(cum[cum.length - 1], s)); let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const t = (s - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t]; };
+  let f = 0, b = 0; for (let s = 300; s <= 3000; s += 300) { f += openAt(at(along + s)); b += openAt(at(along - s)); }
+  return f > b;
+}
+// côté interdit de chaque balise proche de la route (vecteur unitaire, en mètres locaux) : null si aucune règle
+function markRule(m, P, X, pts, lats, c) {
+  const q = P.xy(m.p);
+  if (m.side) {
+    // chenal coupé en travers (balises de même couleur alignées en travers de la route) : pas de sens imposé
+    let nb = null, nd = 800; for (const o of lats) { if (o === m || o.side !== m.side) continue; const v = P.xy(o.p), d = Math.hypot(v[0] - q[0], v[1] - q[1]); if (d < nd) { nd = d; nb = v; } }
+    if (nb && Math.abs((nb[0] - q[0]) * c.dir[0] + (nb[1] - q[1]) * c.dir[1]) / nd < 0.45) return null;
+    const out = outboundAt(pts, X, c.along), wantLeft = (m.side === "port") !== out;   // rouge à gauche en entrant, à droite en sortant (inverse pour la verte)
+    return { f:wantLeft ? [-c.dir[1], c.dir[0]] : [c.dir[1], -c.dir[0]], h:c.dir, lat:true };   // balise voulue à gauche → le bateau ne doit pas passer à sa gauche
   }
-  if (useDetours) for (let pass = 0; pass < 3; pass++) {
-    let changed = false;
-    for (const m of marks) {
-      const X = pts.map(P.xy), q = P.xy(m.p), c = nearOnPath(X, q);
-      let dirs = null, R = 0;
-      if (m.kind === "cardinal" && CARD_DIR[m.cat]) {
-        const sd = CARD_DIR[m.cat], wrong = (c.c[0] - q[0]) * sd[0] + (c.c[1] - q[1]) * sd[1] < 20;
-        if (c.d > 400 || (!wrong && c.d > 50)) continue;
-        R = 110; const a = Math.atan2(sd[1], sd[0]); dirs = [a + 0.9, a - 0.9];
-      } else {
-        const lim = m.side ? Math.min(25, (m.gw || 1e9) * 0.4) : m.kind === "safe_water" ? 25 : 60;
-        if (c.d >= lim) continue;
-        let n = c.d > 3 ? [(c.c[0] - q[0]) / c.d, (c.c[1] - q[1]) / c.d] : [-c.dir[1], c.dir[0]];
-        R = m.side ? 40 : m.kind === "safe_water" ? 40 : 90; const a = Math.atan2(n[1], n[0]); dirs = [a + 0.8, a - 0.8];
-      }
-      const cand = dirs.map(t => [q[0] + R * Math.cos(t), q[1] + R * Math.sin(t)]).sort((u, v) => (u[0] * c.dir[0] + u[1] * c.dir[1]) - (v[0] * c.dir[0] + v[1] * c.dir[1])).map(P.ll);
-      const a = pts[c.i], b = pts[c.i + 1], seq = [a].concat(cand, [b]); pickGrid(seq);
-      if (cand.some(pointOnLand) || seq.some((p, k) => k && segHitsLand(seq[k - 1], p))) continue;
-      pts.splice(c.i + 1, 0, ...cand); names.splice(c.i + 1, 0, ...cand.map(() => "Contourner la " + markLabel(m) + (m.kind === "cardinal" ? " par " + ({ north:"le nord", south:"le sud", east:"l'est", west:"l'ouest" }[m.cat]) : "")));
-      det++; changed = true;
-    }
-    if (!changed) break;
+  if (m.kind === "cardinal" && CARD_DIR[m.cat]) { const sd = CARD_DIR[m.cat]; return { f:[-sd[0], -sd[1]], h:[-sd[1], sd[0]] }; }   // le danger est du côté opposé au nom
+  return null;
+}
+// nombre de balises passées du mauvais côté (latérales à moins de 200 m, cardinales à moins de 150 m)
+function markViolations(pts, marks) {
+  const P = mProj(pts[0]), X = pts.map(P.xy), lats = marks.filter(m => m.side); let n = 0;
+  for (const m of marks) {
+    const q = P.xy(m.p), c = nearOnPath(X, q); if (c.d > (m.side ? 200 : 150)) continue;
+    const r = markRule(m, P, X, pts, lats, c); if (!r) continue;
+    if ((c.c[0] - q[0]) * r.f[0] + (c.c[1] - q[1]) * r.f[1] > 5) n++;
   }
-  return { pts, names, gates:used, det };
+  return n;
+}
+// recalcule la route avec des « murs » du côté interdit de chaque balise (temporairement ajoutés à la grille terre/mer)
+function routeWithMarks(p, marks) {
+  const a = p.pts[0], b = p.pts[p.pts.length - 1];
+  GLOCK = false; pickGrid([a, b]); landGrid(); GLOCK = true;
+  const P = mProj(a), X = p.pts.map(P.xy), lats = marks.filter(m => m.side), ea = P.xy(a), eb = P.xy(b), pen = new Set();
+  const keep = new Set([cellOf(a), cellOf(b)].map(([x, y]) => x * NY + y));
+  const block = ll => { const [cx, cy] = cellOf(ll); if (cx < 0 || cx >= NX || cy < 0 || cy >= NY) return; const v = cx * NY + cy; if (!keep.has(v) && !LANDG[v]) pen.add(v); };
+  let nLat = 0;
+  for (const m of marks) {
+    const q = P.xy(m.p), c = nearOnPath(X, q); if (c.d > 400) continue;
+    if (Math.hypot(q[0] - ea[0], q[1] - ea[1]) < 150 || Math.hypot(q[0] - eb[0], q[1] - eb[1]) < 150) continue;
+    if (m.kind === "isolated_danger") { block(m.p); continue; }
+    const r = markRule(m, P, X, p.pts, lats, c); if (!r) continue;
+    if (r.lat) nLat++;
+    for (let s2 = 30; s2 <= 250; s2 += 40) for (const t of [-60, 0, 60]) block(P.ll([q[0] + r.f[0] * s2 + r.h[0] * t, q[1] + r.f[1] * s2 + r.h[1] * t]));
+  }
+  let q = null;
+  try { MPEN = pen; if (pen.size) q = shortestSeaPath0(a, b); } finally { MPEN = null; GLOCK = false; }
+  return { q, nLat, walls:pen.size };
 }
 async function routeMarks(p, id) {
-  ROUTE_INFO.marks = "⏳ Vérification des balises…"; if (TAB === "routage") renderPanel();
+  const say = t => { ROUTE_INFO.marks = t; if (TAB === "routage") renderPanel(); };
+  say("⏳ Chargement des balises OpenSeaMap…");
   const marks = await marksNear(p.pts); if (id !== ROUTE_REF) return;
-  if (!marks) { ROUTE_INFO.marks = "⚠️ Serveur des balises OpenSeaMap saturé : route tracée sans en tenir compte. Retracez la route dans un moment."; if (TAB === "routage") renderPanel(); return; }
-  if (!marks.length) { ROUTE_INFO.marks = "Aucune balise sur le trajet"; if (TAB === "routage") renderPanel(); return; }
-  let best = null;
-  for (const [g, d] of [[true, true], [true, false], [false, true]]) {
-    const r = applyMarks(p.pts, marks, g, d); if (!r) continue;
-    if (r.pts.length === p.pts.length && !r.gates.length) { best = r; break; }
-    const hits = await routeLandHits(r.pts); if (id !== ROUTE_REF) return;
-    if (!hits.length) { best = r; break; }
-  }
-  if (!best) { ROUTE_INFO.marks = "⚠️ " + marks.length + " balise(s) près de la route, mais pas de tracé sûr pour les respecter : vérifiez sur la carte"; if (TAB === "routage") renderPanel(); return; }
-  const changed = best.pts.length !== p.pts.length;
-  const q = Object.assign({}, p, { pts:best.pts, names:best.names });
-  if (changed) { let d = 0; for (let i = 1; i < q.pts.length; i++) d += distNM(q.pts[i - 1], q.pts[i]); if (p.gapA) d += distNM(p.gapA[0], p.gapA[1]); if (p.gapB) d += distNM(p.gapB[0], p.gapB[1]); q.dist = Math.round(d); ROUTE_INFO.dist = q.dist; drawAutoRoute(q); }
-  best.gates.forEach(g => [g.port, g.stbd].forEach(m => routeLayers.push(L.circleMarker(m.p, { radius:5, color:m.side === "port" ? "#dc2626" : "#16a34a", weight:2, fillOpacity:.9, interactive:true }).addTo(map).bindTooltip(markLabel(m)))));
-  ROUTE_INFO.marks = (MARKS.partial ? "⚠️ Balises chargées en partie (serveur saturé) · " : "✅ ") + marks.length + " balise(s) prises en compte · " + best.gates.length + " porte(s) de chenal · " + best.det + " contournement(s)";
-  if (changed) flashBanner("⚠️ Route ajustée aux balises et chenaux (indicatif)");
-  if (TAB === "routage") renderPanel();
+  if (!marks) return say("⚠️ Serveur des balises OpenSeaMap saturé : route tracée sans en tenir compte. Retracez la route dans un moment.");
+  if (!marks.length) return say("Aucune balise sur le trajet");
+  const v0 = markViolations(p.pts, marks), r = routeWithMarks(p, marks);
+  let q = r.q && !r.q.fail ? r.q : null, v1 = q ? markViolations(q.pts, marks) : v0;
+  if (q && v1 > v0) q = null;
+  if (q) { const hits = await routeLandHits(q.pts); if (id !== ROUTE_REF) return; if (hits.length) q = null; }
+  const pre = MARKS.partial ? "⚠️ Balises chargées en partie (serveur saturé) · " : "✅ ";
+  if (!q) return say((v0 ? "⚠️ " : pre) + marks.length + " balise(s) sur le trajet" + (v0 ? " · " + v0 + " passée(s) du mauvais côté : pas de passage plus sûr trouvé, corrigez en mode manuel" : " · toutes passées du bon côté"));
+  let d = 0; for (let i = 1; i < q.pts.length; i++) d += distNM(q.pts[i - 1], q.pts[i]); if (p.gapA) d += distNM(p.gapA[0], p.gapA[1]); if (p.gapB) d += distNM(p.gapB[0], p.gapB[1]);
+  const np = Object.assign({}, p, { pts:q.pts, names:q.names, dist:Math.round(d) }); ROUTE_INFO.dist = np.dist; drawAutoRoute(np);
+  if (v0) flashBanner("⚠️ Route ajustée pour respecter les balises (indicatif)");
+  say((v1 ? "⚠️ " : pre) + marks.length + " balise(s) sur le trajet · " + r.nLat + " balise(s) de chenal prises dans le bon sens" + (v1 ? " · " + v1 + " encore passée(s) du mauvais côté : vérifiez sur la carte" : ""));
 }
 function drawAutoRoute(path) {
   clearAutoRoute(); ROUTE_INFO.pts = path.pts;
