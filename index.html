@@ -206,17 +206,83 @@
     input, select, textarea { min-height:46px; }
   }
   /* ---- mode plein soleil (très contrasté) ---- */
-  body.hc { --muted:#173C56; --foam:#fff; color:#0A1F2E; }
-  body.hc header, body.hc #tabs, body.hc #bnav, body.hc .steps { border-color:#173C56; border-width:2px; } body.hc .urow, body.hc .ftab td { border-color:#173C56; } body.hc .mini { background:#173C56; color:#fff; }
-  body.hc #panel, body.hc #drawer .body { font-weight:500; }
-  body.hc .card, body.hc .mi, body.hc .wcell, body.hc .rev { border:2px solid #173C56; box-shadow:none; }
-  body.hc .muted, body.hc .flab { color:#0A1F2E !important; font-weight:600; }
-  body.hc #tabs button, body.hc #bnav button { color:#173C56; } body.hc #tabs button.active, body.hc #bnav button.active { color:#000; background:#DCE9E8; }
-  body.hc .btn { background:#0A1F2E; } body.hc .chip { background:#173C56; color:#fff; } body.hc .chip.free { background:#14683F; color:#fff; } body.hc .chip.prem { background:#8E3B29; color:#fff; }
-  body.hc input, body.hc select, body.hc textarea { border:2px solid #173C56; }
-  body.hc .ok { color:#0B6B3A; } body.hc .mid { color:#8A5A00; } body.hc .bad { color:#A31D12; }
-  body.hc .bathyctl, body.hc #zoomHint, body.hc #manBanner, body.hc .wvlegend { background:#fff; border:2px solid #173C56; color:#0A1F2E; }
-  body.hc .leaflet-control-attribution { background:rgba(255,255,255,.95)!important; color:#0A1F2E!important; }
+  body.hc:not(.dk) { --muted:#173C56; --foam:#fff; color:#0A1F2E; }
+  body.hc:not(.dk) header, body.hc:not(.dk) #tabs, body.hc:not(.dk) #bnav, body.hc:not(.dk) .steps { border-color:#173C56; border-width:2px; } body.hc:not(.dk) .urow, body.hc:not(.dk) .ftab td { border-color:#173C56; } body.hc:not(.dk) .mini { background:#173C56; color:#fff; }
+  body.hc:not(.dk) #panel, body.hc:not(.dk) #drawer .body { font-weight:500; }
+  body.hc:not(.dk) .card, body.hc:not(.dk) .mi, body.hc:not(.dk) .wcell, body.hc:not(.dk) .rev { border:2px solid #173C56; box-shadow:none; }
+  body.hc:not(.dk) .muted, body.hc:not(.dk) .flab { color:#0A1F2E !important; font-weight:600; }
+  body.hc:not(.dk) #tabs button, body.hc:not(.dk) #bnav button { color:#173C56; } body.hc:not(.dk) #tabs button.active, body.hc:not(.dk) #bnav button.active { color:#000; background:#DCE9E8; }
+  body.hc:not(.dk) .btn { background:#0A1F2E; } body.hc:not(.dk) .chip { background:#173C56; color:#fff; } body.hc:not(.dk) .chip.free { background:#14683F; color:#fff; } body.hc:not(.dk) .chip.prem { background:#8E3B29; color:#fff; }
+  body.hc:not(.dk) input, body.hc:not(.dk) select, body.hc:not(.dk) textarea { border:2px solid #173C56; }
+  body.hc:not(.dk) .ok { color:#0B6B3A; } body.hc:not(.dk) .mid { color:#8A5A00; } body.hc:not(.dk) .bad { color:#A31D12; }
+  body.hc:not(.dk) .bathyctl, body.hc:not(.dk) #zoomHint, body.hc:not(.dk) #manBanner, body.hc:not(.dk) .wvlegend { background:#fff; border:2px solid #173C56; color:#0A1F2E; }
+  body.hc:not(.dk) .leaflet-control-attribution { background:rgba(255,255,255,.95)!important; color:#0A1F2E!important; }
+  /* ---- mode nuit (coucher du soleil) : fond très sombre, pas de blanc vif, pour garder la vision de nuit à bord ---- */
+  body.dk { color-scheme: dark; --navy:#C3D3DC; --navy2:#2C5875; --muted:#8299A8; --foam:#0A1620; --mist:#1C3447; --turqd:#3E9FA1; --shadow:none; background:#0A1620; color:#C3D3DC; }
+  body.dk header, body.dk #tabs, body.dk .steps, body.dk #bnav { background:#0E1E2B; border-color:#1C3447; box-shadow:none; }
+  body.dk .brand svg path[fill="#173C56"] { fill:#C3D3DC; } body.dk .brand svg path[fill="#fff"], body.dk .wlogo svg path[fill="#fff"] { fill:#0E1E2B; } body.dk .wlogo svg path[fill="#173C56"] { fill:#C3D3DC; }
+  body.dk .card, body.dk .mi, body.dk .wbox, body.dk #tuto .tcard, body.dk .msg.a, body.dk .qchips button, body.dk .mode button, body.dk #panelBtn, body.dk #panelToggle, body.dk .fab, body.dk .close, body.dk table.wg .wgl { background:#11232F; border-color:#1C3447; color:#C3D3DC; }
+  body.dk .card.sel, body.dk .mode button.active, body.dk .msg.u { background:#123038; }
+  body.dk input, body.dk select, body.dk textarea, body.dk .bathyctl input[type=number] { background:#0A1620; border-color:#2A4659; color:#C3D3DC; }
+  body.dk input::placeholder, body.dk textarea::placeholder { color:#5F788A; }
+  body.dk .btn, body.dk .bathyctl button.bt, body.dk #tuto .tpri { background:#24506F; color:#DCE7EC; }
+  body.dk .btn:hover { background:#2C5875; }
+  body.dk .btn[style*="#5E7A8C"] { background:#11232F !important; color:#C3D3DC; box-shadow:inset 0 0 0 1.5px #3B5A70; }
+  body.dk .seg button.on { background:#24506F; color:#DCE7EC; }
+  body.dk .chip { background:#1C3447; color:#C3D3DC; } body.dk .chip.free { background:#143426; color:#8FD3AE; } body.dk .chip.prem { background:#3A1F18; color:#E0A08F; }
+  body.dk .ok { color:#5CC48F; } body.dk .mid { color:#D9A441; } body.dk .bad { color:#E0806C; } body.dk .stars { color:#C9962E; }
+  body.dk #acctBtn { background:#9A4C3B; color:#F0DDD7; box-shadow:none; } body.dk .pill { background:#9A4C3B; }
+  body.dk .drawer-head { background:linear-gradient(120deg,#0E1E2B,#143247); }
+  body.dk .bathyctl, body.dk #zoomHint, body.dk #manBanner, body.dk .wvlegend, body.dk .leaflet-popup-content-wrapper, body.dk .leaflet-popup-tip { background:rgba(14,30,43,.96); color:#C3D3DC; border-color:#1C3447; }
+  body.dk .leaflet-bar a, body.dk .leaflet-control-layers, body.dk .curbtn { background:#11232F; color:#C3D3DC !important; border-color:#1C3447; }
+  body.dk .leaflet-control-attribution { background:rgba(10,22,32,.75)!important; color:#6F8797!important; } body.dk .leaflet-control-attribution a { color:#9DB2BF!important; }
+  body.dk .portlabel { background:rgba(14,30,43,.92); color:#C3D3DC; border-color:#1C3447; }
+  body.dk .leaflet-tile-pane { filter:brightness(.72); }
+  body.dk [style*="color:#173C56"] { color:#C3D3DC !important; }
+  body.dk [style*="background:#DCE9E8"] { background:#1C3447 !important; }
+  body.dk [style*="color:#C0392B"] { color:#E0806C !important; }
+  body.dk [style*="color:#2B7BB0"] { color:#6FB2DA !important; }
+  body.dk [style*="background:#FDECEA"] { background:#2E1712 !important; border-color:#6B3427 !important; }
+  body.dk table.wg th { background:#0E1E2B; color:#C3D3DC; }
+  body.dk #welcome, body.dk #tuto { background:rgba(0,0,0,.6); }
+  /* ---- boutons de carte modernes ---- */
+  .leaflet-touch .leaflet-bar, .leaflet-bar { border:none !important; border-radius:14px; overflow:hidden; box-shadow:0 3px 12px rgba(23,60,86,.22); }
+  .leaflet-bar a, .leaflet-touch .leaflet-bar a { width:42px; height:42px; line-height:42px; font-size:20px; font-weight:500; background:#fff; color:var(--navy) !important; border-bottom:1px solid var(--mist); }
+  .leaflet-bar a:last-child { border-bottom:none; } .leaflet-bar a:hover { background:var(--foam); }
+  button.rockbtn, .curbtn { width:42px !important; height:42px !important; border-radius:14px !important; border:none !important; background:#fff !important; box-shadow:0 3px 12px rgba(23,60,86,.22); }
+  .curbtn { color:#8AA0AE; } .curbtn.on { background:var(--navy) !important; color:#fff; }
+  body.dk .curbtn.on { background:#24506F !important; } body.dk button.rockbtn { background:#11232F !important; }
+  .leaflet-control-scale-line { border:none !important; background:rgba(255,255,255,.85); color:var(--navy); border-radius:6px; font:600 10px Inter,sans-serif; padding:1px 6px; box-shadow:0 1px 4px rgba(23,60,86,.2); }
+  .fab { width:50px; height:50px; }
+  .mwl { position:relative; }
+  .mwl-btn { width:46px; height:46px; border-radius:14px; border:none; background:#fff; color:var(--navy); box-shadow:0 3px 12px rgba(23,60,86,.25); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
+  .mwl-btn svg { width:24px; height:24px; } .mwl.open .mwl-btn { background:var(--navy); color:#fff; }
+  .mwl-pan { position:absolute; right:0; top:54px; width:min(312px, calc(100vw - 24px)); max-height:min(600px, calc(100dvh - 250px)); overflow-y:auto; background:#fff; border-radius:18px; box-shadow:0 12px 36px rgba(23,60,86,.3); padding:14px; color:var(--navy); font-family:Inter,system-ui,sans-serif; }
+  .mwl-h { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; } .mwl-h b { font-size:15px; }
+  .mwl-x { width:30px; height:30px; border-radius:50%; border:none; background:var(--mist); color:var(--navy); cursor:pointer; }
+  .mwl-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .mwl-b { background:none; border:none; padding:0; cursor:pointer; text-align:center; color:var(--navy); font-family:inherit; }
+  .mwl-th { display:block; height:58px; border-radius:12px; border:2px solid var(--mist); margin-bottom:4px; position:relative; overflow:hidden; }
+  .mwl-b.on .mwl-th { border-color:var(--turq); box-shadow:0 0 0 2px var(--turq); }
+  .mwl-b.on .mwl-th::after { content:"✓"; position:absolute; right:4px; top:4px; width:18px; height:18px; border-radius:50%; background:var(--navy); color:#fff; font-size:11px; line-height:18px; text-align:center; }
+  .mwl-n { display:block; font-size:11.5px; font-weight:600; line-height:1.2; } .mwl-b small { display:block; font-size:10px; color:var(--muted); }
+  .th-uni { background:radial-gradient(circle at 80% 20%, #FFD400 0 28%, transparent 29%), linear-gradient(160deg,#cfe3f5,#7bb6e6 60%,#1f64b4); }
+  .th-clair { background:linear-gradient(135deg,#f3f3f1 0 45%,#cfdde8 46%); }
+  .th-planign { background:linear-gradient(135deg,#f6f1e3 0 40%,#a8cce8 41%), #fff; }
+  .th-orthoign { background:linear-gradient(135deg,#6f7f4e 0 30%,#9a8a62 31% 50%,#2e5f73 51%); }
+  .th-sat { background:linear-gradient(135deg,#3c4a2c 0 38%,#5a6b3a 39% 48%,#0f2b3e 49%); }
+  .th-rues { background:repeating-linear-gradient(45deg,#f4efe6 0 7px,#e9dfcf 7px 9px), #f4efe6; box-shadow:inset -30px -20px 0 #b9d3e6; }
+  .th-carto { background:linear-gradient(135deg,#f2efe9 0 45%,#d4e4ec 46%); }
+  .th-osm { background:linear-gradient(135deg,#f2efe9 0 30%,#cde5c3 31% 45%,#aad3df 46%); }
+  .mwl-h2 { font-size:13px; font-weight:700; margin:14px 0 6px; padding-top:12px; border-top:1px solid var(--mist); }
+  .mwl-o { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; cursor:pointer; } .mwl-o b { display:block; font-size:13px; } .mwl-o small { display:block; font-size:11px; color:var(--muted); }
+  input.sw { appearance:none; -webkit-appearance:none; width:44px !important; height:26px; min-height:0 !important; padding:0; border:none; border-radius:99px; background:#C9D6D8; position:relative; cursor:pointer; flex:none; transition:background .15s; box-shadow:none !important; }
+  input.sw::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:left .15s; }
+  input.sw:checked { background:var(--turq); } input.sw:checked::after { left:21px; }
+  body.dk .mwl-btn, body.dk .mwl-pan { background:#11232F; color:#C3D3DC; } body.dk .mwl.open .mwl-btn { background:#24506F; }
+  body.dk .leaflet-control-scale-line { background:rgba(14,30,43,.9); color:#C3D3DC; }
+  body.dk .leaflet-land-pane { filter:brightness(.6); }
+  @media (max-width: 799px) { .mwl-n { font-size:12.5px; } .mwl-o b { font-size:15px; } .mwl-o small { font-size:13px; } }
   .hcsw { display:flex; align-items:center; gap:10px; margin-top:8px; cursor:pointer; font-weight:600; } .hcsw input { width:auto !important; min-height:0; flex:none; transform:scale(1.4); accent-color:#173C56; }
 </style>
 </head>
@@ -1574,7 +1640,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.08b";
+const APP_VERSION = "2026.12.08c";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -1680,6 +1746,32 @@ function authChrome() {   // bouton compte de l'en-tête + onglet développeur
   const f = $("#fabDev"); if (f) f.style.display = isDev() ? "" : "none";
 }
 // ---- menu « Plus » ----
+// ---- thème clair / nuit : auto au coucher du soleil (position GPS ou centre de la carte) ----
+const THEME = { mode:"auto", sun:null };
+try { THEME.mode = localStorage.getItem("marwind_theme") || "auto"; } catch (e) {}
+function sunTimes(lat, lon, d) {   // lever / coucher (heures UTC décimales), formule NOAA simplifiée
+  const rad = Math.PI / 180, start = Date.UTC(d.getUTCFullYear(), 0, 0), n = Math.floor((d - start) / 864e5);
+  const g = 2 * Math.PI / 365 * (n - 1);
+  const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const c = (Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(dec))) - Math.tan(lat * rad) * Math.tan(dec);
+  if (c > 1) return { night:true }; if (c < -1) return { day:true };
+  const ha = Math.acos(c) / rad;
+  return { rise:(720 - 4 * (lon + ha) - eq) / 60, set:(720 - 4 * (lon - ha) - eq) / 60 };
+}
+function themeApply() {
+  let dark = THEME.mode === "dark";
+  let lat = 48.3, lon = -3.2;
+  try { if (typeof map !== "undefined" && map) { const c = map.getCenter(); lat = c.lat; lon = c.lng; } } catch (e) {}
+  const now = new Date(), t = sunTimes(lat, lon, now), h = now.getUTCHours() + now.getUTCMinutes() / 60;
+  const loc = x => { const dd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) + x * 36e5); return dd.toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }); };
+  THEME.sun = t.rise !== undefined ? [loc(t.rise), loc(t.set)] : null;
+  if (THEME.mode === "auto") dark = t.night ? true : t.day ? false : (h < t.rise || h > t.set);
+  document.body.classList.toggle("dk", dark);
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#0E1E2B" : "#173C56";
+}
+function themeSet(k) { THEME.mode = k; try { localStorage.setItem("marwind_theme", k); } catch (e) {} themeApply(); if (typeof TAB !== "undefined" && TAB === "more") moreUi(); }
+themeApply(); setInterval(themeApply, 5 * 60 * 1000); setTimeout(themeApply, 3000);
 function hcSet(on) { document.body.classList.toggle("hc", !!on); try { localStorage.setItem("marwind_hc", on ? "1" : "0"); } catch (e) {} }
 try { if (localStorage.getItem("marwind_hc") === "1") document.body.classList.add("hc"); } catch (e) {}
 function moreUi() {
@@ -1688,7 +1780,7 @@ function moreUi() {
   const order = FAVS.filter(t => all.includes(t)).concat(rest);
   $("#panel").innerHTML = `<div class="menu">${rest.map(t => `<button class="mi" onclick="goTab('${t}')"><span class="mic">${ALLTABS[t][0]}</span><span><b>${lab(t)}</b></span><span class="chev">›</span></button>`).join("")}</div>
     <div class="card" style="margin-top:12px"><h3>⭐ Ma barre</h3>${order.map(t => { const f = FAVS.indexOf(t) >= 0; return `<div class="row" style="align-items:center;gap:6px"><span style="flex:1">${ALLTABS[t][0]} ${lab(t)}</span>${f ? `<button class="mini" onclick="favMove('${t}',-1)" aria-label="Monter">▲</button><button class="mini" onclick="favMove('${t}',1)" aria-label="Descendre">▼</button>` : ""}<button class="mini" onclick="favToggle('${t}')" aria-label="Favori" style="font-size:16px">${f ? "★" : "☆"}</button></div>`; }).join("")}</div>
-    <div class="card" style="margin-top:12px"><h3>⚙️ Paramètres</h3><label class="hcsw"><input type="checkbox" ${document.body.classList.contains("hc") ? "checked" : ""} onchange="hcSet(this.checked)"> ☀️ Mode plein soleil (très contrasté)</label><p class="muted" style="margin:4px 0 8px">Texte plus foncé, bordures épaisses : plus lisible en plein soleil.</p><button class="btn" onclick="tutoRestart()">🎓 Didacticiel : revoir les explications</button></div>
+    <div class="card" style="margin-top:12px"><h3>⚙️ Paramètres</h3><div class="flab" style="margin-top:6px">Affichage</div><div class="seg">${[["auto", "🌗 Auto"], ["light", "☀️ Clair"], ["dark", "🌙 Nuit"]].map(([k, l]) => `<button class="${THEME.mode === k ? "on" : ""}" onclick="themeSet('${k}')">${l}</button>`).join("")}</div><p class="muted" style="margin:0 0 6px">${THEME.mode === "auto" ? `Auto : mode nuit du coucher au lever du soleil${THEME.sun ? ` (ici : lever ${THEME.sun[0]}, coucher ${THEME.sun[1]})` : ""}.` : THEME.mode === "dark" ? "Mode nuit forcé." : "Mode clair forcé."}</p><label class="hcsw"><input type="checkbox" ${document.body.classList.contains("hc") ? "checked" : ""} onchange="hcSet(this.checked)"> ☀️ Mode plein soleil (très contrasté)</label><p class="muted" style="margin:4px 0 8px">Texte plus foncé, bordures épaisses : plus lisible en plein soleil.</p><button class="btn" onclick="tutoRestart()">🎓 Didacticiel : revoir les explications</button></div>
     <p class="muted" style="font-size:10px;text-align:center;margin:12px 4px 4px;line-height:1.4">Marwind ${APP_VERSION} · Aide à la navigation : ne remplace pas les cartes marines officielles.<br>Données : © IGN, © OpenStreetMap (ODbL), OpenFreeMap © OpenMapTiles, Esri, OpenSeaMap, EMODnet (bathymétrie, géologie), Open-Meteo.</p>`;
 }
 // ================== AIS : autres bateaux (via le relais du développeur, sans clé pour l'utilisateur) ==================
@@ -1874,7 +1966,7 @@ function rocksInit() {
   ROCKS.list = ROCKS.list.concat(rocksLocal()); rocksDraw();
   map.on("contextmenu", e => rockForm(e.latlng.lat, e.latlng.lng, false));   // appui long (mobile) ou clic droit
   let t = null; map.on("moveend", () => { clearTimeout(t); t = setTimeout(rocksLoad, 800); }); rocksLoad();
-  const C = L.control({ position:"topleft" }); C.onAdd = () => { const b = L.DomUtil.create("button", "rockbtn"); b.title = "Signaler un danger à ma position"; b.textContent = "⚠️"; b.style.cssText = "width:34px;height:34px;border-radius:6px;border:2px solid rgba(0,0,0,.2);background:#fff;font-size:17px;cursor:pointer"; L.DomEvent.disableClickPropagation(b); b.onclick = rockHere; return b; }; C.addTo(map);
+  const C = L.control({ position:"topleft" }); C.onAdd = () => { const b = L.DomUtil.create("button", "rockbtn"); b.title = "Signaler un danger à ma position"; b.textContent = "⚠️"; b.style.cssText = "font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0"; L.DomEvent.disableClickPropagation(b); b.onclick = rockHere; return b; }; C.addTo(map);
 }
 async function rockDbSave() {
   const u = ($("#dRkUrl") || {}).value || "", k = ($("#dRkKey") || {}).value || "";
@@ -2034,6 +2126,29 @@ function welcome() {
 function navShow() { if (isMobile()) sheetSet("half"); else if ($("#left").classList.contains("hidden")) togglePanel(); }
 
 authLoad();
+// ---- sélecteur de fonds de carte moderne (remplace la petite liste Leaflet) ----
+const MWL_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 8.5 12 14l10-5.5z"/><path d="m2 13 10 5.5L22 13"/><path d="m2 17.5 10 5.5 10-5.5" opacity=".55"/></svg>';
+function mwLayers(bases, overs) {
+  const C = L.control({ position:"topright" });
+  C.onAdd = () => {
+    const w = L.DomUtil.create("div", "mwl"); L.DomEvent.disableClickPropagation(w); L.DomEvent.disableScrollPropagation(w);
+    w.innerHTML = `<button class="mwl-btn" title="Fonds de carte et calques" aria-label="Fonds de carte et calques">${MWL_ICO}</button><div class="mwl-pan" hidden><div class="mwl-h"><b>Fond de carte</b><button class="mwl-x" aria-label="Fermer">✕</button></div><div class="mwl-grid"></div><div class="mwl-h2">Calques</div><div class="mwl-ov"></div></div>`;
+    const pan = w.querySelector(".mwl-pan"), grid = w.querySelector(".mwl-grid"), ov = w.querySelector(".mwl-ov");
+    const draw = () => {
+      grid.innerHTML = bases.map(([k, n, sub, ly]) => `<button class="mwl-b${map.hasLayer(ly) ? " on" : ""}" data-k="${k}"><span class="mwl-th th-${k}"></span><span class="mwl-n">${n}</span>${sub ? `<small>${sub}</small>` : ""}</button>`).join("");
+      ov.innerHTML = overs.map(([k, n, sub, ly]) => `<label class="mwl-o"><span><b>${n}</b><small>${sub}</small></span><input type="checkbox" class="sw" data-o="${k}" ${map.hasLayer(ly) ? "checked" : ""}></label>`).join("");
+    };
+    const open = o => { pan.hidden = !o; w.classList.toggle("open", o); if (o) draw(); };
+    w.querySelector(".mwl-btn").onclick = () => open(pan.hidden);
+    w.querySelector(".mwl-x").onclick = () => open(false);
+    grid.onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; const nb = bases.find(x => x[0] === b.dataset.k); if (!nb || map.hasLayer(nb[3])) return;
+      bases.forEach(x => { if (map.hasLayer(x[3])) map.removeLayer(x[3]); }); nb[3].addTo(map); map.fire("baselayerchange", { layer:nb[3], name:nb[1] }); draw(); };
+    ov.onchange = e => { const o = overs.find(x => x[0] === e.target.dataset.o); if (!o) return; if (e.target.checked) { o[3].addTo(map); map.fire("overlayadd", { layer:o[3], name:o[1] }); } else { map.removeLayer(o[3]); map.fire("overlayremove", { layer:o[3], name:o[1] }); } };
+    map.on("click", () => open(false));
+    return w;
+  };
+  C.addTo(map);
+}
 function initMap() {
   map = L.map("map", { center:[48.3,-3.2], zoom:8, zoomControl:true });
   map.attributionControl.setPrefix(false);
@@ -2058,7 +2173,8 @@ function initMap() {
   seamark.addTo(map);
   // CARTO / OSM refusent parfois les requêtes sans origine (page ouverte depuis un fichier, aperçu intégré) et renvoient une tuile grise : on la détecte et on bascule
   map.on("baselayerchange", e => { for (const n in BASEL) if (BASEL[n] === e.layer) { try { localStorage.setItem("marwind_base", n); } catch (x) {} } if (e.layer === osm || e.layer === carto) planCheck(e.layer); });
-  L.control.layers({ "Aucun fond (carte marine hors ligne)": uni, "Plan IGN": planign, "Photo aérienne IGN": orthoign, "Plan clair (Esri) · idéal pour les profondeurs": clair, "Plan rues (Esri)": rues, "Plan CARTO": carto, "Plan OSM": osm, "Satellite": sat }, { "⚓ Balises OpenSeaMap": seamark, "🐟 Mes prises": FISH.layer }).addTo(map);
+  mwLayers([["uni", "Carte marine", "hors ligne", uni], ["clair", "Plan clair", "idéal profondeurs", clair], ["planign", "Plan IGN", "", planign], ["orthoign", "Photo IGN", "aérienne", orthoign], ["sat", "Satellite", "", sat], ["rues", "Plan rues", "Esri", rues], ["carto", "Plan CARTO", "", carto], ["osm", "Plan OSM", "", osm]],
+    [["seamark", "Balises OpenSeaMap", "Bouées, chenaux, phares", seamark], ["fish", "Mes prises", "Mon carnet de pêche", FISH.layer]]);
   L.control.scale({ metric:true }).addTo(map);
   favsLoad(); aisLoad(); navBuild(); aisInit(); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
   initBathy(); watchMapSize(); tilesInit(); setTimeout(() => { if (BATHY.on) bathyBuild(); bnavSync(); welcome(); }, 500); map.createPane("fish").style.zIndex = 650; FISH.layer.addTo(map); fishInit();
