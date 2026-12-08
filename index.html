@@ -15,11 +15,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<title>Marwind — Your sea. Your way.</title>
+<title>Marwind — Navigate your way.</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
   /* ===== Charte graphique Marwind ===== bleu marine #173C56 · turquoise #54C3C5 · brique #BC604B · écume #F4F7F6 · brume #DCE9E8 · police Inter */
-  :root { color-scheme: light; --navy:#173C56; --navy2:#24506F; --turq:#54C3C5; --turqd:#2A9A9D; --brick:#BC604B; --foam:#F4F7F6; --mist:#DCE9E8; --muted:#5E7A8C; --shadow:0 2px 10px rgba(23,60,86,.08); }
+  :root { color-scheme: light; --navy:#173C56; --navy2:#24506F; --turq:#54C3C5; --turqd:#2A9A9D; --brick:#BC604B; --foam:#F4F7F6; --mist:#DCE9E8; --muted:#4A6577; --shadow:0 2px 10px rgba(23,60,86,.08); }
   * { box-sizing: border-box; margin: 0; }
   body { font-family: Inter, system-ui, -apple-system, sans-serif; background: var(--foam); color: var(--navy); overflow: hidden; }
   button, input, select, textarea { font-family: inherit; }
@@ -60,7 +60,7 @@
   .btn:disabled { opacity: .4; cursor: not-allowed; }
   .chip { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--mist); color: var(--navy); margin: 2px; }
   .chip.free { background: #E3F5EC; color: #1E7A4E; } .chip.prem { background: #FBEDE9; color: #9A4634; }
-  a.link { color: var(--turqd); text-decoration: none; font-size: 13px; font-weight: 600; }
+  a.link { color: var(--navy); text-decoration: underline; text-decoration-color: var(--turq); text-decoration-thickness: 2px; text-underline-offset: 3px; font-size: 13px; font-weight: 600; }
   a.link:hover { text-decoration: underline; }
   /* ---- map ---- */
   #mapwrap { position: relative; flex: 1; min-width: 0; }
@@ -157,7 +157,7 @@
   .msg { border-radius: 12px; padding: 8px 10px; margin: 6px 0; font-size: 13px; white-space: pre-wrap; line-height: 1.45; }
   .msg.u { background: #E2F4F4; margin-left: 24px; } .msg.a { background: #fff; border: 1px solid var(--mist); margin-right: 24px; }
   .qchips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .qchips button { font-size: 11px; background: #fff; border: 1px solid var(--mist); color: var(--turqd); font-weight:600; border-radius: 99px; padding: 5px 10px; cursor: pointer; text-align: left; }
+  .qchips button { font-size: 11px; background: #fff; border: 1px solid var(--mist); color: var(--navy); font-weight:600; border-radius: 99px; padding: 5px 10px; cursor: pointer; text-align: left; }
   #tabs button { font-size: 12px; padding-left: 10px; padding-right: 10px; flex: 1 0 auto; white-space: nowrap; }
   .wp{width:24px;height:24px;border-radius:50%;background:#54C3C5;color:#173C56;border:2px solid #173C56;font:700 11px/20px Inter,system-ui,sans-serif;text-align:center;cursor:grab;box-shadow:0 0 0 2px rgba(84,195,197,.45)}
   .wp:active{cursor:grabbing}
@@ -189,12 +189,41 @@
   @keyframes tutoPulse { 50% { outline-color:rgba(188,96,75,.25); } }
   button.bt { border:none; border-radius:8px; cursor:pointer; font-weight:600; margin:2px; }
   .nico { width:22px; height:22px; display:block; } #tabs .nico { width:17px; height:17px; display:inline-block; vertical-align:-3px; margin-right:3px; }
+  /* ---- lisibilité en mer : smartphone = texte 16 px, infos secondaires >= 13 px, boutons tactiles >= 48 px ---- */
+  @media (max-width: 799px) {
+    #panel, #drawer .body { font-size:16px; line-height:1.45; }
+    #panel .card, #drawer .card { padding:15px; }
+    .card h3 { font-size:17px; } #drawer .drawer-head h2 { font-size:20px; }
+    .muted, .flab, .kv, .ftab, .urow, .rev, .wcell .l, .dsel label { font-size:13px !important; }
+    .chip, .qchips button { font-size:13px; } .wcell .v { font-size:16px; }
+    #panel [style*="font-size:9px"], #panel [style*="font-size:10px"], #panel [style*="font-size:11px"], #drawer [style*="font-size:9px"], #drawer [style*="font-size:10px"], #drawer [style*="font-size:11px"] { font-size:13px !important; }
+    #panel [style*="font-size:12px"], #drawer [style*="font-size:12px"] { font-size:14px !important; }
+    .btn, #tuto .tpri { min-height:48px; font-size:16px; border-radius:12px; }
+    .mini, .mode button, .seg button, button.bt { min-height:40px; font-size:14px; }
+    .mi { min-height:56px; font-size:16px; }
+    #bnav button { min-height:56px; } #bnav button small { font-size:11px; }
+    #acctBtn { min-height:40px; }
+    input, select, textarea { min-height:46px; }
+  }
+  /* ---- mode plein soleil (très contrasté) ---- */
+  body.hc { --muted:#173C56; --foam:#fff; color:#0A1F2E; }
+  body.hc header, body.hc #tabs, body.hc #bnav, body.hc .steps { border-color:#173C56; border-width:2px; } body.hc .urow, body.hc .ftab td { border-color:#173C56; } body.hc .mini { background:#173C56; color:#fff; }
+  body.hc #panel, body.hc #drawer .body { font-weight:500; }
+  body.hc .card, body.hc .mi, body.hc .wcell, body.hc .rev { border:2px solid #173C56; box-shadow:none; }
+  body.hc .muted, body.hc .flab { color:#0A1F2E !important; font-weight:600; }
+  body.hc #tabs button, body.hc #bnav button { color:#173C56; } body.hc #tabs button.active, body.hc #bnav button.active { color:#000; background:#DCE9E8; }
+  body.hc .btn { background:#0A1F2E; } body.hc .chip { background:#173C56; color:#fff; } body.hc .chip.free { background:#14683F; color:#fff; } body.hc .chip.prem { background:#8E3B29; color:#fff; }
+  body.hc input, body.hc select, body.hc textarea { border:2px solid #173C56; }
+  body.hc .ok { color:#0B6B3A; } body.hc .mid { color:#8A5A00; } body.hc .bad { color:#A31D12; }
+  body.hc .bathyctl, body.hc #zoomHint, body.hc #manBanner, body.hc .wvlegend { background:#fff; border:2px solid #173C56; color:#0A1F2E; }
+  body.hc .leaflet-control-attribution { background:rgba(255,255,255,.95)!important; color:#0A1F2E!important; }
+  .hcsw { display:flex; align-items:center; gap:10px; margin-top:8px; cursor:pointer; font-weight:600; } .hcsw input { width:auto !important; min-height:0; flex:none; transform:scale(1.4); accent-color:#173C56; }
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <div class="brand"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M75 9A50 50 0 0 1 114 64A66 66 0 0 0 75 15Z" fill="#BC604B"/><path d="M70 1 74.5 23 70 29 65.5 23Z" fill="#173C56"/><path d="M8 80 40 36 54 54 70 31 106 80Z" fill="#173C56"/><path d="M28 80 41 61 50 72 69 48 88 80Z" fill="#fff"/><path d="M2 88C24 74 46 78 64 84C84 90 102 84 118 70C106 92 82 100 60 95C40 90 22 85 2 88Z" fill="#54C3C5"/></svg><div><h1>MARWIND</h1><span class="tagline">Your sea. Your way.</span></div></div>
+    <div class="brand"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M75 9A50 50 0 0 1 114 64A66 66 0 0 0 75 15Z" fill="#BC604B"/><path d="M70 1 74.5 23 70 29 65.5 23Z" fill="#173C56"/><path d="M8 80 40 36 54 54 70 31 106 80Z" fill="#173C56"/><path d="M28 80 41 61 50 72 69 48 88 80Z" fill="#fff"/><path d="M2 88C24 74 46 78 64 84C84 90 102 84 118 70C106 92 82 100 60 95C40 90 22 85 2 88Z" fill="#54C3C5"/></svg><div><h1>MARWIND</h1><span class="tagline">Navigate your way.</span></div></div>
     <div class="spacer"></div>
     <div id="bkBadge" class="badge" style="display:none"></div>
     <button id="acctBtn" onclick="goTab('account');navShow()" title="Mon compte">👤 Connexion</button>
@@ -1417,7 +1446,7 @@ function fishEnvHtml(rec) {
   rows.push(["➡️ Courant", e.curV == null ? "—" : `${f1(e.curV, " kt")} vers le ${Math.round(e.curDir)}° (${dir8(e.curDir)})`]);
   rows.push(["📏 Fond", e.depth == null ? "—" : e.depthDry ? "découvre (estran)" : `${f1(e.depth, " m")} sous le zéro` + (e.tide ? ` · ≈ ${f1(e.depth + e.tide.h, " m")} à cette heure` : "")]);
   const bad = e.src && (e.src.atmo && e.src.atmo !== "ok" ? "météo : " + e.src.atmo : "") + (e.src.marine && e.src.marine !== "ok" ? (e.src.atmo !== "ok" && e.src.atmo ? " · " : "") + "mer : " + e.src.marine : "");
-  return `<table class="ftab">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>` + (rec._busy ? `<div class="muted" style="font-size:11px">⏳ Récupération de la météo et de la mer…</div>` : "") + (bad ? `<div style="font-size:11px;color:#C0392B">⚠️ Incomplet (${esc(bad)}). <a href="#" onclick="fishRetry(event)" style="color:#2A9A9D">Réessayer</a></div>` : "");
+  return `<table class="ftab">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>` + (rec._busy ? `<div class="muted" style="font-size:11px">⏳ Récupération de la météo et de la mer…</div>` : "") + (bad ? `<div style="font-size:11px;color:#C0392B">⚠️ Incomplet (${esc(bad)}). <a href="#" onclick="fishRetry(event)" style="color:#173C56">Réessayer</a></div>` : "");
 }
 function fishEnvPaint(rec) { const el = document.getElementById("fEnv"); if (el && FISH.draft === rec) el.innerHTML = fishEnvHtml(rec); const d = document.getElementById("fEnvV"); if (d && FISH.view && FISH.list.find(x => x.id === FISH.view) === rec) d.innerHTML = fishEnvHtml(rec); }
 function fishRetry(e) { e.preventDefault(); const r = FISH.draft || FISH.list.find(x => x.id === FISH.view); if (r) { fishEnv(r).then(() => { if (!FISH.draft && r.id && FISH.list.includes(r)) { const c = Object.assign({}, r); delete c._tok; delete c._busy; fPut(c).catch(() => {}); } }); } }
@@ -1442,7 +1471,7 @@ function fishAIHtml(rec) {
   const a = rec.ai; if (!a) return `<button class="btn" style="background:#5E7A8C" onclick="fishAIGo()">🤖 Identifier avec l'IA</button>`;
   if (a.busy) return `<div class="muted" style="font-size:12px">🤖 Analyse de la photo…</div>`;
   if (a.err) return `<div style="font-size:12px;color:#C0392B">${esc(a.err)}</div><button class="btn" style="background:#5E7A8C;margin-top:4px" onclick="fishAIGo()">🤖 Réessayer</button>`;
-  return `<div style="font-size:12px">🤖 IA : <b>${esc(rec.speciesAuto)}</b>${a.sci ? " <i>(" + esc(a.sci) + ")</i>" : ""}${a.conf != null ? " · confiance " + Math.round(a.conf) + " %" : ""}${a.note ? "<br><span class='muted'>" + esc(a.note) + "</span>" : ""}${a.alts && a.alts.length ? "<br><span class='muted'>Autres possibilités :</span> " + a.alts.map(x => `<a href="#" onclick="fishPick(event,'${esc(x).replace(/'/g, "\\'")}')" style="color:#2A9A9D">${esc(x)}</a>`).join(", ") : ""}<br><span class="muted">Une erreur ? Corrigez l'espèce ci-dessus.</span></div>`;
+  return `<div style="font-size:12px">🤖 IA : <b>${esc(rec.speciesAuto)}</b>${a.sci ? " <i>(" + esc(a.sci) + ")</i>" : ""}${a.conf != null ? " · confiance " + Math.round(a.conf) + " %" : ""}${a.note ? "<br><span class='muted'>" + esc(a.note) + "</span>" : ""}${a.alts && a.alts.length ? "<br><span class='muted'>Autres possibilités :</span> " + a.alts.map(x => `<a href="#" onclick="fishPick(event,'${esc(x).replace(/'/g, "\\'")}')" style="color:#173C56">${esc(x)}</a>`).join(", ") : ""}<br><span class="muted">Une erreur ? Corrigez l'espèce ci-dessus.</span></div>`;
 }
 function fishAIPaint(rec) { const el = document.getElementById("fAI"); if (el && FISH.draft === rec) el.innerHTML = fishAIHtml(rec); }
 function fishAIGo() { if (FISH.draft) fishAI(FISH.draft); }
@@ -1524,7 +1553,7 @@ function fishUi() {
       <button class="btn" style="background:#5E7A8C;margin-top:4px" onclick="FISH.draft=null;fishUi()">Annuler</button></div>`;
   } else if (FISH.view && FISH.list.find(x => x.id === FISH.view)) {
     const r = FISH.list.find(x => x.id === FISH.view);
-    h += `<div class="card"><a href="#" onclick="FISH.view=null;fishUi();return false" style="color:#2A9A9D;font-size:12px">← Toutes mes prises</a><h3 style="margin-top:6px">🐟 ${esc(r.species)}</h3><img src="${fUrl(r, "photo")}" style="width:100%;border-radius:8px;margin:6px 0">
+    h += `<div class="card"><a href="#" onclick="FISH.view=null;fishUi();return false" style="color:#173C56;font-size:12px">← Toutes mes prises</a><h3 style="margin-top:6px">🐟 ${esc(r.species)}</h3><img src="${fUrl(r, "photo")}" style="width:100%;border-radius:8px;margin:6px 0">
       <div style="font-size:13px">${fDate(r.ts)}<br>📍 ${r.lat.toFixed(5)}°, ${r.lon.toFixed(5)}° · ${esc(fPlace(r.lat, r.lon))}</div>
       <div style="font-size:12px;margin:4px 0">${[r.size ? r.size + " cm" : "", r.weight ? r.weight + " kg" : "", r.lure ? esc(r.lure) : "", r.released ? "remis à l'eau" : ""].filter(Boolean).join(" · ")}${r.corrected ? `<br><span class="muted">Espèce corrigée (l'IA avait proposé : ${esc(r.speciesAuto)})</span>` : r.speciesAuto ? `<br><span class="muted">Espèce proposée par l'IA</span>` : ""}${r.notes ? "<br>" + esc(r.notes) : ""}</div>
       <div id="fEnvV">${fishEnvHtml(r)}</div>
@@ -1535,7 +1564,7 @@ function fishUi() {
     h += `<div class="card"><h3>🎣 Pêche</h3>
       <button class="btn" onclick="fishPickFile(true)">📸 Photographier une prise</button><button class="btn" style="background:#5E7A8C;margin-top:4px" onclick="fishPickFile(false)">🖼️ Choisir une photo de la galerie</button></div>`;
     const ins = fishInsights();
-    if (ins.length) h += `<div class="card"><h3>🧭 Où retourner</h3>${ins.map(x => `<div style="font-size:12px;margin:6px 0"><b>${esc(x.k)}</b> (${x.n} prises) : ${x.parts.map(esc).join(" · ")}<br>📍 Meilleur coin : ${x.best.length} prise${x.best.length > 1 ? "s" : ""} ${esc(x.bp)} <a href="#" onclick="fishShow('${x.best[0].id}');return false" style="color:#2A9A9D">voir</a></div>`).join("")}</div>`;
+    if (ins.length) h += `<div class="card"><h3>🧭 Où retourner</h3>${ins.map(x => `<div style="font-size:12px;margin:6px 0"><b>${esc(x.k)}</b> (${x.n} prises) : ${x.parts.map(esc).join(" · ")}<br>📍 Meilleur coin : ${x.best.length} prise${x.best.length > 1 ? "s" : ""} ${esc(x.bp)} <a href="#" onclick="fishShow('${x.best[0].id}');return false" style="color:#173C56">voir</a></div>`).join("")}</div>`;
     h += FISH.list.length ? `<div class="muted" style="font-size:12px;margin:8px 4px 4px">${FISH.list.length} prise${FISH.list.length > 1 ? "s" : ""}, de la plus récente à la plus ancienne</div>` +
       FISH.list.map(r => `<div class="card" style="display:flex;gap:10px;cursor:pointer;padding:8px" onclick="fishOpen('${r.id}')"><img src="${fUrl(r, "thumb")}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;flex:none"><div style="min-width:0"><b>${esc(r.species)}</b>${r.size ? " · " + r.size + " cm" : ""}<br><span style="font-size:11px" class="muted">${fDate(r.ts)}</span><br><span style="font-size:11px">${esc(fPlace(r.lat, r.lon))}</span><br><span style="font-size:11px" class="muted">${chips(r)}</span></div></div>`).join("")
       : (FISH.ready ? `<div class="muted" style="text-align:center;margin:20px">Aucune prise pour l'instant.</div>` : "");
@@ -1545,7 +1574,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.08";
+const APP_VERSION = "2026.12.08b";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -1651,13 +1680,15 @@ function authChrome() {   // bouton compte de l'en-tête + onglet développeur
   const f = $("#fabDev"); if (f) f.style.display = isDev() ? "" : "none";
 }
 // ---- menu « Plus » ----
+function hcSet(on) { document.body.classList.toggle("hc", !!on); try { localStorage.setItem("marwind_hc", on ? "1" : "0"); } catch (e) {} }
+try { if (localStorage.getItem("marwind_hc") === "1") document.body.classList.add("hc"); } catch (e) {}
 function moreUi() {
   const u = authUser(), lab = t => t === "account" ? (u ? esc(u.name) : "Connexion") : ALLTABS[t][1];
   const all = Object.keys(ALLTABS).filter(t => t !== "dev" || isDev()), rest = all.filter(t => !FAVS.includes(t));
   const order = FAVS.filter(t => all.includes(t)).concat(rest);
   $("#panel").innerHTML = `<div class="menu">${rest.map(t => `<button class="mi" onclick="goTab('${t}')"><span class="mic">${ALLTABS[t][0]}</span><span><b>${lab(t)}</b></span><span class="chev">›</span></button>`).join("")}</div>
     <div class="card" style="margin-top:12px"><h3>⭐ Ma barre</h3>${order.map(t => { const f = FAVS.indexOf(t) >= 0; return `<div class="row" style="align-items:center;gap:6px"><span style="flex:1">${ALLTABS[t][0]} ${lab(t)}</span>${f ? `<button class="mini" onclick="favMove('${t}',-1)" aria-label="Monter">▲</button><button class="mini" onclick="favMove('${t}',1)" aria-label="Descendre">▼</button>` : ""}<button class="mini" onclick="favToggle('${t}')" aria-label="Favori" style="font-size:16px">${f ? "★" : "☆"}</button></div>`; }).join("")}</div>
-    <div class="card" style="margin-top:12px"><h3>⚙️ Paramètres</h3><button class="btn" onclick="tutoRestart()">🎓 Didacticiel : revoir les explications</button></div>
+    <div class="card" style="margin-top:12px"><h3>⚙️ Paramètres</h3><label class="hcsw"><input type="checkbox" ${document.body.classList.contains("hc") ? "checked" : ""} onchange="hcSet(this.checked)"> ☀️ Mode plein soleil (très contrasté)</label><p class="muted" style="margin:4px 0 8px">Texte plus foncé, bordures épaisses : plus lisible en plein soleil.</p><button class="btn" onclick="tutoRestart()">🎓 Didacticiel : revoir les explications</button></div>
     <p class="muted" style="font-size:10px;text-align:center;margin:12px 4px 4px;line-height:1.4">Marwind ${APP_VERSION} · Aide à la navigation : ne remplace pas les cartes marines officielles.<br>Données : © IGN, © OpenStreetMap (ODbL), OpenFreeMap © OpenMapTiles, Esri, OpenSeaMap, EMODnet (bathymétrie, géologie), Open-Meteo.</p>`;
 }
 // ================== AIS : autres bateaux (via le relais du développeur, sans clé pour l'utilisateur) ==================
@@ -1993,7 +2024,7 @@ async function devExportAll() {
 // ---- accueil au premier lancement ----
 function welcome() {
   if (lsGet("marwind_seen", false) || authUser()) return; const d = document.createElement("div"); d.id = "welcome";
-  d.innerHTML = `<div class="wbox"><div class="wlogo"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M75 9A50 50 0 0 1 114 64A66 66 0 0 0 75 15Z" fill="#BC604B"/><path d="M70 1 74.5 23 70 29 65.5 23Z" fill="#173C56"/><path d="M8 80 40 36 54 54 70 31 106 80Z" fill="#173C56"/><path d="M28 80 41 61 50 72 69 48 88 80Z" fill="#fff"/><path d="M2 88C24 74 46 78 64 84C84 90 102 84 118 70C106 92 82 100 60 95C40 90 22 85 2 88Z" fill="#54C3C5"/></svg></div><h2>Bienvenue sur Marwind</h2><p class="wtag">Your sea. Your way.</p>
+  d.innerHTML = `<div class="wbox"><div class="wlogo"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M75 9A50 50 0 0 1 114 64A66 66 0 0 0 75 15Z" fill="#BC604B"/><path d="M70 1 74.5 23 70 29 65.5 23Z" fill="#173C56"/><path d="M8 80 40 36 54 54 70 31 106 80Z" fill="#173C56"/><path d="M28 80 41 61 50 72 69 48 88 80Z" fill="#fff"/><path d="M2 88C24 74 46 78 64 84C84 90 102 84 118 70C106 92 82 100 60 95C40 90 22 85 2 88Z" fill="#54C3C5"/></svg></div><h2>Bienvenue sur Marwind</h2><p class="wtag">Navigate your way.</p>
     <ul><li>🗺️ <b>Carte marine</b> : terre en jaune, profondeurs en couleur</li><li>🌬️ <b>Météo, vent et marées</b> à votre position</li><li>🧭 <b>Routes</b> sûres le long des côtes</li><li>🎣 <b>Carnet de pêche</b> avec photo et conditions</li></ul>
     <button class="btn" id="wReg">Créer un compte</button><button class="btn" style="background:#5E7A8C;margin-top:6px" id="wLog">J'ai déjà un compte</button><button class="btn" style="background:none;color:#5E7A8C;margin-top:2px" id="wSkip">Continuer sans compte</button>
     <p style="font-size:10px;color:#5E7A8C;margin:8px 0 0">Aide à la navigation : ne remplace pas les cartes marines officielles ni le jugement du chef de bord.</p></div>`;
@@ -3512,7 +3543,7 @@ function renderPanel() {
         <div class="wgrid" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px">
           <div><div class="muted" style="font-size:10px">VENT</div><div style="font-size:16px;font-weight:700;color:${wcolor(D.wind[h])}"><span style="${rot(D.dir[h])}">➤</span> ${Math.round(D.wind[h])} kt</div></div>
           <div><div class="muted" style="font-size:10px">RAFALES</div><div style="font-size:16px;font-weight:700;color:#C98400">${Math.round(D.gust[h])} kt</div></div>
-          <div><div class="muted" style="font-size:10px">DIR.</div><div style="font-size:16px;font-weight:700;color:#2A9A9D">${compass(D.dir[h])}</div></div>
+          <div><div class="muted" style="font-size:10px">DIR.</div><div style="font-size:16px;font-weight:700;color:#173C56">${compass(D.dir[h])}</div></div>
           <div><div class="muted" style="font-size:10px">AIR</div><div style="font-size:16px;font-weight:700">${D.temp[h]}°C</div></div>
           <div><div class="muted" style="font-size:10px">PLUIE</div><div style="font-size:16px;font-weight:700">${D.prec[h]} mm</div></div>
           <div><div class="muted" style="font-size:10px">MARÉE</div><div style="font-size:16px;font-weight:700;color:#2B7BB0" id="mTideVal">${TT ? TT.v.toFixed(2) + " m" : "…"}</div></div>
@@ -3582,7 +3613,7 @@ function renderPanel() {
         <select id="rFrom">${SPOTS_AZ.filter(s=>!s.osm||s.id===ROUTE.from||s.id===ROUTE.to).map(s=>`<option value="${s.id}" ${s.id===ROUTE.from?"selected":""}>${esc(s.name)}</option>`).join("")}</select>
         <p class="muted" style="margin:6px 0 4px">Arrivée</p>
         <select id="rTo">${SPOTS_AZ.filter(s=>!s.osm||s.id===ROUTE.from||s.id===ROUTE.to).map(s=>`<option value="${s.id}" ${s.id===ROUTE.to?"selected":""}>${esc(s.name)}</option>`).join("")}</select>
-        <div class="row" style="margin-top:10px"><span class="muted">Distance (route mer)</span><b style="color:#2A9A9D">${ROUTE_INFO.dist!==null?ROUTE_INFO.dist+" milles":"—"}</b></div>
+        <div class="row" style="margin-top:10px"><span class="muted">Distance (route mer)</span><b style="color:#173C56">${ROUTE_INFO.dist!==null?ROUTE_INFO.dist+" milles":"—"}</b></div>
         <div class="row"><span class="muted">Durée estimée à ${SPEED} kt</span><b style="color:#34d399">${eta(ROUTE_INFO.dist,SPEED)}</b></div>
         <div class="row"><span class="muted">Zone Météo-France</span><span style="font-size:12px">${zone(lastLon)}</span></div>
         ${ROUTE.shown && ROUTE_INFO.marks ? `<div class="muted" style="font-size:11px;margin-top:6px">⚓ ${esc(ROUTE_INFO.marks)}</div>` : ""}
@@ -3593,8 +3624,8 @@ function renderPanel() {
         : `
         <p class="muted" style="margin:8px 0">${MANUAL.on?"Cliquez sur la carte pour poser vos waypoints, dans l'ordre.":"Activez la pose de waypoints, puis cliquez sur la carte."}</p>
         <button class="btn" onclick="toggleManualPts()">${MANUAL.on?"⏸ Terminer la pose":"✏️ Poser mes waypoints"}</button>
-        <div class="row" style="margin-top:8px"><span class="muted">Waypoints posés</span><b style="color:#2A9A9D">${MANUAL.pts.length}</b></div>
-        <div class="row"><span class="muted">Distance totale</span><b style="color:#2A9A9D">${dist!==null?dist+" milles":"—"}</b></div>
+        <div class="row" style="margin-top:8px"><span class="muted">Waypoints posés</span><b style="color:#173C56">${MANUAL.pts.length}</b></div>
+        <div class="row"><span class="muted">Distance totale</span><b style="color:#173C56">${dist!==null?dist+" milles":"—"}</b></div>
         <div class="row"><span class="muted">Durée estimée à ${SPEED} kt</span><b style="color:#34d399">${eta(dist,SPEED)}</b></div>
         <div style="display:flex;gap:6px;margin-top:8px">
           <button class="btn" style="margin:0" onclick="undoManualPt()" ${MANUAL.pts.length?"":"disabled"}>↩ Dernier</button>
@@ -3916,7 +3947,7 @@ function renderDrawer() {
       <div class="card" style="margin-top:10px">
         <h3>🌬️ Fiabilité de l'abri <span class="chip ${a.ok?"free":"prem"}" style="margin-left:4px">${a.txt}</span></h3>${a.det?`<div class="muted" style="font-size:12px;margin:4px 0">${a.det}</div>`:""}
         <div class="wgrid">
-          <div class="wcell"><div class="l">Vent</div><div class="v" style="color:#2A9A9D">${w.dir} ${w.wind} kt</div></div>
+          <div class="wcell"><div class="l">Vent</div><div class="v" style="color:#173C56">${w.dir} ${w.wind} kt</div></div>
           <div class="wcell"><div class="l">Rafales</div><div class="v" style="color:#C98400">${w.gust} kt</div></div>
           <div class="wcell"><div class="l">Houle</div><div class="v" style="color:#2B7BB0">${w.swell} m</div></div>
           <div class="wcell"><div class="l">Air</div><div class="v">${w.air}°C</div></div>
