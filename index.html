@@ -2753,17 +2753,27 @@ async function zoneSubstrate(g) {   // image WMS EMODnet Geology alignée sur la
       out[i] = best;
     }
   };
-  await one("seabed_substrate_250k");                          // carte détaillée (1/250 000)
-  try { await one("seabed_substrate_1m"); } catch (e) {}       // complète les trous avec la carte générale (1/1 000 000)
+  let ok = 0;   // de la plus fine à la plus générale : chaque carte complète seulement les trous de la précédente
+  for (const L of ["seabed_substrate_100k", "seabed_substrate_250k", "seabed_substrate_1m"]) { try { await one(L); ok++; } catch (e) {} }
+  if (!ok) throw new Error("EMODnet Geology indisponible");
   return out;
+}
+// grille affinée : profondeurs interpolées (bilinéaire) jusqu'à ~900 mailles de large, pour que les limites roche / sable / vase
+// et les cassures soient dessinées finement de près (EMODnet = une valeur tous les ~115 m)
+function zoneRefine(g, target) {
+  const k = Math.max(1, Math.min(6, Math.floor(target / Math.max(g.w, g.h)))); if (k === 1) return g;
+  const w = g.w * k, h = g.h * k, v = new Float32Array(w * h), dx = g.dx / k, dy = g.dy / k;
+  for (let y = 0; y < h; y++) { const lat = g.N - (y + 0.5) * dy; for (let x = 0; x < w; x++) { const z = gSample(g, lat, g.W + (x + 0.5) * dx); v[y * w + x] = z === null ? NaN : z; } }
+  return { v, w, h, W:g.W, S:g.S, E:g.E, N:g.N, dx, dy, src:g };
 }
 function zoneRelief(g) {   // pente maximale (m/m) dans un rayon de ~250 m : repère les cassures, tombants, têtes de roche
   if (g.rel) return g.rel;
   const { w, h, v } = g, lat = (g.N + g.S) / 2, mx = g.dx * 111320 * Math.cos(lat * Math.PI / 180), my = g.dy * 111320, s = new Float32Array(w * h);
   const at = (i, j, d) => { const x = v[Math.max(0, Math.min(h - 1, j)) * w + Math.max(0, Math.min(w - 1, i))]; return x === x ? Math.min(0, x) : d; };
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = v[j * w + i]; if (a !== a) continue; const c = Math.min(0, a); s[j * w + i] = Math.hypot((at(i + 1, j, c) - at(i - 1, j, c)) / (2 * mx), (at(i, j + 1, c) - at(i, j - 1, c)) / (2 * my)); }
-  const rr = Math.max(1, Math.min(3, Math.round(250 / my))), o = new Float32Array(w * h);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let m = 0; for (let y = Math.max(0, j - rr); y <= Math.min(h - 1, j + rr); y++) for (let x = Math.max(0, i - rr); x <= Math.min(w - 1, i + rr); x++) if (s[y * w + x] > m) m = s[y * w + x]; o[j * w + i] = m; }
+  const rr = Math.max(1, Math.min(10, Math.round(200 / my))), t = new Float32Array(w * h), o = new Float32Array(w * h);   // maximum glissant en deux passes (lignes puis colonnes)
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let m = 0; for (let x = Math.max(0, i - rr); x <= Math.min(w - 1, i + rr); x++) if (s[j * w + x] > m) m = s[j * w + x]; t[j * w + i] = m; }
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let m = 0; for (let y = Math.max(0, j - rr); y <= Math.min(h - 1, j + rr); y++) if (t[y * w + i] > m) m = t[y * w + i]; o[j * w + i] = m; }
   return g.rel = o;
 }
 const zRelF = (r) => 0.15 + 0.85 * Math.max(0, Math.min(1, (r - 0.003) / 0.037));
@@ -2874,7 +2884,7 @@ async function zoneEnsure() {
   if (!(g && inside([g.S, g.W, g.N, g.E]) && Math.abs(g.zi - z) <= 1)) {
     ZONE.msg = "⏳ Lecture des fonds…"; zoneUi();
     const pb = vb.pad(0.25);
-    try { g = await bathyFetchGrid(pb.getSouth(), pb.getWest(), pb.getNorth(), pb.getEast(), 320); }
+    try { g = zoneRefine(await bathyFetchGrid(pb.getSouth(), pb.getWest(), pb.getNorth(), pb.getEast(), 700), 900); }
     catch (e) { if (tok === ZONE.tok) { ZONE.msg = "⚠️ Profondeurs indisponibles (" + String(e.message || e) + ")"; zoneUi(); } return; }
     if (tok !== ZONE.tok || !ZONE.on) return;
     g.zi = z; ZONE.grid = g; ZONE.msg = "⏳ Lecture de la nature des fonds…";
