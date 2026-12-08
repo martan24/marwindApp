@@ -3,47 +3,61 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="theme-color" content="#1e293b" />
+<meta name="theme-color" content="#173C56" />
+<meta name="apple-mobile-web-app-title" content="Marwind" />
+<link rel="icon" type="image/svg+xml" href="icon.svg" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<title>Marwindapp — Bretagne</title>
+<title>Marwind — Your sea. Your way.</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
-  :root { color-scheme: dark; }
+  /* ===== Charte graphique Marwind ===== bleu marine #173C56 · turquoise #54C3C5 · brique #BC604B · écume #F4F7F6 · brume #DCE9E8 · police Inter */
+  :root { color-scheme: light; --navy:#173C56; --navy2:#24506F; --turq:#54C3C5; --turqd:#2A9A9D; --brick:#BC604B; --foam:#F4F7F6; --mist:#DCE9E8; --muted:#5E7A8C; --shadow:0 2px 10px rgba(23,60,86,.08); }
   * { box-sizing: border-box; margin: 0; }
-  body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; overflow: hidden; }
+  body { font-family: Inter, system-ui, -apple-system, sans-serif; background: var(--foam); color: var(--navy); overflow: hidden; }
+  button, input, select, textarea { font-family: inherit; }
   #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
-  header { display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: #1e293b; border-bottom: 1px solid #334155; }
-  header h1 { font-size: 17px; }
-  header .sub { font-size: 11px; color: #22d3ee; }
+  header { display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: #fff; border-bottom: 1px solid var(--mist); box-shadow: 0 1px 6px rgba(23,60,86,.06); position: relative; z-index: 1300; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .brand svg { width:44px; height:37px; display:block; flex:none; }
+  header h1 { font-size: 19px; font-weight: 800; letter-spacing: .06em; color: var(--navy); line-height: 1; }
+  header .sub { font-size: 11px; color: var(--muted); }
+  .tagline { display:block; font-size:10.5px; font-weight:500; color: var(--muted); letter-spacing:.02em; margin-top:3px; }
   .spacer { flex: 1; }
-  .badge { font-size: 11px; background: #064e3b; color: #6ee7b7; border: 1px solid #047857; border-radius: 99px; padding: 3px 10px; }
+  .badge { font-size: 11px; background: #E3F5EC; color: #1E7A4E; border: 1px solid #9ED8BA; border-radius: 99px; padding: 3px 10px; }
   #layout { display: flex; flex: 1; min-height: 0; }
   /* ---- left panel ---- */
-  #left { width: 340px; flex-shrink: 0; background: #1e293b; border-right: 1px solid #334155; display: flex; flex-direction: column; min-height: 0; }
-  #tabs { display: flex; border-bottom: 1px solid #334155; overflow-x: auto; scrollbar-width: none; } #tabs::-webkit-scrollbar { display: none; }
-  #tabs button { flex: 1; padding: 10px 0; background: none; border: none; border-bottom: 2px solid transparent; color: #94a3b8; font-size: 13px; cursor: pointer; }
-  #tabs button.active { color: #22d3ee; border-bottom-color: #22d3ee; background: rgba(34,211,238,.08); }
-  .portlabel { background: rgba(15,23,42,.85); border: 1px solid #334155; color: #e2e8f0; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,.5); pointer-events: none; }
+  #left { width: 340px; flex-shrink: 0; background: var(--foam); border-right: 1px solid var(--mist); display: flex; flex-direction: column; min-height: 0; }
+  #tabs { display: flex; background: #fff; border-bottom: 1px solid var(--mist); overflow-x: auto; scrollbar-width: none; } #tabs::-webkit-scrollbar { display: none; }
+  #tabs button { flex: 1; padding: 11px 0; background: none; border: none; border-bottom: 3px solid transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+  #tabs button:hover { color: var(--navy); }
+  #tabs button.active { color: var(--navy); border-bottom-color: var(--turq); background: none; }
+  .portlabel { background: rgba(255,255,255,.92); border: 1px solid var(--mist); color: var(--navy); font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 6px; box-shadow: 0 1px 3px rgba(23,60,86,.25); pointer-events: none; }
   .portlabel::before { display: none; }
   #map:not(.zoomed) .portlabel { display: none; }
   #panel { flex: 1; overflow-y: auto; padding: 12px; }
-  .card { background: rgba(30,41,59,.7); border: 1px solid #334155; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
-  .card.sel { border-color: #22d3ee; background: rgba(34,211,238,.1); }
-  .card h3 { font-size: 14px; display: flex; align-items: center; gap: 6px; }
+  .card { background: #fff; border: 1px solid var(--mist); border-radius: 14px; padding: 13px; margin-bottom: 10px; box-shadow: var(--shadow); }
+  .card.sel { border-color: var(--turq); background: #EEF9F9; box-shadow: 0 0 0 2px rgba(84,195,197,.35); }
+  .card h3 { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; color: var(--navy); }
   .row { display: flex; align-items: center; justify-content: space-between; }
-  .muted { color: #94a3b8; font-size: 11px; }
-  .stars { color: #fbbf24; font-size: 12px; }
-  .ok { color: #34d399; } .mid { color: #fbbf24; } .bad { color: #fb7185; }
-  input, select, textarea { background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: #e2e8f0; padding: 8px; font-size: 13px; width: 100%; outline: none; }
-  input:focus, select:focus, textarea:focus { border-color: #06b6d4; }
-  .btn { background: #06b6d4; color: #0f172a; border: none; border-radius: 8px; padding: 9px; font-weight: 700; font-size: 13px; cursor: pointer; width: 100%; margin-top: 6px; }
-  .btn:hover { background: #22d3ee; }
-  .btn.green { background: #10b981; } .btn.green:hover { background: #34d399; }
+  .muted { color: var(--muted); font-size: 11px; }
+  .stars { color: #E0A21B; font-size: 12px; }
+  .ok { color: #1E9E62; } .mid { color: #C98400; } .bad { color: #C0392B; }
+  input, select, textarea { background: #fff; border: 1px solid #C9DCDB; border-radius: 10px; color: var(--navy); padding: 8px 10px; font-size: 13px; width: 100%; outline: none; }
+  input::placeholder, textarea::placeholder { color: #8AA0AE; }
+  input:focus, select:focus, textarea:focus { border-color: var(--turq); box-shadow: 0 0 0 3px rgba(84,195,197,.22); }
+  .btn { background: var(--navy); color: #fff; border: none; border-radius: 10px; padding: 10px; font-weight: 600; font-size: 13px; cursor: pointer; width: 100%; margin-top: 6px; transition: background .15s; }
+  .btn:hover { background: var(--navy2); }
+  .btn.green { background: #1E9E62; } .btn.green:hover { background: #23B470; }
+  .btn[style*="#5E7A8C"] { background:#fff !important; color:var(--navy); box-shadow:inset 0 0 0 1.5px var(--navy); } .btn[style*="#5E7A8C"]:hover { background:var(--foam) !important; }
   .btn:disabled { opacity: .4; cursor: not-allowed; }
-  .chip { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 99px; background: #334155; margin: 2px; }
-  .chip.free { background: #064e3b; color: #6ee7b7; } .chip.prem { background: #78350f; color: #fcd34d; }
-  a.link { color: #67e8f9; text-decoration: none; font-size: 13px; font-weight: 600; }
+  .chip { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--mist); color: var(--navy); margin: 2px; }
+  .chip.free { background: #E3F5EC; color: #1E7A4E; } .chip.prem { background: #FBEDE9; color: #9A4634; }
+  a.link { color: var(--turqd); text-decoration: none; font-size: 13px; font-weight: 600; }
   a.link:hover { text-decoration: underline; }
   /* ---- map ---- */
   #mapwrap { position: relative; flex: 1; min-width: 0; }
@@ -52,124 +66,132 @@
   .cityl i { width:5px; height:5px; border-radius:50%; background:#1e293b; box-shadow:0 0 0 1px #fff; flex:none; }
   #map.satbase .cityl { color:#f8fafc; text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 0 3px #000; } #map.satbase .cityl i { background:#f8fafc; box-shadow:0 0 0 1px #000; }
   .trow { display:flex !important; align-items:center; gap:8px; margin:5px 0; font-size:13px; text-align:left; } .trow input { width:auto !important; flex:none; margin:0; }
-  .dsel { display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; } .dsel label { display:flex; flex-direction:column; gap:3px; font-size:11px; color:#94a3b8; } .dsel select { width:auto; min-width:120px; }
+  .dsel { display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; } .dsel label { display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--muted); } .dsel select { width:auto; min-width:120px; }
   .fishb { background:#0ea5e9; border:2px solid #fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:17px; box-shadow:0 1px 6px rgba(0,0,0,.55); }
-  .ftab { width:100%; border-collapse:collapse; font-size:12px; } .ftab td { padding:4px 4px; border-top:1px solid #334155; vertical-align:top; } .ftab td:first-child { white-space:nowrap; color:#94a3b8; padding-right:8px; }
-  .flab { display:block; font-size:11px; color:#94a3b8; margin:8px 0 3px; }
-  .bathyctl { background:rgba(15,23,42,.94); color:#e2e8f0; border:1px solid #334155; border-radius:10px; padding:6px 8px; font-size:12px; width:236px; box-shadow:0 2px 8px rgba(0,0,0,.4); max-height:calc(100vh - 150px); overflow-y:auto; }
-  .bathyctl button.bt { width:100%; margin:0; padding:6px 8px; font-weight:700; background:#0e7490; color:#fff; border:0; border-radius:8px; cursor:pointer; }
+  .ftab { width:100%; border-collapse:collapse; font-size:12px; } .ftab td { padding:4px 4px; border-top:1px solid var(--mist); vertical-align:top; } .ftab td:first-child { white-space:nowrap; color:var(--muted); padding-right:8px; }
+  .flab { display:block; font-size:11px; color:var(--muted); margin:8px 0 3px; }
+  .bathyctl { background:rgba(255,255,255,.97); color:var(--navy); border:1px solid var(--mist); border-radius:12px; padding:7px 9px; font-size:12px; width:236px; box-shadow:0 4px 16px rgba(23,60,86,.18); max-height:calc(100vh - 150px); overflow-y:auto; }
+  .bathyctl button.bt { width:100%; margin:0; padding:7px 8px; font-weight:600; background:var(--navy); color:#fff; border:0; border-radius:9px; cursor:pointer; }
   .bathyctl label { display:flex; align-items:center; justify-content:flex-start; gap:6px; margin:4px 0; cursor:pointer; text-align:left; width:auto; }
-  .bathyctl input[type=checkbox], .bathyctl input[type=radio] { width:auto; flex:none; margin:0; }
-  .bathyctl input[type=range] { width:auto; flex:1; padding:0; }
-  .bathyctl input[type=number] { width:58px; background:#0b1220; color:#e2e8f0; border:1px solid #334155; border-radius:6px; padding:2px 4px; }
+  .bathyctl input[type=checkbox], .bathyctl input[type=radio] { width:auto; flex:none; margin:0; accent-color:var(--turqd); }
+  .bathyctl input[type=range] { width:auto; flex:1; padding:0; accent-color:var(--turqd); }
+  .bathyctl input[type=number] { width:58px; background:#fff; color:var(--navy); border:1px solid #C9DCDB; border-radius:6px; padding:2px 4px; }
   .bathyctl .lg { display:flex; align-items:center; gap:6px; font-size:11px; margin:2px 0; } .bathyctl .lg i { width:16px; height:10px; border-radius:2px; display:inline-block; }
   #map.soundmode { cursor:crosshair !important; }
   .isolbl { font:700 10px sans-serif; color:#075985; text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff; text-align:center; white-space:nowrap; pointer-events:none; }
 
-  #clearRoute { display:none; position:absolute; top:10px; right:10px; z-index:1000; background:#7f1d1d; color:#fff; border:1px solid #fca5a5; border-radius:99px; padding:7px 14px; font:600 12px system-ui,sans-serif; cursor:pointer; box-shadow:0 2px 10px rgba(0,0,0,.4); }
-  #zoomHint { position:absolute; left:10px; bottom:34px; z-index:1000; max-width:min(380px,calc(100% - 70px)); background:rgba(15,23,42,.92); border:1px solid #38bdf8; color:#e0f2fe; font-size:12px; padding:7px 12px; border-radius:12px; display:none; pointer-events:none; }
-  #zoomHint.warn { border-color:#f59e0b; color:#fde68a; }
+  #clearRoute { display:none; position:absolute; top:10px; right:10px; z-index:1000; background:var(--brick); color:#fff; border:none; border-radius:99px; padding:8px 15px; font:600 12px Inter,system-ui,sans-serif; cursor:pointer; box-shadow:0 3px 12px rgba(23,60,86,.3); }
+  #zoomHint { position:absolute; left:10px; bottom:34px; z-index:1000; max-width:min(380px,calc(100% - 70px)); background:rgba(255,255,255,.96); border:1px solid var(--turq); color:var(--navy); font-size:12px; padding:7px 12px; border-radius:12px; display:none; pointer-events:none; box-shadow:0 3px 12px rgba(23,60,86,.18); }
+  #zoomHint.warn { border-color:#E0A21B; color:#8A5A00; }
   #manBanner { display:none; position:absolute; top:10px; left:50%; transform:translateX(-50%); z-index:1000;
-    background:rgba(15,23,42,.92); border:1px solid #f59e0b; color:#fbbf24; font-size:12px; padding:6px 14px; border-radius:99px; }
+    background:rgba(255,255,255,.96); border:1px solid #E0A21B; color:#8A5A00; font-size:12px; font-weight:600; padding:6px 14px; border-radius:99px; box-shadow:0 3px 12px rgba(23,60,86,.18); }
   .mode { display:flex; gap:6px; margin-top:8px; }
-  .mode button { flex:1; padding:8px 4px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#94a3b8; cursor:pointer; font-size:11px; }
-  .mode button.active { background:rgba(34,211,238,.15); color:#22d3ee; border-color:#22d3ee; font-weight:700; }
-  .leaflet-container { background: #0a1c33; }
+  .mode button { flex:1; padding:8px 4px; border-radius:10px; border:1px solid var(--mist); background:#fff; color:var(--muted); cursor:pointer; font-size:11px; font-weight:600; }
+  .mode button.active { background:#EEF9F9; color:var(--navy); border-color:var(--turq); font-weight:700; }
+  .leaflet-container { background: #0a1c33; font-family: Inter, system-ui, sans-serif; }
+  .leaflet-bar a { color: var(--navy) !important; }
   .port-pin, .crique-pin { display:flex; align-items:center; justify-content:center; font-size: 13px; }
   .port-pin { background:#06b6d4; } .crique-pin { background:#f59e0b; }
   /* ---- drawer ---- */
-  #drawer { width: 380px; flex-shrink: 0; background: #1e293b; border-left: 1px solid #334155; overflow-y: auto; display: none; }
+  #drawer { width: 380px; flex-shrink: 0; background: var(--foam); border-left: 1px solid var(--mist); overflow-y: auto; display: none; }
   #drawer.open { display: block; }
-  .drawer-head { background: linear-gradient(90deg,#164e63,#1e3a5f,#1e293b); padding: 14px; position: relative; }
-  .drawer-head h2 { font-size: 18px; }
-  .steps { display: flex; border-bottom: 1px solid #334155; position: sticky; top: 0; background: #1e293b; z-index: 5; }
-  .steps button { flex:1; padding: 8px 0; font-size: 11px; background: none; border: none; border-bottom: 2px solid transparent; color: #94a3b8; cursor: pointer; }
-  .steps button.active { color: #22d3ee; border-bottom-color: #22d3ee; background: rgba(34,211,238,.08); }
+  .drawer-head { background: linear-gradient(120deg,#173C56 0%,#1F5677 65%,#2E7F96 100%); color:#fff; padding: 14px; position: relative; }
+  .drawer-head h2 { font-size: 18px; font-weight: 700; }
+  .drawer-head .muted { color: #CFE3EA; }
+  .steps { display: flex; border-bottom: 1px solid var(--mist); position: sticky; top: 0; background: #fff; z-index: 5; }
+  .steps button { flex:1; padding: 9px 0; font-size: 11px; font-weight: 600; background: none; border: none; border-bottom: 3px solid transparent; color: var(--muted); cursor: pointer; }
+  .steps button.active { color: var(--navy); border-bottom-color: var(--turq); background: none; }
   .steps button:disabled { opacity: .3; }
-  .close { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 99px; background: rgba(15,23,42,.8); border: 1px solid #475569; color: #cbd5e1; cursor: pointer; }
+  .close { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 99px; background: rgba(255,255,255,.92); border: none; color: var(--navy); cursor: pointer; box-shadow:0 1px 4px rgba(0,0,0,.2); }
   .body { padding: 12px; }
   .wgrid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; text-align: center; margin-top: 8px; }
-  .wcell { background: rgba(15,23,42,.6); border-radius: 8px; padding: 8px 4px; }
-  .wcell .l { font-size: 10px; color: #94a3b8; } .wcell .v { font-size: 13px; font-weight: 700; }
-  .bar { height: 8px; background: #334155; border-radius: 99px; overflow: hidden; margin: 8px 0; }
-  .bar > div { height: 100%; background: linear-gradient(90deg,#06b6d4,#34d399); }
-  .rev { background: rgba(30,41,59,.7); border: 1px solid #334155; border-radius: 8px; padding: 8px; margin-top: 8px; font-size: 12px; }
+  .wcell { background: var(--foam); border: 1px solid var(--mist); border-radius: 10px; padding: 8px 4px; }
+  .wcell .l { font-size: 10px; color: var(--muted); } .wcell .v { font-size: 13px; font-weight: 700; }
+  .bar { height: 8px; background: var(--mist); border-radius: 99px; overflow: hidden; margin: 8px 0; }
+  .bar > div { height: 100%; background: linear-gradient(90deg,#54C3C5,#173C56); }
+  .rev { background: var(--foam); border: 1px solid var(--mist); border-radius: 10px; padding: 8px; margin-top: 8px; font-size: 12px; }
   #fallback { margin: 30px; text-align: center; line-height: 1.6; }
-  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #1e293b; color: #e2e8f0; }
-  #panelToggle { position:absolute; bottom:10px; left:10px; z-index:1100; background:rgba(30,41,59,.95); color:#22d3ee; border:1px solid #334155; border-radius:10px; padding:10px 14px; font-size:15px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.5); }
-  #panelToggle:hover { background:#334155; }
-  #panelBtn { background:#334155; color:#22d3ee; border:1px solid #475569; border-radius:8px; padding:6px 12px; font-size:13px; font-weight:700; cursor:pointer; }
-  #panelBtn:hover { background:#475569; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: #fff; color: var(--navy); }
+  .leaflet-popup-content-wrapper { border-radius: 12px; box-shadow: 0 4px 16px rgba(23,60,86,.25); }
+  #panelToggle { position:absolute; bottom:10px; left:10px; z-index:1100; background:#fff; color:var(--navy); border:1px solid var(--mist); border-radius:12px; padding:10px 14px; font-size:15px; font-weight:700; cursor:pointer; box-shadow:0 3px 12px rgba(23,60,86,.2); }
+  #panelToggle:hover { background:var(--foam); }
+  #panelBtn { background:#fff; color:var(--navy); border:1px solid var(--mist); border-radius:99px; padding:7px 14px; font-size:13px; font-weight:600; cursor:pointer; }
+  #panelBtn:hover { background:var(--foam); }
   #left.hidden { display:none; }
   @media (max-width: 900px) { #left { width: 280px; } #drawer { width: 320px; } }
   /* smartphone : la carte garde toute la largeur, le volet et la fiche passent PAR-DESSUS (sinon l'écran est coupé en deux) */
   #sheetH, #bnav { display: none; }
-  #acctBtn { background:#0f172a; border:1px solid #334155; color:#e2e8f0; border-radius:20px; padding:6px 12px; font-size:13px; cursor:pointer; display:flex; align-items:center; gap:6px; }
-  .av { display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:#0891b2; color:#fff; font-size:11px; font-weight:700; } .av.big { width:48px; height:48px; font-size:18px; flex:none; }
-  .fab { position:absolute; z-index:800; right:10px; bottom:34px; width:46px; height:46px; border-radius:50%; background:#fff; border:none; box-shadow:0 2px 10px rgba(0,0,0,.5); font-size:20px; cursor:pointer; } .fab.busy { opacity:.5; }
-  .menu { display:flex; flex-direction:column; gap:8px; } .mi { display:flex; align-items:center; gap:12px; text-align:left; background:#0f172a; border:1px solid #334155; border-radius:12px; padding:12px; color:#e2e8f0; cursor:pointer; font-size:14px; } .mi small { color:#94a3b8; font-size:12px; } .mi .mic { font-size:24px; width:32px; text-align:center; } .mi .chev { margin-left:auto; color:#64748b; font-size:22px; }
-  .seg { display:flex; background:#0f172a; border-radius:10px; padding:3px; margin-bottom:8px; } .seg button { flex:1; background:none; border:none; color:#94a3b8; padding:8px; border-radius:8px; font-size:13px; cursor:pointer; } .seg button.on { background:#0891b2; color:#fff; }
-  .pill { background:#7c3aed; color:#fff; border-radius:8px; padding:1px 6px; font-size:10px; font-weight:700; }
-  .kv { display:grid; grid-template-columns:1fr auto; gap:4px 12px; font-size:12px; } .kv span { color:#94a3b8; }
-  .urow { display:flex; justify-content:space-between; gap:8px; align-items:center; padding:6px 0; border-top:1px solid #334155; font-size:13px; }
-  .mini { background:#334155; border:none; color:#e2e8f0; border-radius:8px; padding:5px 9px; font-size:12px; cursor:pointer; }
-  #welcome { position:fixed; inset:0; z-index:5000; background:rgba(2,6,23,.88); display:flex; align-items:center; justify-content:center; padding:16px; } .wbox { background:#1e293b; border:1px solid #334155; border-radius:20px; padding:22px; width:min(100%,380px); text-align:center; } .wbox h2 { margin:6px 0 10px; font-size:20px; } .wbox ul { list-style:none; padding:0; text-align:left; margin:0 0 14px; font-size:14px; line-height:1.9; }
+  #acctBtn { background:var(--brick); border:none; color:#fff; border-radius:99px; padding:7px 14px; font-size:13px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(188,96,75,.3); }
+  #acctBtn:hover { background:#A9533F; }
+  .av { display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:var(--turq); color:var(--navy); font-size:11px; font-weight:700; } .av.big { width:48px; height:48px; font-size:18px; flex:none; }
+  #acctBtn .av { background:#fff; color:var(--brick); }
+  .fab { position:absolute; z-index:800; right:10px; bottom:34px; width:46px; height:46px; border-radius:50%; background:#fff; border:none; box-shadow:0 3px 12px rgba(23,60,86,.35); font-size:20px; cursor:pointer; } .fab.busy { opacity:.5; }
+  .menu { display:flex; flex-direction:column; gap:8px; } .mi { display:flex; align-items:center; gap:12px; text-align:left; background:#fff; border:1px solid var(--mist); border-radius:14px; padding:12px; color:var(--navy); cursor:pointer; font-size:14px; font-weight:600; box-shadow:var(--shadow); } .mi:hover { border-color:var(--turq); } .mi small { color:var(--muted); font-size:12px; font-weight:400; } .mi .mic { font-size:24px; width:32px; text-align:center; } .mi .chev { margin-left:auto; color:var(--navy); font-size:22px; font-weight:400; }
+  .seg { display:flex; background:var(--mist); border-radius:12px; padding:3px; margin-bottom:8px; } .seg button { flex:1; background:none; border:none; color:var(--muted); padding:8px; border-radius:9px; font-size:13px; font-weight:600; cursor:pointer; } .seg button.on { background:#fff; color:var(--navy); box-shadow:0 1px 4px rgba(23,60,86,.15); }
+  .pill { background:var(--brick); color:#fff; border-radius:8px; padding:1px 6px; font-size:10px; font-weight:700; }
+  .kv { display:grid; grid-template-columns:1fr auto; gap:4px 12px; font-size:12px; } .kv span { color:var(--muted); }
+  .urow { display:flex; justify-content:space-between; gap:8px; align-items:center; padding:6px 0; border-top:1px solid var(--mist); font-size:13px; }
+  .mini { background:var(--mist); border:none; color:var(--navy); border-radius:8px; padding:5px 9px; font-size:12px; font-weight:600; cursor:pointer; }
+  #welcome { position:fixed; inset:0; z-index:5000; background:rgba(23,60,86,.55); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; padding:16px; } .wbox { background:#fff; border:none; border-radius:22px; padding:24px 22px 20px; width:min(100%,390px); text-align:center; box-shadow:0 20px 60px rgba(23,60,86,.35); } .wbox h2 { margin:6px 0 10px; font-size:21px; font-weight:800; } .wbox ul { list-style:none; padding:0; text-align:left; margin:0 0 14px; font-size:14px; line-height:1.9; }
+  .wlogo svg { width:96px; height:80px; } .wtag { color:var(--muted); font-size:13px; margin:-6px 0 12px; }
   @media (max-width: 799px) {
-    header { padding: 6px 10px; padding-top: calc(6px + env(safe-area-inset-top)); } header .sub, #panelBtn, #panelToggle, #tabs { display: none !important; }
+    header { padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top)); } header .sub, .tagline, #panelBtn, #panelToggle, #tabs { display: none !important; }
+    .brand svg { width:38px; height:32px; } header h1 { font-size:17px; }
     #layout { position: relative; }
-    #left { position:absolute; z-index:1200; left:0; right:0; bottom:0; top:auto; width:auto; height:58%; border-right:none; border-top:1px solid #334155; border-radius:18px 18px 0 0; box-shadow:0 -8px 28px rgba(0,0,0,.6); transition:height .18s ease; }
+    #left { position:absolute; z-index:1200; left:0; right:0; bottom:0; top:auto; width:auto; height:58%; border-right:none; border-top:none; border-radius:20px 20px 0 0; box-shadow:0 -8px 28px rgba(23,60,86,.28); transition:height .18s ease; }
     #left.full { height: calc(100% - 6px); }
-    #sheetH { display:flex; align-items:center; gap:8px; padding:14px 14px 8px; position:relative; touch-action:none; cursor:grab; } #sheetH b { font-size:15px; flex:1; } #sheetH button { background:#334155; border:none; color:#e2e8f0; width:30px; height:30px; border-radius:50%; font-size:14px; }
-    #sheetH .grab { position:absolute; top:6px; left:50%; width:40px; height:4px; margin-left:-20px; background:#475569; border-radius:2px; }
-    #drawer { position:absolute; z-index:1250; left:0; right:0; bottom:0; top:auto; width:auto; max-height:72%; border-left:none; border-radius:18px 18px 0 0; box-shadow:0 -8px 28px rgba(0,0,0,.6); }
-    #bnav { display:flex; background:#1e293b; border-top:1px solid #334155; padding-bottom:env(safe-area-inset-bottom); }
-    #bnav button { flex:1; background:none; border:none; color:#94a3b8; padding:6px 0 5px; display:flex; flex-direction:column; align-items:center; gap:1px; cursor:pointer; } #bnav button span { font-size:20px; line-height:1.1; } #bnav button small { font-size:10px; } #bnav button.active { color:#22d3ee; }
+    #sheetH { display:flex; align-items:center; gap:8px; padding:14px 14px 8px; position:relative; touch-action:none; cursor:grab; } #sheetH b { font-size:16px; font-weight:700; flex:1; } #sheetH button { background:var(--mist); border:none; color:var(--navy); width:30px; height:30px; border-radius:50%; font-size:14px; }
+    #sheetH .grab { position:absolute; top:6px; left:50%; width:40px; height:4px; margin-left:-20px; background:#B8CCCB; border-radius:2px; }
+    #drawer { position:absolute; z-index:1250; left:0; right:0; bottom:0; top:auto; width:auto; max-height:72%; border-left:none; border-radius:20px 20px 0 0; box-shadow:0 -8px 28px rgba(23,60,86,.28); }
+    #bnav { display:flex; background:#fff; border-top:1px solid var(--mist); padding-bottom:env(safe-area-inset-bottom); box-shadow:0 -2px 10px rgba(23,60,86,.06); }
+    #bnav button { flex:1; background:none; border:none; color:var(--muted); padding:7px 0 6px; display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; position:relative; } #bnav button span { font-size:20px; line-height:1.1; } #bnav button small { font-size:10px; font-weight:600; } #bnav button.active { color:var(--navy); } #bnav button.active::before { content:""; position:absolute; top:0; left:28%; right:28%; height:3px; border-radius:0 0 3px 3px; background:var(--turq); }
     .leaflet-bottom.leaflet-left { margin-bottom: 4px; } .fab { bottom: 30px; }
     .leaflet-control-layers { margin-top: 6px; }
     #panel input, #panel select, #panel textarea { font-size: 16px; }   /* évite le zoom automatique de l'écran sur iPhone */
     .btn { padding: 12px; }
   }
   #aiLog { max-height: 46vh; overflow-y: auto; margin: 8px 0; }
-  .msg { border-radius: 10px; padding: 8px 10px; margin: 6px 0; font-size: 13px; white-space: pre-wrap; line-height: 1.45; }
-  .msg.u { background: rgba(6,182,212,.18); margin-left: 24px; } .msg.a { background: rgba(30,41,59,.9); border: 1px solid #334155; margin-right: 24px; }
+  .msg { border-radius: 12px; padding: 8px 10px; margin: 6px 0; font-size: 13px; white-space: pre-wrap; line-height: 1.45; }
+  .msg.u { background: #E2F4F4; margin-left: 24px; } .msg.a { background: #fff; border: 1px solid var(--mist); margin-right: 24px; }
   .qchips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .qchips button { font-size: 11px; background: #0f172a; border: 1px solid #334155; color: #67e8f9; border-radius: 99px; padding: 5px 10px; cursor: pointer; text-align: left; }
-  #tabs button { font-size: 11px; padding-left: 8px; padding-right: 8px; flex: 1 0 auto; white-space: nowrap; }
-  .wp{width:24px;height:24px;border-radius:50%;background:#22d3ee;color:#0f172a;border:2px solid #0f172a;font:700 11px/20px system-ui,sans-serif;text-align:center;cursor:grab;box-shadow:0 0 0 2px rgba(34,211,238,.4)}
+  .qchips button { font-size: 11px; background: #fff; border: 1px solid var(--mist); color: var(--turqd); font-weight:600; border-radius: 99px; padding: 5px 10px; cursor: pointer; text-align: left; }
+  #tabs button { font-size: 12px; padding-left: 10px; padding-right: 10px; flex: 1 0 auto; white-space: nowrap; }
+  .wp{width:24px;height:24px;border-radius:50%;background:#54C3C5;color:#173C56;border:2px solid #173C56;font:700 11px/20px Inter,system-ui,sans-serif;text-align:center;cursor:grab;box-shadow:0 0 0 2px rgba(84,195,197,.45)}
   .wp:active{cursor:grabbing}
-  .wgscroll{overflow-x:auto;border:1px solid #334155;border-radius:8px}
+  .wgscroll{overflow-x:auto;border:1px solid var(--mist);border-radius:10px}
   table.wg{border-collapse:collapse;font-size:11px;min-width:100%}
-  table.wg th,table.wg td{padding:3px 2px;text-align:center;min-width:34px;border:1px solid rgba(15,23,42,.35);white-space:nowrap}
-  table.wg th{background:#1e293b;color:#cbd5e1;font-weight:600}
+  table.wg th,table.wg td{padding:3px 2px;text-align:center;min-width:34px;border:1px solid rgba(23,60,86,.12);white-space:nowrap}
+  table.wg th{background:var(--foam);color:var(--navy);font-weight:600}
   table.wg td{font-weight:700;cursor:pointer}
-  table.wg .wgl{position:sticky;left:0;z-index:2;background:#0f172a;color:#e2e8f0;text-align:left;min-width:78px;padding-left:6px;font-weight:600}
-  table.wg td.sel,table.wg th.sel{outline:2px solid #22d3ee;outline-offset:-2px}
+  table.wg .wgl{position:sticky;left:0;z-index:2;background:#fff;color:var(--navy);text-align:left;min-width:78px;padding-left:6px;font-weight:600}
+  table.wg td.sel,table.wg th.sel{outline:2px solid #173C56;outline-offset:-2px}
   .wgd{font-size:9px;font-weight:400;opacity:.8}
   .aisI{background:none;border:none} .aisI svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
-  .wvparts{position:absolute;left:0;top:0;z-index:450;pointer-events:none}.windview .leaflet-tile-pane{filter:brightness(.55) saturate(.35)}.windview .leaflet-land-pane{filter:brightness(0);opacity:.38}.wvlegend{background:rgba(15,23,42,.88);color:#e2e8f0;font-size:10px;padding:6px 8px;border-radius:8px;width:230px;margin-left:56px!important}.wvlegend button{background:#334155;color:#fff;border:none;border-radius:4px;cursor:pointer;padding:1px 6px}
-  .curbtn{width:34px;height:34px;border-radius:6px;border:2px solid rgba(0,0,0,.2);background:#fff;color:#94a3b8;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}.curbtn.on{background:#0f172a;color:#fff}.curarrow{background:none;border:none}
-  .leaflet-control-attribution{background:rgba(15,23,42,.55)!important;color:#94a3b8!important;font-size:9px!important;line-height:1.3;padding:0 4px!important;border-radius:4px 0 0 0;max-width:75vw;text-align:right} .leaflet-control-attribution a{color:#cbd5e1!important}
+  .wvparts{position:absolute;left:0;top:0;z-index:450;pointer-events:none}.windview .leaflet-tile-pane{filter:brightness(.55) saturate(.35)}.windview .leaflet-land-pane{filter:brightness(0);opacity:.38}.wvlegend{background:rgba(255,255,255,.95);color:var(--navy);font-size:10px;padding:6px 8px;border-radius:10px;width:230px;margin-left:56px!important;box-shadow:0 3px 12px rgba(23,60,86,.2)}.wvlegend button{background:var(--mist);color:var(--navy);border:none;border-radius:4px;cursor:pointer;padding:1px 6px}
+  .curbtn{width:34px;height:34px;border-radius:6px;border:2px solid rgba(0,0,0,.2);background:#fff;color:#8AA0AE;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}.curbtn.on{background:#173C56;color:#fff}.curarrow{background:none;border:none}
+  .leaflet-control-attribution{background:rgba(255,255,255,.7)!important;color:#5E7A8C!important;font-size:9px!important;line-height:1.3;padding:0 4px!important;border-radius:4px 0 0 0;max-width:75vw;text-align:right} .leaflet-control-attribution a{color:#173C56!important}
   /* ---- didacticiel ---- */
-  #tuto { position:fixed; inset:0; z-index:5000; background:rgba(2,6,23,.3); display:flex; align-items:flex-end; justify-content:center; padding:16px; padding-bottom:calc(76px + env(safe-area-inset-bottom)); pointer-events:auto; }
+  #tuto { position:fixed; inset:0; z-index:5000; background:rgba(23,60,86,.25); display:flex; align-items:flex-end; justify-content:center; padding:16px; padding-bottom:calc(76px + env(safe-area-inset-bottom)); pointer-events:auto; }
   @media (min-width:800px) { #tuto { align-items:center; padding-bottom:16px; } }
-  #tuto .tcard { background:#1e293b; border:1px solid #22d3ee; border-radius:14px; max-width:420px; width:100%; padding:16px 16px 10px; box-shadow:0 12px 40px rgba(0,0,0,.5); color:#e2e8f0; animation:tutoIn .2s ease-out; }
+  #tuto .tcard { background:#fff; border:none; border-top:4px solid var(--turq); border-radius:16px; max-width:420px; width:100%; padding:16px 16px 10px; box-shadow:0 16px 48px rgba(23,60,86,.35); color:var(--navy); animation:tutoIn .2s ease-out; }
   @keyframes tutoIn { from { transform:translateY(12px); opacity:0; } to { transform:none; opacity:1; } }
-  #tuto h3 { margin:0 0 8px; font-size:16px; color:#22d3ee; }
+  #tuto h3 { margin:0 0 8px; font-size:16px; font-weight:700; color:var(--navy); }
   #tuto .tbody { font-size:14px; line-height:1.5; }
   #tuto .tfoot { display:flex; justify-content:space-between; align-items:center; margin-top:14px; gap:8px; }
-  #tuto .tdots i { display:inline-block; width:7px; height:7px; border-radius:50%; background:#475569; margin-right:5px; } #tuto .tdots i.on { background:#22d3ee; }
-  #tuto .tpri { background:#22d3ee; color:#0f172a; border:none; border-radius:8px; padding:8px 14px; font-weight:600; font-size:14px; cursor:pointer; }
-  #tuto .tsec { background:none; color:#94a3b8; border:none; padding:8px 10px; font-size:14px; cursor:pointer; }
-  #tuto .tskip { display:block; margin:10px auto 0; background:none; border:none; color:#64748b; font-size:11px; text-decoration:underline; cursor:pointer; }
-  .tuto-hl { outline:3px solid #22d3ee !important; outline-offset:2px; border-radius:8px; animation:tutoPulse 1.2s ease-in-out infinite; }
-  @keyframes tutoPulse { 50% { outline-color:rgba(34,211,238,.25); } }
+  #tuto .tdots i { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--mist); margin-right:5px; } #tuto .tdots i.on { background:var(--turq); }
+  #tuto .tpri { background:var(--navy); color:#fff; border:none; border-radius:10px; padding:8px 16px; font-weight:600; font-size:14px; cursor:pointer; }
+  #tuto .tsec { background:none; color:var(--muted); border:none; padding:8px 10px; font-size:14px; cursor:pointer; }
+  #tuto .tskip { display:block; margin:10px auto 0; background:none; border:none; color:var(--muted); font-size:11px; text-decoration:underline; cursor:pointer; }
+  .tuto-hl { outline:3px solid var(--brick) !important; outline-offset:2px; border-radius:8px; animation:tutoPulse 1.2s ease-in-out infinite; }
+  @keyframes tutoPulse { 50% { outline-color:rgba(188,96,75,.25); } }
+  button.bt { border:none; border-radius:8px; cursor:pointer; font-weight:600; margin:2px; }
+  .nico { width:22px; height:22px; display:block; } #tabs .nico { width:17px; height:17px; display:inline-block; vertical-align:-3px; margin-right:3px; }
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <span style="font-size:22px">⚓</span>
-    <div><h1>Marwindapp</h1></div>
+    <div class="brand"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M75 9A50 50 0 0 1 114 64A66 66 0 0 0 75 15Z" fill="#BC604B"/><path d="M70 1 74.5 23 70 29 65.5 23Z" fill="#173C56"/><path d="M8 80 40 36 54 54 70 31 106 80Z" fill="#173C56"/><path d="M28 80 41 61 50 72 69 48 88 80Z" fill="#fff"/><path d="M2 88C24 74 46 78 64 84C84 90 102 84 118 70C106 92 82 100 60 95C40 90 22 85 2 88Z" fill="#54C3C5"/></svg><div><h1>MARWIND</h1><span class="tagline">Your sea. Your way.</span></div></div>
     <div class="spacer"></div>
     <div id="bkBadge" class="badge" style="display:none"></div>
     <button id="acctBtn" onclick="goTab('account');navShow()" title="Mon compte">👤 Connexion</button>
@@ -1248,27 +1270,27 @@ const fmtMb = mb => mb < 10 ? (Math.round(mb * 10) / 10).toLocaleString("fr-FR")
 function tilesUsedMb() { let mb = 0; for (const id in TILEDEF) mb += tilesCountOf(id) * TILEDEF[id].kb / 1024; return mb; }
 function mapCapMb(used = tilesUsedMb()) { let c = MAP_CAP_MB; if (TILES.quota) c = Math.min(c, used + TILES.quota.free * 0.8); return Math.max(0, c); }
 function tileNeedMb() { let mb = 0; tileList().forEach(t => { if (!TILES.keys || !TILES.keys.has(t.url)) mb += TILEDEF[t.id].kb / 1024; }); return mb; }
-const zoneRow = o => `<div class="row" style="align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #334155"><span style="flex:1;min-width:0"><b>${esc(o.name)}</b><br><small class="muted">${detailName(o.z)} · ${o.mb < 1 ? "moins de 1" : "~" + fmtMb(o.mb)} Mo · ${new Date(o.d).toLocaleDateString("fr-FR")}</small></span><button class="mini" data-zv="${o.id}">Voir</button><button class="mini" data-zd="${o.id}" style="color:#fca5a5">🗑️ Supprimer</button></div>`;
+const zoneRow = o => `<div class="row" style="align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #DCE9E8"><span style="flex:1;min-width:0"><b>${esc(o.name)}</b><br><small class="muted">${detailName(o.z)} · ${o.mb < 1 ? "moins de 1" : "~" + fmtMb(o.mb)} Mo · ${new Date(o.d).toLocaleDateString("fr-FR")}</small></span><button class="mini" data-zv="${o.id}">Voir</button><button class="mini" data-zd="${o.id}" style="color:#C0392B">🗑️ Supprimer</button></div>`;
 // ---- onglet « Données » : tout ce qui se télécharge, au même endroit ----
 function dataUi() {
   if (TAB !== "data") return; const p = $("#panel"), keep = p.scrollTop, T = TILES.dl, est = tileEstimate(), big = est.n > 25000;
   const used = tilesUsedMb(), cap = mapCapMb(used), left = Math.max(0, cap - used), pct = cap ? Math.min(100, Math.round(100 * used / cap)) : 100;
   const need = !big && est.n ? tileNeedMb() : 0, noRoom = need > left, zs = zonesGet();
   const col = pct >= 90 ? "#ef4444" : pct >= 75 ? "#f59e0b" : "#22c55e";
-  const rows = Object.keys(TILEDEF).map(id => { const n = tilesCountOf(id); return `<label class="trow"><input type="checkbox" data-t="${id}" ${TILES.sel[id] ? "checked" : ""}> <span style="flex:1;text-align:left">${TILEDEF[id].label}</span><span class="muted" style="font-size:10px">${n ? n + " tuiles" : ""}</span>${n ? `<a href="#" data-tx="${id}" style="color:#fca5a5;font-size:11px">effacer</a>` : ""}</label>`; }).join("");
+  const rows = Object.keys(TILEDEF).map(id => { const n = tilesCountOf(id); return `<label class="trow"><input type="checkbox" data-t="${id}" ${TILES.sel[id] ? "checked" : ""}> <span style="flex:1;text-align:left">${TILEDEF[id].label}</span><span class="muted" style="font-size:10px">${n ? n + " tuiles" : ""}</span>${n ? `<a href="#" data-tx="${id}" style="color:#C0392B;font-size:11px">effacer</a>` : ""}</label>`; }).join("");
   p.innerHTML = dlCardHtml() +
     `<div class="card"><h3>💾 Place pour les cartes</h3>
-      <div style="height:12px;background:#334155;border-radius:6px;overflow:hidden;margin:8px 0 6px"><div style="height:12px;width:${Math.max(pct, used > 0 ? 2 : 0)}%;background:${col};border-radius:6px;transition:width .3s"></div></div>
+      <div style="height:12px;background:#DCE9E8;border-radius:6px;overflow:hidden;margin:8px 0 6px"><div style="height:12px;width:${Math.max(pct, used > 0 ? 2 : 0)}%;background:${col};border-radius:6px;transition:width .3s"></div></div>
       <div style="display:flex;justify-content:space-between;font-size:12px"><span class="muted">${fmtMb(used)} Mo utilisés</span><b style="color:${col}">Il reste ${fmtMb(left)} Mo</b></div>
       <div class="muted" style="font-size:10px;margin-top:2px">sur ${fmtMb(cap)} Mo réservés aux cartes sur cet appareil</div></div>` +
     `<div class="card"><h3>🗺️ Télécharger une carte</h3>${rows}
       <div class="dsel"><label>Zone <select id="tArea"><option value="view" ${TILES.area === "view" ? "selected" : ""}>Vue actuelle de la carte</option><option value="bret" ${TILES.area === "bret" ? "selected" : ""}>Bretagne</option><option value="fac" ${TILES.area === "fac" ? "selected" : ""}>Façade complète</option></select></label>
       <label>Détail <select id="tZ">${DETAILS.map(([z, n, h]) => `<option value="${z}" ${z === TILES.zmax ? "selected" : ""}>${n} · ${h}</option>`).join("")}</select></label></div>
-      <p style="font-size:12px;margin:6px 0">${!est.n ? "Rien de sélectionné" : big ? `<span style="color:#fca5a5">Zone trop grande pour un seul téléchargement : réduisez la zone ou le détail.</span>` : need < 0.05 ? "✓ Cette carte est déjà entièrement sur l'appareil." : `Cette carte : <b>~${fmtMb(need)} Mo</b>`}</p>
-      ${noRoom && !T.on ? `<div style="background:#450a0a;border:1px solid #7f1d1d;border-radius:8px;padding:8px;margin:6px 0;font-size:12px"><b>Pas assez de place</b> : il manque ~${fmtMb(need - left)} Mo. Supprimez une carte pour faire de la place${zs.length ? " :" : ", ou choisissez un détail plus léger."}${[...zs].sort((a, b) => b.mb - a.mb).map(zoneRow).join("")}</div>` : ""}
-      ${T.on ? `<div style="font-size:11px">${esc(T.msg)}</div><div style="height:6px;background:#334155;border-radius:3px;margin:3px 0"><div style="height:6px;border-radius:3px;background:#22c55e;width:${T.total ? Math.round(100 * T.done / T.total) : 0}%"></div></div><button class="btn" style="background:#7f1d1d" id="tStop">Arrêter</button>`
+      <p style="font-size:12px;margin:6px 0">${!est.n ? "Rien de sélectionné" : big ? `<span style="color:#C0392B">Zone trop grande pour un seul téléchargement : réduisez la zone ou le détail.</span>` : need < 0.05 ? "✓ Cette carte est déjà entièrement sur l'appareil." : `Cette carte : <b>~${fmtMb(need)} Mo</b>`}</p>
+      ${noRoom && !T.on ? `<div style="background:#FDECEA;border:1px solid #E8B4AA;border-radius:8px;padding:8px;margin:6px 0;font-size:12px"><b>Pas assez de place</b> : il manque ~${fmtMb(need - left)} Mo. Supprimez une carte pour faire de la place${zs.length ? " :" : ", ou choisissez un détail plus léger."}${[...zs].sort((a, b) => b.mb - a.mb).map(zoneRow).join("")}</div>` : ""}
+      ${T.on ? `<div style="font-size:11px">${esc(T.msg)}</div><div style="height:6px;background:#DCE9E8;border-radius:3px;margin:3px 0"><div style="height:6px;border-radius:3px;background:#22c55e;width:${T.total ? Math.round(100 * T.done / T.total) : 0}%"></div></div><button class="btn" style="background:#B3412F" id="tStop">Arrêter</button>`
       : `<button class="btn" id="tGo" ${big || !est.n || noRoom || need < 0.05 ? "disabled" : ""}>📥 Télécharger cette carte</button>${T.msg ? `<div style="font-size:11px;margin-top:4px">${esc(T.msg)}</div>` : ""}`}
-      ${T.err ? `<div style="font-size:10px;color:#fca5a5;margin-top:4px">${esc(T.err)}</div>` : ""}
+      ${T.err ? `<div style="font-size:10px;color:#C0392B;margin-top:4px">${esc(T.err)}</div>` : ""}
       </div>
     <div class="card"><h3>📂 Mes cartes téléchargées</h3>${zs.length ? zs.map(zoneRow).join("") : `<p class="muted" style="font-size:12px;margin:4px 0">Aucune pour l'instant. Hors des zones téléchargées, la carte reste visible en flou, puis se précise dès qu'il y a du réseau.</p>`}</div>` +
     `<div class="card"><h3>🌊 Fonds marins (profondeurs)</h3><div class="bathyctl" style="width:auto;max-height:none;overflow:visible;border:none;background:none;padding:0;box-shadow:none;font-size:13px">${bathyOfflineHtml()}</div></div>`;
@@ -1392,7 +1414,7 @@ function fishEnvHtml(rec) {
   rows.push(["➡️ Courant", e.curV == null ? "—" : `${f1(e.curV, " kt")} vers le ${Math.round(e.curDir)}° (${dir8(e.curDir)})`]);
   rows.push(["📏 Fond", e.depth == null ? "—" : e.depthDry ? "découvre (estran)" : `${f1(e.depth, " m")} sous le zéro` + (e.tide ? ` · ≈ ${f1(e.depth + e.tide.h, " m")} à cette heure` : "")]);
   const bad = e.src && (e.src.atmo && e.src.atmo !== "ok" ? "météo : " + e.src.atmo : "") + (e.src.marine && e.src.marine !== "ok" ? (e.src.atmo !== "ok" && e.src.atmo ? " · " : "") + "mer : " + e.src.marine : "");
-  return `<table class="ftab">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>` + (rec._busy ? `<div class="muted" style="font-size:11px">⏳ Récupération de la météo et de la mer…</div>` : "") + (bad ? `<div style="font-size:11px;color:#fca5a5">⚠️ Incomplet (${esc(bad)}). <a href="#" onclick="fishRetry(event)" style="color:#22d3ee">Réessayer</a></div>` : "");
+  return `<table class="ftab">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>` + (rec._busy ? `<div class="muted" style="font-size:11px">⏳ Récupération de la météo et de la mer…</div>` : "") + (bad ? `<div style="font-size:11px;color:#C0392B">⚠️ Incomplet (${esc(bad)}). <a href="#" onclick="fishRetry(event)" style="color:#2A9A9D">Réessayer</a></div>` : "");
 }
 function fishEnvPaint(rec) { const el = document.getElementById("fEnv"); if (el && FISH.draft === rec) el.innerHTML = fishEnvHtml(rec); const d = document.getElementById("fEnvV"); if (d && FISH.view && FISH.list.find(x => x.id === FISH.view) === rec) d.innerHTML = fishEnvHtml(rec); }
 function fishRetry(e) { e.preventDefault(); const r = FISH.draft || FISH.list.find(x => x.id === FISH.view); if (r) { fishEnv(r).then(() => { if (!FISH.draft && r.id && FISH.list.includes(r)) { const c = Object.assign({}, r); delete c._tok; delete c._busy; fPut(c).catch(() => {}); } }); } }
@@ -1414,10 +1436,10 @@ async function fishAI(rec) {
   fishAIPaint(rec);
 }
 function fishAIHtml(rec) {
-  const a = rec.ai; if (!a) return `<button class="btn" style="background:#334155" onclick="fishAIGo()">🤖 Identifier avec l'IA</button>`;
+  const a = rec.ai; if (!a) return `<button class="btn" style="background:#5E7A8C" onclick="fishAIGo()">🤖 Identifier avec l'IA</button>`;
   if (a.busy) return `<div class="muted" style="font-size:12px">🤖 Analyse de la photo…</div>`;
-  if (a.err) return `<div style="font-size:12px;color:#fca5a5">${esc(a.err)}</div><button class="btn" style="background:#334155;margin-top:4px" onclick="fishAIGo()">🤖 Réessayer</button>`;
-  return `<div style="font-size:12px">🤖 IA : <b>${esc(rec.speciesAuto)}</b>${a.sci ? " <i>(" + esc(a.sci) + ")</i>" : ""}${a.conf != null ? " · confiance " + Math.round(a.conf) + " %" : ""}${a.note ? "<br><span class='muted'>" + esc(a.note) + "</span>" : ""}${a.alts && a.alts.length ? "<br><span class='muted'>Autres possibilités :</span> " + a.alts.map(x => `<a href="#" onclick="fishPick(event,'${esc(x).replace(/'/g, "\\'")}')" style="color:#22d3ee">${esc(x)}</a>`).join(", ") : ""}<br><span class="muted">Une erreur ? Corrigez l'espèce ci-dessus.</span></div>`;
+  if (a.err) return `<div style="font-size:12px;color:#C0392B">${esc(a.err)}</div><button class="btn" style="background:#5E7A8C;margin-top:4px" onclick="fishAIGo()">🤖 Réessayer</button>`;
+  return `<div style="font-size:12px">🤖 IA : <b>${esc(rec.speciesAuto)}</b>${a.sci ? " <i>(" + esc(a.sci) + ")</i>" : ""}${a.conf != null ? " · confiance " + Math.round(a.conf) + " %" : ""}${a.note ? "<br><span class='muted'>" + esc(a.note) + "</span>" : ""}${a.alts && a.alts.length ? "<br><span class='muted'>Autres possibilités :</span> " + a.alts.map(x => `<a href="#" onclick="fishPick(event,'${esc(x).replace(/'/g, "\\'")}')" style="color:#2A9A9D">${esc(x)}</a>`).join(", ") : ""}<br><span class="muted">Une erreur ? Corrigez l'espèce ci-dessus.</span></div>`;
 }
 function fishAIPaint(rec) { const el = document.getElementById("fAI"); if (el && FISH.draft === rec) el.innerHTML = fishAIHtml(rec); }
 function fishAIGo() { if (FISH.draft) fishAI(FISH.draft); }
@@ -1482,35 +1504,35 @@ function fishInsights() {
 function fishUi() {
   if (TAB !== "fish") return; const p = $("#panel"), keep = p.scrollTop, d = FISH.draft;
   const chips = (r) => { const e = r.env || {}; return [e.sst != null ? "🌡️ " + e.sst.toFixed(0) + "°" : "", e.wind != null ? "💨 " + dir8(e.windDir) + " " + Math.round(e.wind) + " kt" : "", e.waveH != null ? "🌊 " + e.waveH.toFixed(1).replace(".", ",") + " m" : "", e.tide ? "↕ " + e.tide.state : ""].filter(Boolean).join(" · "); };
-  let h = FISH.err ? `<div class="card" style="color:#fca5a5;font-size:12px">${esc(FISH.err)}</div>` : "";
+  let h = FISH.err ? `<div class="card" style="color:#C0392B;font-size:12px">${esc(FISH.err)}</div>` : "";
   if (d) {
     h += `<div class="card"><h3>${d._new ? "🎣 Nouvelle prise" : "✏️ Modifier la prise"}</h3>${d.photo ? `<img src="${fUrl(d, "photo")}" style="width:100%;border-radius:8px;margin:6px 0">` : `<div class="muted" style="margin:10px 0">⏳ Préparation de la photo…</div>`}
       <label class="flab">Espèce</label><input id="fSp" list="fSpl" value="${esc(d.species)}" placeholder="Choisir ou écrire…" oninput="FISH.draft.userSp=true"><datalist id="fSpl">${SPECIES.map(s => `<option value="${esc(s)}">`).join("")}</datalist>
       <div id="fAI" style="margin:6px 0">${fishAIHtml(d)}</div>
       <label class="flab">Date et heure</label><input type="datetime-local" id="fTs" value="${fInput(d.ts)}">
       <label class="flab">Lieu</label><div style="font-size:12px">${d.lat != null ? `📍 ${d.lat.toFixed(5)}°, ${d.lon.toFixed(5)}° · ${esc(fPlace(d.lat, d.lon))}<br><span class="muted">${esc(d.posSrc)}</span>` : "⏳ Recherche de la position…"}</div>
-      <button class="btn" style="background:#334155;margin:4px 0" onclick="fishPlace()">📍 Repositionner sur la carte</button>
+      <button class="btn" style="background:#5E7A8C;margin:4px 0" onclick="fishPlace()">📍 Repositionner sur la carte</button>
       <div class="dsel"><label>Taille (cm)<input id="fSize" type="number" min="0" step="1" value="${esc(d.size)}" style="width:90px"></label><label>Poids (kg)<input id="fW" type="number" min="0" step="0.1" value="${esc(d.weight)}" style="width:90px"></label></div>
       <label class="flab">Leurre / appât</label><input id="fLure" list="fLl" value="${esc(d.lure)}"><datalist id="fLl">${LURES.map(s => `<option value="${esc(s)}">`).join("")}</datalist>
       <label class="trow" style="margin-top:8px"><input type="checkbox" id="fRel" ${d.released ? "checked" : ""}> Remis à l'eau</label>
       <label class="flab">Notes</label><textarea id="fNotes" rows="2" placeholder="Comportement, profondeur de pêche, montage…">${esc(d.notes)}</textarea>
       <div class="flab" style="margin-top:8px">Conditions enregistrées automatiquement</div><div id="fEnv">${fishEnvHtml(d)}</div>
       <button class="btn" style="margin-top:8px" onclick="fishSave()" ${d.photo && d.lat != null ? "" : "disabled"}>💾 Enregistrer la prise</button>
-      <button class="btn" style="background:#334155;margin-top:4px" onclick="FISH.draft=null;fishUi()">Annuler</button></div>`;
+      <button class="btn" style="background:#5E7A8C;margin-top:4px" onclick="FISH.draft=null;fishUi()">Annuler</button></div>`;
   } else if (FISH.view && FISH.list.find(x => x.id === FISH.view)) {
     const r = FISH.list.find(x => x.id === FISH.view);
-    h += `<div class="card"><a href="#" onclick="FISH.view=null;fishUi();return false" style="color:#22d3ee;font-size:12px">← Toutes mes prises</a><h3 style="margin-top:6px">🐟 ${esc(r.species)}</h3><img src="${fUrl(r, "photo")}" style="width:100%;border-radius:8px;margin:6px 0">
+    h += `<div class="card"><a href="#" onclick="FISH.view=null;fishUi();return false" style="color:#2A9A9D;font-size:12px">← Toutes mes prises</a><h3 style="margin-top:6px">🐟 ${esc(r.species)}</h3><img src="${fUrl(r, "photo")}" style="width:100%;border-radius:8px;margin:6px 0">
       <div style="font-size:13px">${fDate(r.ts)}<br>📍 ${r.lat.toFixed(5)}°, ${r.lon.toFixed(5)}° · ${esc(fPlace(r.lat, r.lon))}</div>
       <div style="font-size:12px;margin:4px 0">${[r.size ? r.size + " cm" : "", r.weight ? r.weight + " kg" : "", r.lure ? esc(r.lure) : "", r.released ? "remis à l'eau" : ""].filter(Boolean).join(" · ")}${r.corrected ? `<br><span class="muted">Espèce corrigée (l'IA avait proposé : ${esc(r.speciesAuto)})</span>` : r.speciesAuto ? `<br><span class="muted">Espèce proposée par l'IA</span>` : ""}${r.notes ? "<br>" + esc(r.notes) : ""}</div>
       <div id="fEnvV">${fishEnvHtml(r)}</div>
       <button class="btn" style="margin-top:8px" onclick="fishShow('${r.id}')">🗺️ Voir sur la carte</button>
-      <div style="display:flex;gap:6px;margin-top:4px"><button class="btn" style="background:#334155" onclick="fishEdit('${r.id}')">✏️ Modifier</button><button class="btn" style="background:#7f1d1d" onclick="fishDelete('${r.id}')">🗑️ Supprimer</button></div></div>`;
+      <div style="display:flex;gap:6px;margin-top:4px"><button class="btn" style="background:#5E7A8C" onclick="fishEdit('${r.id}')">✏️ Modifier</button><button class="btn" style="background:#B3412F" onclick="fishDelete('${r.id}')">🗑️ Supprimer</button></div></div>`;
   } else {
     h += zoneCardHtml();
     h += `<div class="card"><h3>🎣 Pêche</h3>
-      <button class="btn" onclick="fishPickFile(true)">📸 Photographier une prise</button><button class="btn" style="background:#334155;margin-top:4px" onclick="fishPickFile(false)">🖼️ Choisir une photo de la galerie</button></div>`;
+      <button class="btn" onclick="fishPickFile(true)">📸 Photographier une prise</button><button class="btn" style="background:#5E7A8C;margin-top:4px" onclick="fishPickFile(false)">🖼️ Choisir une photo de la galerie</button></div>`;
     const ins = fishInsights();
-    if (ins.length) h += `<div class="card"><h3>🧭 Où retourner</h3>${ins.map(x => `<div style="font-size:12px;margin:6px 0"><b>${esc(x.k)}</b> (${x.n} prises) : ${x.parts.map(esc).join(" · ")}<br>📍 Meilleur coin : ${x.best.length} prise${x.best.length > 1 ? "s" : ""} ${esc(x.bp)} <a href="#" onclick="fishShow('${x.best[0].id}');return false" style="color:#22d3ee">voir</a></div>`).join("")}</div>`;
+    if (ins.length) h += `<div class="card"><h3>🧭 Où retourner</h3>${ins.map(x => `<div style="font-size:12px;margin:6px 0"><b>${esc(x.k)}</b> (${x.n} prises) : ${x.parts.map(esc).join(" · ")}<br>📍 Meilleur coin : ${x.best.length} prise${x.best.length > 1 ? "s" : ""} ${esc(x.bp)} <a href="#" onclick="fishShow('${x.best[0].id}');return false" style="color:#2A9A9D">voir</a></div>`).join("")}</div>`;
     h += FISH.list.length ? `<div class="muted" style="font-size:12px;margin:8px 4px 4px">${FISH.list.length} prise${FISH.list.length > 1 ? "s" : ""}, de la plus récente à la plus ancienne</div>` +
       FISH.list.map(r => `<div class="card" style="display:flex;gap:10px;cursor:pointer;padding:8px" onclick="fishOpen('${r.id}')"><img src="${fUrl(r, "thumb")}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;flex:none"><div style="min-width:0"><b>${esc(r.species)}</b>${r.size ? " · " + r.size + " cm" : ""}<br><span style="font-size:11px" class="muted">${fDate(r.ts)}</span><br><span style="font-size:11px">${esc(fPlace(r.lat, r.lon))}</span><br><span style="font-size:11px" class="muted">${chips(r)}</span></div></div>`).join("")
       : (FISH.ready ? `<div class="muted" style="text-align:center;margin:20px">Aucune prise pour l'instant.</div>` : "");
@@ -1520,7 +1542,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.04";
+const APP_VERSION = "2026.12.08";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -1633,7 +1655,7 @@ function moreUi() {
   $("#panel").innerHTML = `<div class="menu">${rest.map(t => `<button class="mi" onclick="goTab('${t}')"><span class="mic">${ALLTABS[t][0]}</span><span><b>${lab(t)}</b></span><span class="chev">›</span></button>`).join("")}</div>
     <div class="card" style="margin-top:12px"><h3>⭐ Ma barre</h3>${order.map(t => { const f = FAVS.indexOf(t) >= 0; return `<div class="row" style="align-items:center;gap:6px"><span style="flex:1">${ALLTABS[t][0]} ${lab(t)}</span>${f ? `<button class="mini" onclick="favMove('${t}',-1)" aria-label="Monter">▲</button><button class="mini" onclick="favMove('${t}',1)" aria-label="Descendre">▼</button>` : ""}<button class="mini" onclick="favToggle('${t}')" aria-label="Favori" style="font-size:16px">${f ? "★" : "☆"}</button></div>`; }).join("")}</div>
     <div class="card" style="margin-top:12px"><h3>⚙️ Paramètres</h3><button class="btn" onclick="tutoRestart()">🎓 Didacticiel : revoir les explications</button></div>
-    <p class="muted" style="font-size:10px;text-align:center;margin:12px 4px 4px;line-height:1.4">Marwindapp ${APP_VERSION} · Aide à la navigation : ne remplace pas les cartes marines officielles.<br>Données : © IGN, © OpenStreetMap (ODbL), OpenFreeMap © OpenMapTiles, Esri, OpenSeaMap, EMODnet (bathymétrie, géologie), Open-Meteo.</p>`;
+    <p class="muted" style="font-size:10px;text-align:center;margin:12px 4px 4px;line-height:1.4">Marwind ${APP_VERSION} · Aide à la navigation : ne remplace pas les cartes marines officielles.<br>Données : © IGN, © OpenStreetMap (ODbL), OpenFreeMap © OpenMapTiles, Esri, OpenSeaMap, EMODnet (bathymétrie, géologie), Open-Meteo.</p>`;
 }
 // ================== AIS : autres bateaux (via le relais du développeur, sans clé pour l'utilisateur) ==================
 const AIS_RELAY_BAKED = "";   // URL du relais Cloudflare, ex. "https://marwind-ais.moncompte.workers.dev"
@@ -1701,8 +1723,8 @@ function aisInit() {
 function aisUi() {
   if (TAB !== "ais") return; const off = !relayUrl();
   $("#panel").innerHTML = `<div class="card">
-    <button class="btn" id="aOn" ${off ? "disabled" : ""} style="${AIS.on ? "background:#7f1d1d" : ""}">${off ? "Bientôt disponible" : AIS.on ? "Masquer les bateaux" : "🚢 Afficher les bateaux"}</button>
-    ${AIS.err && !off ? `<div style="color:#fca5a5;font-size:12px;margin-top:6px">${esc(AIS.err)}</div>` : ""}
+    <button class="btn" id="aOn" ${off ? "disabled" : ""} style="${AIS.on ? "background:#B3412F" : ""}">${off ? "Bientôt disponible" : AIS.on ? "Masquer les bateaux" : "🚢 Afficher les bateaux"}</button>
+    ${AIS.err && !off ? `<div style="color:#C0392B;font-size:12px;margin-top:6px">${esc(AIS.err)}</div>` : ""}
     ${AIS.on && !AIS.err ? `<div class="row" style="margin-top:8px"><span class="muted">Bateaux visibles</span><b id="aisN">${AIS.n || 0}</b></div>` : ""}</div>
     <div class="card"><div style="display:flex;flex-wrap:wrap;gap:6px">${Object.entries(AIS_T).map(([id, [l, c]]) => `<button class="mini" data-af="${id}" style="${AIS.filt === id ? "outline:2px solid " + c : ""}"><span style="color:${c}">●</span> ${l}</button>`).join("")}</div></div>`;
   $("#aOn").onclick = () => { AIS.on = !AIS.on; AIS.err = ""; aisSave(); aisSync(); aisDraw(); aisUi(); };
@@ -1833,10 +1855,12 @@ const ALLTABS = { navily:["⚓", "Ports"], routage:["🧭", "Route"], meteo:["�
 const FAV_MAX = 5; let FAVS = ["navily", "routage", "meteo", "fish"];
 function favsLoad() { try { const a = JSON.parse(localStorage.getItem("marwind_favs") || "null"); if (Array.isArray(a)) FAVS = a.filter(x => ALLTABS[x]).slice(0, FAV_MAX); } catch (e) {} }
 function favsSave() { try { localStorage.setItem("marwind_favs", JSON.stringify(FAVS)); } catch (e) {} }
+const NAVICO = {carte:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',navily:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 10h8"/><path d="M4 13a8 8 0 0 0 16 0"/>',routage:'<path d="M4 11l16-7-7 16-2-7z"/>',meteo:'<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3 3 0 0 0 7 18z"/><path d="M17 3v2M21.5 6.5l-1.5 1.5"/>',fish:'<path d="M3 12c3-5 9-6 13-3l5-3-1.5 6L21 18l-5-3c-4 3-10 2-13-3z"/><circle cx="8" cy="11" r=".8" fill="currentColor"/>',ais:'<path d="M3 15l2 5h14l2-5z"/><path d="M6 15V9h12v6M12 9V4"/>',fonds:'<path d="M2 8c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1M2 14c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1M2 20c2.5-2 5-2 7.5 0s5 2 7.5 0"/>',social:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',data:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',ia:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',account:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',dev:'<path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L3.5 17.5l3 3 5.8-5.8a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.4-.6-.6-2.4z"/>',more:'<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'};
+const navIco = n => NAVICO[n] ? `<svg class="nico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NAVICO[n]}</svg>` : "";
 function navBuild() {
   const items = [["carte", "🗺️", "Carte"], ...FAVS.filter(t => t !== "dev" || isDev()).map(t => [t, ALLTABS[t][0], ALLTABS[t][1]]), ["more", "⋯", "Plus"]];
-  $("#bnav").innerHTML = items.map(([n, i, l]) => `<button data-n="${n}" onclick="navGo('${n}')"><span>${i}</span><small>${l}</small></button>`).join("");
-  $("#tabs").innerHTML = items.filter(x => x[0] !== "carte").map(([n, i, l]) => `<button data-tab="${n}" class="${n === TAB ? "active" : ""}">${i} ${l}</button>`).join("");
+  $("#bnav").innerHTML = items.map(([n, i, l]) => `<button data-n="${n}" onclick="navGo('${n}')"><span>${navIco(n) || i}</span><small>${l}</small></button>`).join("");
+  $("#tabs").innerHTML = items.filter(x => x[0] !== "carte").map(([n, i, l]) => `<button data-tab="${n}" class="${n === TAB ? "active" : ""}">${navIco(n) || i} ${l}</button>`).join("");
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { goTab(b.dataset.tab); if (isMobile()) navShow(); });
   bnavSync();
 }
@@ -1853,7 +1877,7 @@ function accountUi() {
         <label class="flab">E-mail</label><input id="aMail" type="email" autocomplete="email" inputmode="email" placeholder="vous@exemple.fr">
         <label class="flab">Mot de passe${AUTH.mode === "reg" ? " (8 caractères minimum)" : ""}</label><input id="aPw" type="password" autocomplete="${AUTH.mode === "reg" ? "new-password" : "current-password"}">
         
-        <div id="aErr" style="color:#fca5a5;font-size:12px;margin:6px 0"></div><button class="btn" type="submit">${AUTH.mode === "reg" ? "Créer mon compte" : "Se connecter"}</button></form>
+        <div id="aErr" style="color:#C0392B;font-size:12px;margin:6px 0"></div><button class="btn" type="submit">${AUTH.mode === "reg" ? "Créer mon compte" : "Se connecter"}</button></form>
       </div>`;
     $("#aLog").onclick = () => { AUTH.mode = "log"; accountUi(); }; $("#aReg").onclick = () => { AUTH.mode = "reg"; accountUi(); };
     $("#aForm").onsubmit = async (e) => { e.preventDefault(); const err = $("#aErr"), btn = e.target.querySelector("button[type=submit]"); err.textContent = ""; btn.disabled = true;
@@ -1870,10 +1894,10 @@ function accountUi() {
       <label class="flab">Fond de carte au démarrage</label><select id="pBase">${[["uni", "Carte marine (terre jaune + profondeurs)"], ["clair", "Plan clair"], ["rues", "Plan rues"], ["sat", "Satellite"]].map(b => `<option value="${b[0]}" ${(pr.base || "uni") === b[0] ? "selected" : ""}>${b[1]}</option>`).join("")}</select>
       <button class="btn" style="margin-top:10px" id="pSave">💾 Enregistrer</button><div id="pMsg" class="muted" style="font-size:12px;margin-top:4px"></div></div>
     <div class="card"><h3>💼 Mes données</h3>
-      <button class="btn" style="background:#334155" id="uExp">⬇️ Exporter mes données</button><button class="btn" style="background:#334155;margin-top:4px" id="uImp">⬆️ Importer une sauvegarde</button></div>
-    ${!isDev() ? (!AUTH.reveal ? "" : `<details class="card" open><summary class="muted" style="font-size:12px">Accès</summary><input id="dCode" type="password" placeholder="Code d'accès" autocomplete="off" style="margin-top:6px"><button class="btn" style="background:#334155;margin-top:4px" id="dGo">Activer</button><div id="dMsg" style="font-size:12px;color:#fca5a5"></div></details>`) : `<button class="btn" style="background:#334155" onclick="goTab('dev')">🛠️ Ouvrir l'espace développeur</button>`}
-    <button class="btn" style="background:#334155;margin-top:8px" id="uOut">Se déconnecter</button>
-    <button class="btn" style="background:none;color:#fca5a5;margin-top:4px;font-size:12px" id="uDel">Supprimer mon compte</button>`;
+      <button class="btn" style="background:#5E7A8C" id="uExp">⬇️ Exporter mes données</button><button class="btn" style="background:#5E7A8C;margin-top:4px" id="uImp">⬆️ Importer une sauvegarde</button></div>
+    ${!isDev() ? (!AUTH.reveal ? "" : `<details class="card" open><summary class="muted" style="font-size:12px">Accès</summary><input id="dCode" type="password" placeholder="Code d'accès" autocomplete="off" style="margin-top:6px"><button class="btn" style="background:#5E7A8C;margin-top:4px" id="dGo">Activer</button><div id="dMsg" style="font-size:12px;color:#C0392B"></div></details>`) : `<button class="btn" style="background:#5E7A8C" onclick="goTab('dev')">🛠️ Ouvrir l'espace développeur</button>`}
+    <button class="btn" style="background:#5E7A8C;margin-top:8px" id="uOut">Se déconnecter</button>
+    <button class="btn" style="background:none;color:#C0392B;margin-top:4px;font-size:12px" id="uDel">Supprimer mon compte</button>`;
   $("#pSave").onclick = () => { u.prefs = { boat:$("#pBoat").value.trim(), draft:parseFloat($("#pDraft").value) || BATHY.draft, home:$("#pHome").value, base:$("#pBase").value }; lsSet("marwind_users", AUTH.users); authApplyPrefs(u); if (BATHY.on) bathyBuild(); $("#pMsg").textContent = "✓ Enregistré"; };
   $("#uOut").onclick = authLogout;
   $("#uDel").onclick = () => { if (confirm("Supprimer définitivement ce compte et ses prises de pêche sur cet appareil ?")) { const id = u.id; FISH.all.filter(r => r.uid === id).forEach(r => fDelRec(r.id).catch(() => {})); FISH.all = FISH.all.filter(r => r.uid !== id); AUTH.users = AUTH.users.filter(x => x.id !== id); lsSet("marwind_users", AUTH.users); authLogout(); } };
@@ -1921,21 +1945,21 @@ function devUi() {
   const S = DEV.stats || {}, fmt = (t) => new Date(t).toLocaleTimeString("fr-FR");
   p.innerHTML = `<div class="card"><h3>🛠️ Espace développeur</h3><p class="muted" style="font-size:11px;margin:4px 0">Version ${APP_VERSION} · ${esc(navigator.userAgent.slice(0, 80))}</p>
       <div class="kv"><span>Ports / mouillages</span><b>${S.ports ?? "…"}</b><span>Comptes sur l'appareil</span><b>${S.users ?? "…"}</b><span>Prises (tous comptes)</span><b>${S.prises ?? "…"}</b><span>Tuiles en cache</span><b>${S.tuiles ?? "…"}</b><span>Blocs de profondeur</span><b>${S.fonds ?? "…"}</b><span>Réglages (localStorage)</span><b>${S.ls ?? "…"} Ko</b><span>Stockage utilisé</span><b>${S.use != null ? S.use + " / " + S.quota + " Mo" : "…"}</b></div>
-      <button class="btn" style="background:#334155;margin-top:8px" onclick="devStats()">↻ Actualiser</button></div>
+      <button class="btn" style="background:#5E7A8C;margin-top:8px" onclick="devStats()">↻ Actualiser</button></div>
     <div class="card"><h3>🔌 Connexions</h3><button class="btn" onclick="devTests()">Tester tous les services</button>${DEV.tests ? `<div style="font-size:12px;line-height:1.6;margin-top:6px">${DEV.tests.map(esc).join("<br>")}</div>` : ""}
-      <button class="btn" style="background:#334155;margin-top:6px" onclick="goTab('meteo');setTimeout(meteoDiag,200)">🔍 Diagnostic météo détaillé</button></div>
+      <button class="btn" style="background:#5E7A8C;margin-top:6px" onclick="goTab('meteo');setTimeout(meteoDiag,200)">🔍 Diagnostic météo détaillé</button></div>
     <div class="card"><h3>🚢 Relais AIS</h3>${AIS_RELAY_BAKED ? "" : `<label class="flab">Adresse du relais</label><input id="dRelayUrl" placeholder="https://….workers.dev" value="${esc(DEV.rurl || relayUrl())}">`}
       <label class="flab">Jeton administrateur</label><input id="dTok" type="password" autocomplete="off" placeholder="${devTok() ? "•••• enregistré" : "Jeton du relais"}"><button class="btn" style="margin-top:6px" onclick="devRelaySave()">Vérifier le relais</button>${DEV.relay ? `<div style="font-size:12px;margin-top:6px;line-height:1.5">${esc(DEV.relay)}</div>` : ""}</div>
     <div class="card"><h3>⚠️ Base des dangers signalés</h3>${ROCK_DB_BAKED.url ? `<p class="muted" style="font-size:12px">Intégrée à l'appli.</p>` : `<label class="flab">Adresse Supabase</label><input id="dRkUrl" placeholder="https://xxxx.supabase.co" value="${esc((rockDb() || {}).url || "")}"><label class="flab">Clé publique (anon)</label><input id="dRkKey" autocomplete="off" value="${esc((rockDb() || {}).key || "")}"><button class="btn" style="margin-top:6px" onclick="rockDbSave()">Enregistrer et tester</button>`}${DEV.rock ? `<div style="font-size:12px;margin-top:6px">${esc(DEV.rock)}</div>` : ""}</div>
     <div class="card"><h3>🧪 Simulation</h3>
       <label class="trow"><input type="checkbox" id="dOff" ${DEV.offline ? "checked" : ""}> Simuler « hors ligne » (bloque tout le réseau)</label>
       <label class="flab">Position GPS simulée (lat, lon)</label><div style="display:flex;gap:6px"><input id="dLat" placeholder="47.55" value="${DEV.fake ? DEV.fake.lat : ""}"><input id="dLon" placeholder="-3.00" value="${DEV.fake ? DEV.fake.lon : ""}"></div>
-      <div style="display:flex;gap:6px;margin-top:6px"><button class="btn" style="background:#334155" id="dFake">Appliquer</button><button class="btn" style="background:#334155" id="dFakeC">Position réelle</button></div></div>
-    <div class="card"><h3>👥 Comptes de cet appareil</h3>${AUTH.users.map(x => `<div class="urow"><div style="min-width:0"><b>${esc(x.name)}</b> ${x.role === "dev" ? '<span class="pill">DÉV</span>' : ""}<br><span class="muted" style="font-size:11px">${esc(x.email)} · ${new Date(x.created).toLocaleDateString("fr-FR")}</span></div><div style="display:flex;gap:4px"><button class="mini" onclick="devUser('${x.id}','role')">${x.role === "dev" ? "→ user" : "→ dév"}</button><button class="mini" onclick="devUser('${x.id}','pw')">mdp</button><button class="mini" style="color:#fca5a5" onclick="devUser('${x.id}','del')">✕</button></div></div>`).join("") || '<div class="muted" style="font-size:12px">Aucun compte.</div>'}
+      <div style="display:flex;gap:6px;margin-top:6px"><button class="btn" style="background:#5E7A8C" id="dFake">Appliquer</button><button class="btn" style="background:#5E7A8C" id="dFakeC">Position réelle</button></div></div>
+    <div class="card"><h3>👥 Comptes de cet appareil</h3>${AUTH.users.map(x => `<div class="urow"><div style="min-width:0"><b>${esc(x.name)}</b> ${x.role === "dev" ? '<span class="pill">DÉV</span>' : ""}<br><span class="muted" style="font-size:11px">${esc(x.email)} · ${new Date(x.created).toLocaleDateString("fr-FR")}</span></div><div style="display:flex;gap:4px"><button class="mini" onclick="devUser('${x.id}','role')">${x.role === "dev" ? "→ user" : "→ dév"}</button><button class="mini" onclick="devUser('${x.id}','pw')">mdp</button><button class="mini" style="color:#C0392B" onclick="devUser('${x.id}','del')">✕</button></div></div>`).join("") || '<div class="muted" style="font-size:12px">Aucun compte.</div>'}
       <p class="muted" style="font-size:10px;margin-top:6px">Les comptes sont locaux à l'appareil : cette liste ne montre pas les autres utilisateurs. Pour voir tous les inscrits, il faudra un serveur.</p></div>
-    <div class="card"><h3>🧹 Données</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="mini" onclick="devClear('tiles')">Vider les tuiles</button><button class="mini" onclick="devClear('bathy')">Vider les profondeurs</button><button class="mini" onclick="devClear('osm')">Vider le cache ports OSM</button><button class="mini" style="color:#fca5a5" onclick="devClear('all')">Tout réinitialiser</button></div>
-      <button class="btn" style="background:#334155;margin-top:8px" onclick="devExportAll()">⬇️ Exporter tout (JSON)</button></div>
-    <div class="card"><h3>📜 Erreurs récentes</h3>${DEV.log.length ? DEV.log.slice(0, 15).map(l => `<div style="font-size:11px;border-top:1px solid #334155;padding:3px 0"><span class="muted">${fmt(l.t)}</span> ${esc(l.m)} <span class="muted">${esc(l.w)}</span></div>`).join("") + `<button class="mini" style="margin-top:6px" onclick="DEV.log=[];devUi()">Effacer</button>` : '<div class="muted" style="font-size:12px">Aucune erreur 🎉</div>'}</div>`;
+    <div class="card"><h3>🧹 Données</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="mini" onclick="devClear('tiles')">Vider les tuiles</button><button class="mini" onclick="devClear('bathy')">Vider les profondeurs</button><button class="mini" onclick="devClear('osm')">Vider le cache ports OSM</button><button class="mini" style="color:#C0392B" onclick="devClear('all')">Tout réinitialiser</button></div>
+      <button class="btn" style="background:#5E7A8C;margin-top:8px" onclick="devExportAll()">⬇️ Exporter tout (JSON)</button></div>
+    <div class="card"><h3>📜 Erreurs récentes</h3>${DEV.log.length ? DEV.log.slice(0, 15).map(l => `<div style="font-size:11px;border-top:1px solid #DCE9E8;padding:3px 0"><span class="muted">${fmt(l.t)}</span> ${esc(l.m)} <span class="muted">${esc(l.w)}</span></div>`).join("") + `<button class="mini" style="margin-top:6px" onclick="DEV.log=[];devUi()">Effacer</button>` : '<div class="muted" style="font-size:12px">Aucune erreur 🎉</div>'}</div>`;
   $("#dOff").onchange = (e) => { DEV.offline = e.target.checked; flashBanner(DEV.offline ? "✈️ Mode hors ligne simulé" : "🌐 Réseau rétabli"); };
   $("#dFake").onclick = () => { const la = parseFloat($("#dLat").value), lo = parseFloat($("#dLon").value); if (isFinite(la) && isFinite(lo)) { DEV.fake = { lat:la, lon:lo }; flashBanner("📍 Position simulée activée"); } };
   $("#dFakeC").onclick = () => { DEV.fake = null; devUi(); };
@@ -1966,10 +1990,10 @@ async function devExportAll() {
 // ---- accueil au premier lancement ----
 function welcome() {
   if (lsGet("marwind_seen", false) || authUser()) return; const d = document.createElement("div"); d.id = "welcome";
-  d.innerHTML = `<div class="wbox"><div style="font-size:42px">⚓</div><h2>Bienvenue sur Marwindapp</h2>
+  d.innerHTML = `<div class="wbox"><div class="wlogo"><svg viewBox="0 0 120 100" aria-hidden="true"><path d="M75 9A50 50 0 0 1 114 64A66 66 0 0 0 75 15Z" fill="#BC604B"/><path d="M70 1 74.5 23 70 29 65.5 23Z" fill="#173C56"/><path d="M8 80 40 36 54 54 70 31 106 80Z" fill="#173C56"/><path d="M28 80 41 61 50 72 69 48 88 80Z" fill="#fff"/><path d="M2 88C24 74 46 78 64 84C84 90 102 84 118 70C106 92 82 100 60 95C40 90 22 85 2 88Z" fill="#54C3C5"/></svg></div><h2>Bienvenue sur Marwind</h2><p class="wtag">Your sea. Your way.</p>
     <ul><li>🗺️ <b>Carte marine</b> : terre en jaune, profondeurs en couleur</li><li>🌬️ <b>Météo, vent et marées</b> à votre position</li><li>🧭 <b>Routes</b> sûres le long des côtes</li><li>🎣 <b>Carnet de pêche</b> avec photo et conditions</li></ul>
-    <button class="btn" id="wReg">Créer un compte</button><button class="btn" style="background:#334155;margin-top:6px" id="wLog">J'ai déjà un compte</button><button class="btn" style="background:none;color:#94a3b8;margin-top:2px" id="wSkip">Continuer sans compte</button>
-    <p style="font-size:10px;color:#94a3b8;margin:8px 0 0">Aide à la navigation : ne remplace pas les cartes marines officielles ni le jugement du chef de bord.</p></div>`;
+    <button class="btn" id="wReg">Créer un compte</button><button class="btn" style="background:#5E7A8C;margin-top:6px" id="wLog">J'ai déjà un compte</button><button class="btn" style="background:none;color:#5E7A8C;margin-top:2px" id="wSkip">Continuer sans compte</button>
+    <p style="font-size:10px;color:#5E7A8C;margin:8px 0 0">Aide à la navigation : ne remplace pas les cartes marines officielles ni le jugement du chef de bord.</p></div>`;
   document.body.appendChild(d); const end = () => { lsSet("marwind_seen", true); d.remove(); };
   $("#wSkip").onclick = end; $("#wReg").onclick = () => { end(); AUTH.mode = "reg"; goTab("account"); navShow(); }; $("#wLog").onclick = () => { end(); AUTH.mode = "log"; goTab("account"); navShow(); };
 }
@@ -2346,11 +2370,11 @@ function bathyBuild() {
   bathyEnsure();
 }
 function bathyOfflineHtml() {
-  return `<div style="margin:6px 0;padding:6px;border:1px solid #334155;border-radius:6px"><b style="font-size:11px">📥 Hors ligne (fluide, sans serveur)</b>
+  return `<div style="margin:6px 0;padding:6px;border:1px solid #DCE9E8;border-radius:6px"><b style="font-size:11px">📥 Hors ligne (fluide, sans serveur)</b>
       
-      ${BDB.dl.on ? `<div style="font-size:11px">${esc(BDB.dl.msg)}</div><div style="height:6px;background:#334155;border-radius:3px;margin:3px 0"><div style="height:6px;border-radius:3px;background:#22c55e;width:${BDB.dl.total ? Math.round(100 * BDB.dl.done / BDB.dl.total) : 0}%"></div></div>`
-      : `<div style="display:flex;gap:4px;flex-wrap:wrap"><button class="bt" id="bDlB" style="width:auto;padding:3px 8px;font-size:11px">Bretagne (~5 Mo)</button><button class="bt" id="bDlF" style="width:auto;padding:3px 8px;font-size:11px">Façade complète (~40 Mo)</button>${BDB.keys && BDB.keys.size ? `<button class="bt" id="bDlX" style="width:auto;padding:3px 8px;font-size:11px;background:#7f1d1d">Effacer</button>` : ""}</div>${BDB.dl.msg ? `<div style="font-size:11px;margin-top:3px">${esc(BDB.dl.msg)}</div>` : ""}`}
-      ${BDB.dl.err ? `<div style="font-size:10px;color:#fca5a5;margin-top:3px">${esc(BDB.dl.err)}</div>` : ""}
+      ${BDB.dl.on ? `<div style="font-size:11px">${esc(BDB.dl.msg)}</div><div style="height:6px;background:#DCE9E8;border-radius:3px;margin:3px 0"><div style="height:6px;border-radius:3px;background:#22c55e;width:${BDB.dl.total ? Math.round(100 * BDB.dl.done / BDB.dl.total) : 0}%"></div></div>`
+      : `<div style="display:flex;gap:4px;flex-wrap:wrap"><button class="bt" id="bDlB" style="width:auto;padding:3px 8px;font-size:11px">Bretagne (~5 Mo)</button><button class="bt" id="bDlF" style="width:auto;padding:3px 8px;font-size:11px">Façade complète (~40 Mo)</button>${BDB.keys && BDB.keys.size ? `<button class="bt" id="bDlX" style="width:auto;padding:3px 8px;font-size:11px;background:#B3412F">Effacer</button>` : ""}</div>${BDB.dl.msg ? `<div style="font-size:11px;margin-top:3px">${esc(BDB.dl.msg)}</div>` : ""}`}
+      ${BDB.dl.err ? `<div style="font-size:10px;color:#C0392B;margin-top:3px">${esc(BDB.dl.err)}</div>` : ""}
       </div>`;
 }
 function bathyOfflineBind(d) {
@@ -2379,11 +2403,11 @@ function bathyUi() {
     <label><input type="checkbox" id="bSnd" ${BATHY.sound ? "checked" : ""}> 📏 Sonde : cliquer = profondeur ici</label>
     <label><input type="checkbox" id="bCur" ${CUR.on ? "checked" : ""}> ➶ Flèches de courant (sens + force)</label>
     <div style="margin:4px 0;display:flex;gap:4px;align-items:center"><span class="muted" style="font-size:11px">Fond :</span>
-      <button class="bt" data-base="uni" style="width:auto;padding:3px 8px;font-size:11px;background:#334155">Aucun fond</button>
-      <button class="bt" data-base="planign" style="width:auto;padding:3px 8px;font-size:11px;background:#334155">Plan IGN</button>
-      <button class="bt" data-base="clair" style="width:auto;padding:3px 8px;font-size:11px;background:#334155">Plan clair</button>
-      <button class="bt" data-base="rues" style="width:auto;padding:3px 8px;font-size:11px;background:#334155">Rues</button>
-      <button class="bt" data-base="sat" style="width:auto;padding:3px 8px;font-size:11px;background:#334155">Satellite</button></div>
+      <button class="bt" data-base="uni" style="width:auto;padding:3px 8px;font-size:11px;background:#5E7A8C">Aucun fond</button>
+      <button class="bt" data-base="planign" style="width:auto;padding:3px 8px;font-size:11px;background:#5E7A8C">Plan IGN</button>
+      <button class="bt" data-base="clair" style="width:auto;padding:3px 8px;font-size:11px;background:#5E7A8C">Plan clair</button>
+      <button class="bt" data-base="rues" style="width:auto;padding:3px 8px;font-size:11px;background:#5E7A8C">Rues</button>
+      <button class="bt" data-base="sat" style="width:auto;padding:3px 8px;font-size:11px;background:#5E7A8C">Satellite</button></div>
     ${BATHY.msg ? `` : ""}
     ${bathyOfflineHtml()}
     ${legend}
@@ -2934,7 +2958,7 @@ function zonePopup(ll) {
 // ---- volet ----
 function zoneWhen() { return ZONE.h ? new Date(zoneTs()).toLocaleString("fr-FR", { weekday:"long", day:"numeric", hour:"2-digit", minute:"2-digit" }) : "maintenant"; }
 function zoneCardHtml() {
-  const sps = Object.entries(ZRULES).map(([k, r]) => `<button class="bt" data-zsp="${k}" style="width:auto;padding:4px 10px;font-size:12px;${k === ZONE.sp ? "background:#db2777;color:#fff" : "background:#334155"}">${r.label}</button>`).join("");
+  const sps = Object.entries(ZRULES).map(([k, r]) => `<button class="bt" data-zsp="${k}" style="width:auto;padding:4px 10px;font-size:12px;${k === ZONE.sp ? "background:#173C56;color:#fff" : "background:#DCE9E8;color:#173C56"}">${r.label}</button>`).join("");
   return `<div class="card" id="zCard"><h3>🎯 Carte des coins de pêche</h3>
     <label class="trow"><input type="checkbox" id="zOn" ${ZONE.want ? "checked" : ""}> Colorer les fonds selon les chances de prise</label>
     ${ZONE.want ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0">${sps}</div>
@@ -2949,7 +2973,7 @@ function zoneCardHtml() {
 function zoneUi() {
   if (TAB !== "fish") return; const box = document.getElementById("zCond"); if (!box) return;
   const w = document.getElementById("zWhen"); if (w) w.textContent = zoneWhen();
-  const m = document.getElementById("zMsg"); if (m) m.innerHTML = esc(ZONE.msg) + (ZONE.seaErr ? `<div style="color:#fca5a5">⚠️ Courants indisponibles (${esc(ZONE.seaErr)}) : estimés d'après la marée.</div>` : "");
+  const m = document.getElementById("zMsg"); if (m) m.innerHTML = esc(ZONE.msg) + (ZONE.seaErr ? `<div style="color:#C0392B">⚠️ Courants indisponibles (${esc(ZONE.seaErr)}) : estimés d'après la marée.</div>` : "");
   const C = ZONE.cond, R = ZRULES[ZONE.sp]; if (!C) { box.innerHTML = ""; return; }
   const dot = (f) => f == null ? "⚪" : f >= 0.75 ? "🟢" : f >= 0.45 ? "🟡" : "🔴", pct = Math.round(C.mult * 100);
   box.innerHTML = `<div style="font-size:12px;margin-top:6px"><b>Conditions pour le ${R.label.toLowerCase()} : ${pct} / 100</b> ${pct >= 75 ? "👍 belle fenêtre" : pct >= 55 ? "correct" : "peu favorable"}</div>
@@ -2959,7 +2983,7 @@ function zoneUi() {
 function zoneBind(p) {
   const on = p.querySelector("#zOn"); if (!on) return;
   on.onchange = () => { ZONE.want = on.checked; try { localStorage.setItem("marwind_zone", ZONE.want ? "1" : "0"); } catch (e) {} if (ZONE.want) zoneOn(); else zoneOff(); fishUi(); };
-  p.querySelectorAll("[data-zsp]").forEach(b => b.onclick = () => { ZONE.sp = b.dataset.zsp; try { localStorage.setItem("marwind_zone_sp", ZONE.sp); } catch (e) {} p.querySelectorAll("[data-zsp]").forEach(x => { const a = x.dataset.zsp === ZONE.sp; x.style.background = a ? "#db2777" : "#334155"; x.style.color = a ? "#fff" : ""; }); zoneCompute(); });
+  p.querySelectorAll("[data-zsp]").forEach(b => b.onclick = () => { ZONE.sp = b.dataset.zsp; try { localStorage.setItem("marwind_zone_sp", ZONE.sp); } catch (e) {} p.querySelectorAll("[data-zsp]").forEach(x => { const a = x.dataset.zsp === ZONE.sp; x.style.background = a ? "#173C56" : "#DCE9E8"; x.style.color = a ? "#fff" : "#173C56"; }); zoneCompute(); });
   const h = p.querySelector("#zH"); if (h) { let raf = 0; h.oninput = () => { ZONE.h = +h.value; const w = document.getElementById("zWhen"); if (w) w.textContent = zoneWhen(); cancelAnimationFrame(raf); raf = requestAnimationFrame(zoneCompute); }; }
   zoneUi();
 }
@@ -3341,7 +3365,7 @@ function dlCardHtml() {
     : DL.running ? `⏳ Téléchargement : ${DL.done}/${n} carreaux · ${OSM.n} lieux…`
     : DL.done ? `${DL.done}/${n} carreaux déjà téléchargés (${OSM.n} lieux). Vous pouvez reprendre.`
     : `Aucune base enregistrée. Un seul téléchargement (quelques minutes, ${n} carreaux) et tous les ports de la Manche et de l'Atlantique restent disponibles sans connexion.`;
-  return `<div class="card" id="dlCard"><h3>📥 Base hors ligne</h3><p class="muted" id="dlStat" style="margin:6px 0">${txt}</p>${DL.err ? `<p id="dlErr" style="color:#fca5a5;font-size:12px;margin:4px 0">${esc(DL.err)}</p>` : ""}${dlComplete() ? "" : `<button class="btn" id="dlBtn" onclick="dlToggle()">${DL.running ? "⏹ Arrêter" : DL.done ? "▶ Reprendre le téléchargement" : "📥 Télécharger tous les ports"}</button>`}</div>`;
+  return `<div class="card" id="dlCard"><h3>📥 Base hors ligne</h3><p class="muted" id="dlStat" style="margin:6px 0">${txt}</p>${DL.err ? `<p id="dlErr" style="color:#C0392B;font-size:12px;margin:4px 0">${esc(DL.err)}</p>` : ""}${dlComplete() ? "" : `<button class="btn" id="dlBtn" onclick="dlToggle()">${DL.running ? "⏹ Arrêter" : DL.done ? "▶ Reprendre le téléchargement" : "📥 Télécharger tous les ports"}</button>`}</div>`;
 }
 function dlUi() { const c = document.getElementById("dlCard"); if (c) c.outerHTML = dlCardHtml(); }
 function dlToggle() { if (DL.running) { DL.stop = true; } else dlRun(); }
@@ -3443,18 +3467,18 @@ function renderPanel() {
         <span class="chip ${T.ok ? "free" : "prem"}">${T.harm ? "Marées harmoniques TICON-4 · hors ligne" : T.ok ? "Modèle marin (Open-Meteo)" : "⚠️ Simulation — données marines indisponibles"}</span>
         ${T.harm ? `` : ""}
         <div style="display:flex;justify-content:space-between;margin-top:8px">
-          <span>Hauteur actuelle</span><b style="color:#38bdf8">${T.vals[idx].toFixed(2)} m</b>
+          <span>Hauteur actuelle</span><b style="color:#2B7BB0">${T.vals[idx].toFixed(2)} m</b>
         </div>
         ${coeff !== null ? `<div style="display:flex;justify-content:space-between"><span class="muted">Coefficient${T.harm ? " (Brest)" : " estimé"}</span><b>${T.harm ? "" : "≈ "}${coeff}</b></div>` : ""}
         <svg viewBox="0 0 300 68" style="width:100%;height:68px;margin-top:8px">
-          <line x1="0" y1="34" x2="300" y2="34" stroke="#334155" stroke-dasharray="3 3"/>
-          <polyline points="${svg}" fill="none" stroke="#38bdf8" stroke-width="2"/>
+          <line x1="0" y1="34" x2="300" y2="34" stroke="#DCE9E8" stroke-dasharray="3 3"/>
+          <polyline points="${svg}" fill="none" stroke="#54C3C5" stroke-width="2"/>
           <line x1="${xNow}" x2="${xNow}" y1="0" y2="68" stroke="#94a3b8" stroke-dasharray="2 3"/>
-          <line id="mTideCur" x1="${xSel}" x2="${xSel}" y1="0" y2="68" stroke="#f472b6" stroke-width="2"/>
+          <line id="mTideCur" x1="${xSel}" x2="${xSel}" y1="0" y2="68" stroke="#BC604B" stroke-width="2"/>
         </svg>
         
         ${METEO.tideSnap && METEO.tideSnap.gap > 0 ? `` : ""}
-        ${nxt.map(e => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #334155;font-size:12px">
+        ${nxt.map(e => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #DCE9E8;font-size:12px">
           <span>${e.type === "haute" ? "🌕" : "🌑"} Marée ${e.type}</span>
           <span><b>${e.t.slice(11, 16)}</b> <span class="muted">${e.t.slice(8, 10)}/${e.t.slice(5, 7)}</span> · <b>${e.v.toFixed(2)} m</b> <span class="muted">(${inTxt(e.ms)})</span></span>
         </div>`).join("")}
@@ -3467,12 +3491,12 @@ function renderPanel() {
         <select id="mModel">${MODELS.map(x => `<option value="${x.id}" ${x.id === METEO.model ? "selected" : ""}>${x.label}</option>`).join("")}</select>
         <p class="muted" style="margin:8px 0 4px">Point météo : vent, houle et marée sont calculés au <b>même point</b></p>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          <button class="btn" id="mGps" style="margin:0;${METEO.src === "gps" ? "outline:2px solid #22d3ee" : ""}">${METEO.gpsBusy ? "⏳ Localisation…" : "📍 Ma position"}</button>
+          <button class="btn" id="mGps" style="margin:0;${METEO.src === "gps" ? "outline:2px solid #54C3C5" : ""}">${METEO.gpsBusy ? "⏳ Localisation…" : "📍 Ma position"}</button>
           <select id="mWp" style="flex:1;min-width:130px"><option value="">📌 Waypoint de la route…</option>${
             MANUAL.pts.map((q, i) => `<option value="m:${i}" ${METEO.src === "wp" && METEO.wpRef && METEO.wpRef.kind === "m" && METEO.wpRef.i === i ? "selected" : ""}>WP ${i + 1} (manuel)</option>`).join("") +
             (ROUTE_INFO.pts || []).map((q, i) => `<option value="a:${i}" ${METEO.src === "wp" && METEO.wpRef && METEO.wpRef.kind === "a" && METEO.wpRef.i === i ? "selected" : ""}>${esc(wpCoord("a", i).name)} (route auto)</option>`).join("")}</select>
         </div>
-        ${METEO.gpsErr ? `<p style="font-size:11px;color:#fbbf24;margin:6px 0 0">⚠️ ${esc(METEO.gpsErr)}</p>` : ""}
+        ${METEO.gpsErr ? `<p style="font-size:11px;color:#C98400;margin:6px 0 0">⚠️ ${esc(METEO.gpsErr)}</p>` : ""}
         <p class="muted" style="margin:8px 0 4px">ou un port / une crique (ou clic sur la carte)</p>
         <select id="mSpot"><option value="">— Choisir un lieu —</option>${SPOTS_AZ.filter(s=>!s.osm).map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select>
         <p class="muted" style="margin-top:8px" id="mCoords">${{ gps:"📍 GPS", wp:"📌 Waypoint", map:"🖱️ Clic carte", spot:"⚓ Lieu" }[METEO.src] || "📍"} · ${METEO.point.lat.toFixed(3)}°N ${Math.abs(METEO.point.lon).toFixed(3)}°${METEO.point.lon < 0 ? "O" : "E"} · ${esc(METEO.point.name)}</p>
@@ -3484,17 +3508,17 @@ function renderPanel() {
         <span class="chip ${D.ok ? "free" : "prem"}">${D.ok ? mod.label : "⚠️ Simulation — pas d'accès réseau"}</span>
         <div class="wgrid" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px">
           <div><div class="muted" style="font-size:10px">VENT</div><div style="font-size:16px;font-weight:700;color:${wcolor(D.wind[h])}"><span style="${rot(D.dir[h])}">➤</span> ${Math.round(D.wind[h])} kt</div></div>
-          <div><div class="muted" style="font-size:10px">RAFALES</div><div style="font-size:16px;font-weight:700;color:#fbbf24">${Math.round(D.gust[h])} kt</div></div>
-          <div><div class="muted" style="font-size:10px">DIR.</div><div style="font-size:16px;font-weight:700;color:#22d3ee">${compass(D.dir[h])}</div></div>
+          <div><div class="muted" style="font-size:10px">RAFALES</div><div style="font-size:16px;font-weight:700;color:#C98400">${Math.round(D.gust[h])} kt</div></div>
+          <div><div class="muted" style="font-size:10px">DIR.</div><div style="font-size:16px;font-weight:700;color:#2A9A9D">${compass(D.dir[h])}</div></div>
           <div><div class="muted" style="font-size:10px">AIR</div><div style="font-size:16px;font-weight:700">${D.temp[h]}°C</div></div>
           <div><div class="muted" style="font-size:10px">PLUIE</div><div style="font-size:16px;font-weight:700">${D.prec[h]} mm</div></div>
-          <div><div class="muted" style="font-size:10px">MARÉE</div><div style="font-size:16px;font-weight:700;color:#38bdf8" id="mTideVal">${TT ? TT.v.toFixed(2) + " m" : "…"}</div></div>
+          <div><div class="muted" style="font-size:10px">MARÉE</div><div style="font-size:16px;font-weight:700;color:#2B7BB0" id="mTideVal">${TT ? TT.v.toFixed(2) + " m" : "…"}</div></div>
           <div><div class="muted" style="font-size:10px">ÉTAT</div><div style="font-size:12px;font-weight:700" id="mTideState">${TT ? TT.txt : "…"}</div></div>
           <div><div class="muted" style="font-size:10px">HEURE</div><div style="font-size:12px;font-weight:700" id="mHourVal">${D.times[h].slice(5,16).replace("T"," ")} (${h - nowIdx(D) >= 0 ? "+" : ""}${h - nowIdx(D)} h)</div></div>
         </div>
         
         <input id="mHour" type="range" min="0" max="${Math.min(71, D.wind.length - 1)}" value="${h}" style="width:100%">
-        <button class="btn" id="mPlay" style="background:${METEO.play ? "#be185d" : "#334155"};margin-top:4px">${METEO.play ? "⏸ Arrêter le défilement" : "▶️ Faire défiler les heures (courants, marée, vent)"}</button>
+        <button class="btn" id="mPlay" style="background:${METEO.play ? "#BC604B" : "#5E7A8C"};margin-top:4px">${METEO.play ? "⏸ Arrêter le défilement" : "▶️ Faire défiler les heures (courants, marée, vent)"}</button>
       </div>
       ${wgCard(D, mod)}`}
       <div class="card"><h3>🌊 Marées — ${esc(METEO.point.name)}</h3>
@@ -3503,10 +3527,10 @@ function renderPanel() {
       <div class="card"><h3>Carte du vent</h3>
         
         <button class="btn" onclick="showWindOnMap()">🌬️ Afficher le vent sur la carte</button>
-        <button class="btn" style="background:#7f1d1d" onclick="clearWind()">Quitter la vue vent</button>
+        <button class="btn" style="background:#B3412F" onclick="clearWind()">Quitter la vue vent</button>
         
         
-        ${METEO.gridErr ? `<p style="font-size:11px;color:#fca5a5;margin-top:6px">⚠️ Dernière erreur du vent réel : ${esc(METEO.gridErr.slice(0, 160))}</p>` : ""}
+        ${METEO.gridErr ? `<p style="font-size:11px;color:#C0392B;margin-top:6px">⚠️ Dernière erreur du vent réel : ${esc(METEO.gridErr.slice(0, 160))}</p>` : ""}
         ${METEO.grid ? `` : ""}
       </div>
       `;
@@ -3555,36 +3579,36 @@ function renderPanel() {
         <select id="rFrom">${SPOTS_AZ.filter(s=>!s.osm||s.id===ROUTE.from||s.id===ROUTE.to).map(s=>`<option value="${s.id}" ${s.id===ROUTE.from?"selected":""}>${esc(s.name)}</option>`).join("")}</select>
         <p class="muted" style="margin:6px 0 4px">Arrivée</p>
         <select id="rTo">${SPOTS_AZ.filter(s=>!s.osm||s.id===ROUTE.from||s.id===ROUTE.to).map(s=>`<option value="${s.id}" ${s.id===ROUTE.to?"selected":""}>${esc(s.name)}</option>`).join("")}</select>
-        <div class="row" style="margin-top:10px"><span class="muted">Distance (route mer)</span><b style="color:#22d3ee">${ROUTE_INFO.dist!==null?ROUTE_INFO.dist+" milles":"—"}</b></div>
+        <div class="row" style="margin-top:10px"><span class="muted">Distance (route mer)</span><b style="color:#2A9A9D">${ROUTE_INFO.dist!==null?ROUTE_INFO.dist+" milles":"—"}</b></div>
         <div class="row"><span class="muted">Durée estimée à ${SPEED} kt</span><b style="color:#34d399">${eta(ROUTE_INFO.dist,SPEED)}</b></div>
         <div class="row"><span class="muted">Zone Météo-France</span><span style="font-size:12px">${zone(lastLon)}</span></div>
         ${ROUTE.shown && ROUTE_INFO.marks ? `<div class="muted" style="font-size:11px;margin-top:6px">⚓ ${esc(ROUTE_INFO.marks)}</div>` : ""}
         <button class="btn" onclick="ROUTE.shown=true;computeAutoRoute();renderPanel()">Tracer la route sur la carte</button>
         <p class="muted" style="font-size:10px;line-height:1.4;margin-top:6px">Route indicative : elle laisse les balises latérales du bon côté (IALA A : rouge à bâbord en entrant au port, verte à tribord ; l'inverse en sortant) et contourne les cardinales d'après OpenSeaMap, données non exhaustives. Ne remplace pas les cartes marines officielles ni le jugement du chef de bord.</p>
-        <button class="btn" style="background:#7f1d1d" onclick="clearAllRoutes()" ${ROUTE.shown||hasRoute()?"":"disabled"}>✕ Effacer le routage</button>
+        <button class="btn" style="background:#B3412F" onclick="clearAllRoutes()" ${ROUTE.shown||hasRoute()?"":"disabled"}>✕ Effacer le routage</button>
         `
         : `
         <p class="muted" style="margin:8px 0">${MANUAL.on?"Cliquez sur la carte pour poser vos waypoints, dans l'ordre.":"Activez la pose de waypoints, puis cliquez sur la carte."}</p>
         <button class="btn" onclick="toggleManualPts()">${MANUAL.on?"⏸ Terminer la pose":"✏️ Poser mes waypoints"}</button>
-        <div class="row" style="margin-top:8px"><span class="muted">Waypoints posés</span><b style="color:#22d3ee">${MANUAL.pts.length}</b></div>
-        <div class="row"><span class="muted">Distance totale</span><b style="color:#22d3ee">${dist!==null?dist+" milles":"—"}</b></div>
+        <div class="row" style="margin-top:8px"><span class="muted">Waypoints posés</span><b style="color:#2A9A9D">${MANUAL.pts.length}</b></div>
+        <div class="row"><span class="muted">Distance totale</span><b style="color:#2A9A9D">${dist!==null?dist+" milles":"—"}</b></div>
         <div class="row"><span class="muted">Durée estimée à ${SPEED} kt</span><b style="color:#34d399">${eta(dist,SPEED)}</b></div>
         <div style="display:flex;gap:6px;margin-top:8px">
           <button class="btn" style="margin:0" onclick="undoManualPt()" ${MANUAL.pts.length?"":"disabled"}>↩ Dernier</button>
-          <button class="btn" style="margin:0;background:#7f1d1d" onclick="clearManual()" ${MANUAL.pts.length?"":"disabled"}>🗑 Effacer</button>
+          <button class="btn" style="margin:0;background:#B3412F" onclick="clearManual()" ${MANUAL.pts.length?"":"disabled"}>🗑 Effacer</button>
         </div>
-        <button class="btn" style="background:#7f1d1d" onclick="clearAllRoutes()" ${hasRoute()||MANUAL.on?"":"disabled"}>✕ Effacer le routage</button>`}
+        <button class="btn" style="background:#B3412F" onclick="clearAllRoutes()" ${hasRoute()||MANUAL.on?"":"disabled"}>✕ Effacer le routage</button>`}
       </div>
       <div class="card"><h3>Fichiers météo recommandés</h3>
         
-        ${files.map(f=>`<div style="border-top:1px solid #334155;padding:7px 0">
+        ${files.map(f=>`<div style="border-top:1px solid #DCE9E8;padding:7px 0">
           <div class="row"><a class="link" href="${f.url}" target="_blank" rel="noreferrer">${esc(f.name)} ↗</a>
           <span class="chip ${f.tag==="Gratuit"?"free":f.tag==="Premium"?"prem":""}">${f.tag}</span></div>
           <div class="muted">${esc(f.desc)}</div></div>`).join("")}
       </div>
       <div class="card"><h3>Météo actuelle</h3>
         ${["saint-malo","roscoff","camaret","lorient","vannes"].map(id=>{const s=SPOTS.find(x=>x.id===id), w=weather(id);
-          return `<div class="row" style="padding:5px 0;border-bottom:1px solid #334155"><span style="font-size:12px">${esc(s.name)}</span><span class="muted">${w.dir} ${w.wind} kt (raf. ${w.gust}) · houle ${w.swell} m · ${w.air}°C</span></div>`}).join("")}
+          return `<div class="row" style="padding:5px 0;border-bottom:1px solid #DCE9E8"><span style="font-size:12px">${esc(s.name)}</span><span class="muted">${w.dir} ${w.wind} kt (raf. ${w.gust}) · houle ${w.swell} m · ${w.air}°C</span></div>`}).join("")}
       </div>`;
     if (RMODE === "auto") {
       $("#rFrom").onchange = e => { ROUTE.from = e.target.value; if (ROUTE.shown) computeAutoRoute(); else ROUTE_INFO.dist = null; renderPanel(); };
@@ -3859,7 +3883,7 @@ function portTideHtml(s) {
   const nx = H.ex.filter(e => e.ms > now - 20 * 6e4).slice(0, 5), hi = nx.find(e => e.type === "haute"), cf = hi ? coefBrest(hi.ms) : null;
   const day = (e) => { const d = e.t.slice(0, 10); return d === today ? "aujourd'hui" : d === tom ? "demain" : e.t.slice(8, 10) + "/" + e.t.slice(5, 7); };
   return `<div class="card" style="margin-top:8px"><h3>🌊 Marées</h3>
-    ${nx.map(e => `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #334155;font-size:12px"><span>${e.type === "haute" ? "🌕 Pleine mer" : "🌑 Basse mer"}</span><span><b>${e.t.slice(11, 16)}</b> <span class="muted">${day(e)}</span> · <b>${e.v.toFixed(2)} m</b></span></div>`).join("")}
+    ${nx.map(e => `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #DCE9E8;font-size:12px"><span>${e.type === "haute" ? "🌕 Pleine mer" : "🌑 Basse mer"}</span><span><b>${e.t.slice(11, 16)}</b> <span class="muted">${day(e)}</span> · <b>${e.v.toFixed(2)} m</b></span></div>`).join("")}
     </div>`;
 }
 function renderDrawer() {
@@ -3883,17 +3907,17 @@ function renderDrawer() {
     </div>` : ""}
     <div class="body">
       <p style="font-size:13px">${esc(s.desc)}</p>
-      <p style="font-size:11px;color:#fbbf24;border:1px dashed #b45309;border-radius:8px;padding:4px 8px;margin:6px 0">🧪 Mode démo : places, tarifs, profondeur et paiement sont fictifs.${s.approx?' Position approximative : ne pas utiliser pour naviguer.':''}</p>
+      <p style="font-size:11px;color:#C98400;border:1px dashed #b45309;border-radius:8px;padding:4px 8px;margin:6px 0">🧪 Mode démo : places, tarifs, profondeur et paiement sont fictifs.${s.approx?' Position approximative : ne pas utiliser pour naviguer.':''}</p>
       ${portTideHtml(s)}
       ${s.osm ? osmInfoHtml(s) : ""}
       <div class="card" style="margin-top:10px">
         <h3>🌬️ Fiabilité de l'abri <span class="chip ${a.ok?"free":"prem"}" style="margin-left:4px">${a.txt}</span></h3>${a.det?`<div class="muted" style="font-size:12px;margin:4px 0">${a.det}</div>`:""}
         <div class="wgrid">
-          <div class="wcell"><div class="l">Vent</div><div class="v" style="color:#22d3ee">${w.dir} ${w.wind} kt</div></div>
-          <div class="wcell"><div class="l">Rafales</div><div class="v" style="color:#fbbf24">${w.gust} kt</div></div>
-          <div class="wcell"><div class="l">Houle</div><div class="v" style="color:#38bdf8">${w.swell} m</div></div>
+          <div class="wcell"><div class="l">Vent</div><div class="v" style="color:#2A9A9D">${w.dir} ${w.wind} kt</div></div>
+          <div class="wcell"><div class="l">Rafales</div><div class="v" style="color:#C98400">${w.gust} kt</div></div>
+          <div class="wcell"><div class="l">Houle</div><div class="v" style="color:#2B7BB0">${w.swell} m</div></div>
           <div class="wcell"><div class="l">Air</div><div class="v">${w.air}°C</div></div>
-          <div class="wcell"><div class="l">Eau</div><div class="v" style="color:#38bdf8">${w.sea}°C</div></div>
+          <div class="wcell"><div class="l">Eau</div><div class="v" style="color:#2B7BB0">${w.sea}°C</div></div>
           <div class="wcell"><div class="l">Profondeur</div><div class="v">${depthTxt(s)}</div></div>
         </div>
       </div>
@@ -3915,7 +3939,7 @@ function renderDrawer() {
         </div>
         <p class="muted" style="margin-top:6px">Titulaire</p><input id="bName" placeholder="Antoine Martin" value="${esc(BOOK.name)}">
         <p class="muted" style="margin-top:6px">Numéro de carte</p><input id="bCard" placeholder="4242 4242 4242 4242" value="${BOOK.card}">
-        <div class="row" style="margin-top:8px"><span class="muted">Total estimé</span><b class="tot" style="color:#34d399">${s.price*BOOK.nights + Math.round(BOOK.loa*.5)} €</b></div>
+        <div class="row" style="margin-top:8px"><span class="muted">Total estimé</span><b class="tot" style="color:#1E9E62">${s.price*BOOK.nights + Math.round(BOOK.loa*.5)} €</b></div>
         <button class="btn green" id="bPay" ${BOOK.card.replace(/\D/g,"").length<12||!BOOK.name.trim()?"disabled":""} onclick="pay('${s.id}')">Payer et confirmer</button>
         
       </div>` : ""}
@@ -3927,7 +3951,7 @@ function renderDrawer() {
       </div>` : ""}
       ${s.amen ? `<h3 style="font-size:14px;margin-top:6px">Services</h3><div>${s.amen.map(a=>`<span class="chip">${esc(a)}</span>`).join("")}</div>` : ""}
       <h3 style="font-size:14px;margin-top:12px">Avis de la communauté <span class="stars">★ ${avg(s)}</span> <span class="muted">(${revs.length})</span></h3>
-      ${revs.map(r=>`<div class="rev"><div class="row"><b>${esc(r.user)}</b><span class="stars">${"★".repeat(r.stars)}<span style="color:#475569">${"★".repeat(5-r.stars)}</span></span></div>${esc(r.text)}<div class="muted">${r.date}</div></div>`).join("")}
+      ${revs.map(r=>`<div class="rev"><div class="row"><b>${esc(r.user)}</b><span class="stars">${"★".repeat(r.stars)}<span style="color:#C9D6D8">${"★".repeat(5-r.stars)}</span></span></div>${esc(r.text)}<div class="muted">${r.date}</div></div>`).join("")}
       <div class="rev" style="margin-top:10px">
         <div style="display:flex;gap:6px"><input id="rvUser" placeholder="Votre pseudo" style="flex:1"><select id="rvStars" style="width:80px">${[5,4,3,2,1].map(n=>`<option value="${n}">${"★".repeat(n)}</option>`).join("")}</select></div>
         <textarea id="rvText" placeholder="Votre expérience (abri, accueil, fond…)" rows="2" style="margin-top:6px"></textarea>
@@ -3970,7 +3994,7 @@ function submitReview(id) {
 // ================== VOLET IA ==================
 const AI_MODEL = "claude-sonnet-5-5";
 const AI = { msgs: [], busy: false };
-const AI_SYS = "Tu es l'assistant IA de Marwindapp, appli de navigation de plaisance en Bretagne (ports, météo, routage, communauté). Réponds en français, de façon concise et concrète, en t'appuyant sur le contexte fourni. N'invente aucune donnée absente du contexte. Les places libres, tarifs et profondeurs de l'appli sont des données de DÉMONSTRATION : dis-le quand tu les cites. Tu n'es pas une source officielle : pour toute décision de sécurité, renvoie vers Météo-France, le SHOM et les instructions nautiques. Quand on te demande un abri, recommande en priorité un port sûr du classement fourni, explique l'exposition au vent et la distance, et rappelle la VHF 16 en cas d'urgence.";
+const AI_SYS = "Tu es l'assistant IA de Marwind, appli de navigation de plaisance en Bretagne (ports, météo, routage, communauté). Réponds en français, de façon concise et concrète, en t'appuyant sur le contexte fourni. N'invente aucune donnée absente du contexte. Les places libres, tarifs et profondeurs de l'appli sont des données de DÉMONSTRATION : dis-le quand tu les cites. Tu n'es pas une source officielle : pour toute décision de sécurité, renvoie vers Météo-France, le SHOM et les instructions nautiques. Quand on te demande un abri, recommande en priorité un port sûr du classement fourni, explique l'exposition au vent et la distance, et rappelle la VHF 16 en cas d'urgence.";
 const AI_QUICK = {
   navily: ["Quel port me conseilles-tu ce soir ?", "Quel abri solide près de moi si le vent monte ?", "Compare les ports les moins chers avec de la place"],
   meteo: ["Résume la météo du point sélectionné", "Quels ports sont abrités de ce vent ?"],
@@ -4089,7 +4113,7 @@ function aiLog() {
 function renderAI() {
   const q = AI_QUICK[TAB] || AI_QUICK.ia;
   const all = Object.keys(AI_QUICK).filter(k => k !== "ia").flatMap(k => AI_QUICK[k]);
-  $("#panel").innerHTML = `<div class="card"><h3>🤖 Assistant Marwindapp</h3>
+  $("#panel").innerHTML = `<div class="card"><h3>🤖 Assistant Marwind</h3>
     <div class="muted" style="margin-top:4px">${aiKey() ? "IA connectée" : "Mode hors-ligne (sans clé API)"} · connaît ton port, ta météo, ta route et tes groupes.</div></div>
     <div class="qchips">${all.map((t, i) => `<button data-q="${i}">${esc(t)}</button>`).join("")}</div>
     <div id="aiLog"></div>
@@ -4117,11 +4141,11 @@ if (typeof L === "undefined") {
 // Mémorisé dans localStorage ("marwind_tuto") ; relançable depuis le menu ⋯ (bouton « Didacticiel »).
 const TUTO_STEPS = {
   welcome:[
-    ["⚓ Petit tour de l'appli", "Marwindapp est votre compagnon de pêche en bateau : ports, météo, marées, courants, route et coins de pêche, réunis sur une seule carte.<br><br>Ce petit guide vous montre l'essentiel. Chaque onglet aura ensuite sa propre explication, la première fois que vous l'ouvrez."],
+    ["⚓ Petit tour de l'appli", "Marwind est votre compagnon de pêche en bateau : ports, météo, marées, courants, route et coins de pêche, réunis sur une seule carte.<br><br>Ce petit guide vous montre l'essentiel. Chaque onglet aura ensuite sa propre explication, la première fois que vous l'ouvrez."],
     ["🗺️ La carte", "Déplacez-vous avec un doigt, zoomez avec deux doigts.<br>📍 recentre la carte sur votre position.<br><b>Appui long</b> (ou clic droit) sur la carte : signaler un danger à cet endroit.", ".fab"],
     ["⚠️ ➡️ Les boutons de la carte", "<b>⚠️</b> signale un danger (roche, filet, épave…) à votre position, pour prévenir les autres plaisanciers.<br><b>➡️</b> affiche les flèches de courant : leur sens et leur longueur indiquent la direction et la force (golfe du Morbihan compris).", ".rockbtn"],
     ["🧭 Les onglets", "Changez d'outil avec la barre d'onglets : Ports, Météo, Route, Pêche…<br>Le bouton <b>⋯ Plus</b> donne accès aux autres onglets, et permet de choisir vos favoris (★) dans la barre.", "#bnav|#tabs"],
-    ["❓ Besoin d'un rappel ?", "Vous pourrez relancer ce didacticiel à tout moment depuis <b>⋯ Plus → Didacticiel</b>.<br><br>⚠️ Marwindapp est une aide à la navigation : elle ne remplace pas les cartes marines officielles. Bonne navigation !"]
+    ["❓ Besoin d'un rappel ?", "Vous pourrez relancer ce didacticiel à tout moment depuis <b>⋯ Plus → Didacticiel</b>.<br><br>⚠️ Marwind est une aide à la navigation : elle ne remplace pas les cartes marines officielles. Bonne navigation !"]
   ],
   navily:[["⚓ Ports et mouillages", "Cherchez un port, une crique ou un mouillage par son nom, ou touchez-le sur la carte.<br>Pour chaque lieu : météo du moment, abri (✔ abrité ou ⚠️ exposé au vent), avis, et marées du jour avec le coefficient."]],
   meteo:[
