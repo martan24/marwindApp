@@ -326,6 +326,9 @@
   .boatpin { width:34px; height:34px; } .boatpin svg { width:34px; height:34px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
   body.dk #navQuit { background:#24506F; color:#DCE7EC; } body.dk #navRecenter { background:#11232F; color:#C3D3DC; }
   @media (max-width: 799px) { body.navmode .hudt .hv { font-size:22px; } body.navmode .hudt { padding:7px 7px 8px; } }
+  .wpact { width:26px; height:26px; border-radius:50%; border:3px solid #BC604B; background:rgba(188,96,75,.18); box-shadow:0 0 0 3px #fff; animation:tutoPulse 1.4s infinite; }
+  .hudt.rcap { background:var(--navy) !important; color:#fff !important; } .hudt.rcap .hl, .hudt.rcap .hs { color:#CFE3EA !important; }
+  body.dk .hudt.rcap { background:#24506F !important; }
   .hcsw { display:flex; align-items:center; gap:10px; margin-top:8px; cursor:pointer; font-weight:600; } .hcsw input { width:auto !important; min-height:0; flex:none; transform:scale(1.4); accent-color:#173C56; }
 </style>
 </head>
@@ -1686,7 +1689,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.08e";
+const APP_VERSION = "2026.12.08f";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -2219,13 +2222,28 @@ async function hudData() {
   }
   hudRender();
 }
+const RT = { pts:null, i:1, mk:null };   // suivi de route : waypoint actif, passage automatique au suivant
+function routePts() { return (ROUTE_INFO.pts && ROUTE_INFO.pts.length > 1) ? ROUTE_INFO.pts : (MANUAL.pts.length > 1 ? MANUAL.pts : null); }
+function routeGo() { RT.pts = null; hudGps(); navMode(true); hudRender(); }
 function hudNext() {
-  const pts = (ROUTE_INFO.pts && ROUTE_INFO.pts.length > 1) ? ROUTE_INFO.pts : (MANUAL.pts.length > 1 ? MANUAL.pts : null); if (!pts) return null;
+  const pts = routePts(); if (!pts) { RT.pts = null; if (RT.mk) { map.removeLayer(RT.mk); RT.mk = null; } return null; }
   const me = HUD.gps ? [HUD.gps.lat, HUD.gps.lon] : null;
-  if (!me) return { name:"Départ", d:null, b:null, last:false };
-  let k = 0, best = 1e9; pts.forEach((q, i) => { const d = distNM(me, q); if (d < best) { best = d; k = i; } });
-  const i = (best < 0.15 && k < pts.length - 1) ? k + 1 : (k < pts.length - 1 && distNM(me, pts[k + 1]) < distNM(pts[k], pts[k + 1]) ? k + 1 : k);
-  return { name: i === pts.length - 1 ? "Arrivée" : "Point " + i, d:distNM(me, pts[i]), b:bearingDeg(me, pts[i]), last:i === pts.length - 1 };
+  if (RT.pts !== pts || RT.n !== pts.length) {   // nouvelle route : on part du point le plus proche devant le bateau
+    RT.pts = pts; RT.n = pts.length; RT.i = 1;
+    if (me) { let k = 0, best = 1e9; pts.forEach((q, i) => { const d = distNM(me, q); if (d < best) { best = d; k = i; } }); RT.i = Math.min(pts.length - 1, Math.max(1, (k < pts.length - 1 && distNM(me, pts[k + 1]) < distNM(pts[k], pts[k + 1])) ? k + 1 : k)); }
+  }
+  let arrived = false;
+  if (me) while (RT.i < pts.length) {   // arrivée au waypoint (< 0,05 M ≈ 90 m) ou waypoint dépassé : on passe au suivant
+    const dWp = distNM(me, pts[RT.i]), nx = pts[RT.i + 1];
+    if (dWp < 0.05 || (nx && dWp < 0.3 && distNM(me, nx) < distNM(pts[RT.i], nx))) { if (RT.i === pts.length - 1) { arrived = true; break; } RT.i++; if (typeof flashBanner === "function") flashBanner("✅ Waypoint atteint : cap sur le point " + RT.i); } else break;
+  }
+  const wp = pts[RT.i], last = RT.i === pts.length - 1;
+  let rest = 0; for (let j = RT.i; j < pts.length - 1; j++) rest += distNM(pts[j], pts[j + 1]);
+  const icon = L.divIcon({ className:"", html:'<div class="wpact"></div>', iconSize:[26, 26], iconAnchor:[13, 13] });
+  if (!RT.mk) RT.mk = L.marker(wp, { icon, interactive:false, zIndexOffset:1500 }).addTo(map); else RT.mk.setLatLng(wp);
+  if (!me) return { name: last ? "Arrivée" : "WP " + RT.i, d:null, b:null, rest:null, last, arrived };
+  const d = distNM(me, wp);
+  return { name: last ? "Arrivée" : "WP " + RT.i + "/" + (pts.length - 1), d, b:bearingDeg(me, wp), rest:d + rest, last, arrived };
 }
 function hudRender() {
   const el = document.getElementById("hud"), wrap = document.getElementById("mapwrap"); if (!el) return;
@@ -2243,6 +2261,15 @@ function hudRender() {
   if (MOB.pt) { const me = HUD.gps ? [HUD.gps.lat, HUD.gps.lon] : null, mn = Math.round((Date.now() - MOB.t) / 6e4);
     const tl = me ? `${distNM(me, MOB.pt) < 1 ? Math.round(distNM(me, MOB.pt) * 1852) + "<small> m</small>" : distNM(me, MOB.pt).toFixed(2) + "<small> M</small>"}` : "MOB";
     el.innerHTML = tile("vent", "Vent", wv, ws, HUD.windAlert ? "alert" : "") + tile("maree", "Marée", tv, ts) + tile("bateau", "Bateau", bv, bs) + tile("mob", "MOB", tl, (me ? "cap " + String(Math.round(bearingDeg(me, MOB.pt))).padStart(3, "0") + "° · " : "") + "il y a " + mn + " min", "mobt"); return; }
+  if (N && !HUD.wx) {   // route suivie : cap au waypoint, vitesse, distance au waypoint, distance totale restante
+    const kt = G && G.sog !== null && !isNaN(G.sog) ? G.sog * 1.94384 : null, nm = x => x < 10 ? x.toFixed(1) : Math.round(x);
+    const eta = N.rest !== null && kt > 0.5 ? (h => h >= 1 ? Math.floor(h) + " h " + String(Math.round(h % 1 * 60)).padStart(2, "0") : Math.round(h * 60) + " min")(N.rest / kt) : "";
+    el.innerHTML = tile("cap", "Cap", N.b !== null ? `${String(Math.round(N.b)).padStart(3, "0")}<small>°</small>` : "—", N.b !== null && G && G.cog !== null && !isNaN(G.cog) && kt > 0.5 ? (d => Math.abs(d) < 5 ? "✓ dans l'axe" : (d > 0 ? "↻ " + Math.round(d) + "° droite" : "↺ " + Math.round(-d) + "° gauche"))(((N.b - G.cog + 540) % 360) - 180) : (G ? "vers " + N.name : "GPS ?"), "rcap")
+      + tile("bateau", "Vitesse", kt !== null ? `${kt.toFixed(1)}<small> nd</small>` : G ? "0.0<small> nd</small>" : "GPS", G && G.cog !== null && !isNaN(G.cog) && kt > 0.5 ? "cap " + String(Math.round(G.cog)).padStart(3, "0") + "°" : (G ? "à l'arrêt" : "toucher ici"))
+      + tile("route", N.last ? "Arrivée" : "Au WP", N.d !== null ? `${N.d < 1 ? Math.round(N.d * 1852) + "<small> m</small>" : nm(N.d) + "<small> M</small>"}` : "—", N.arrived ? "✅ arrivé !" : N.name)
+      + tile("total", "Restant", N.rest !== null ? `${nm(N.rest)}<small> M</small>` : "—", eta ? "ETA " + eta : "distance totale");
+    return;
+  }
   el.innerHTML = tile("vent", "Vent", wv, ws, HUD.windAlert ? "alert" : "") + tile("maree", "Marée", tv, ts) + tile("bateau", "Bateau", bv, bs) + tile("route", "Route", nv, ns);
 }
 function hudInit() {
@@ -2251,7 +2278,8 @@ function hudInit() {
   el.onclick = e => { const b = e.target.closest("[data-h]"); if (!b) return; const k = b.dataset.h;
     if (k === "vent" || k === "maree") { goTab("meteo"); navShow(); }
     else if (k === "bateau") { if (!HUD.gps) hudGps(); else map.setView([HUD.gps.lat, HUD.gps.lon], Math.max(map.getZoom(), 13)); }
-    else if (k === "route") { goTab("routage"); navShow(); }
+    else if (k === "route" || k === "total") { if (RT.pts) map.fitBounds(L.latLngBounds(RT.pts), { padding:[40, 40] }); else { goTab("routage"); navShow(); } }
+    else if (k === "cap") { HUD.wx = true; hudRender(); setTimeout(() => { HUD.wx = false; hudRender(); }, 8000); }
     else if (k === "mob" && MOB.pt) map.setView(MOB.pt, Math.max(map.getZoom(), 15)); };
   if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name:"geolocation" }).then(r => { if (r.state === "granted") hudGps(); }).catch(() => {});
   let t = null; map.on("moveend", () => { if (HUD.gps) return; clearTimeout(t); t = setTimeout(hudData, 1500); });
@@ -3893,10 +3921,10 @@ function renderPanel() {
         <p class="muted" style="margin:6px 0 4px">Arrivée</p>
         <select id="rTo">${SPOTS_AZ.filter(s=>!s.osm||s.id===ROUTE.from||s.id===ROUTE.to).map(s=>`<option value="${s.id}" ${s.id===ROUTE.to?"selected":""}>${esc(s.name)}</option>`).join("")}</select>
         <div class="row" style="margin-top:10px"><span class="muted">Distance (route mer)</span><b style="color:#173C56">${ROUTE_INFO.dist!==null?ROUTE_INFO.dist+" milles":"—"}</b></div>
-        <div class="row"><span class="muted">Durée estimée à ${SPEED} kt</span><b style="color:#34d399">${eta(ROUTE_INFO.dist,SPEED)}</b></div>
+        <div class="row"><span class="muted">Durée estimée à ${SPEED} kt</span><b style="color:#1E9E62">${eta(ROUTE_INFO.dist,SPEED)}</b></div>
         <div class="row"><span class="muted">Zone Météo-France</span><span style="font-size:12px">${zone(lastLon)}</span></div>
         ${ROUTE.shown && ROUTE_INFO.marks ? `<div class="muted" style="font-size:11px;margin-top:6px">⚓ ${esc(ROUTE_INFO.marks)}</div>` : ""}
-        <button class="btn" onclick="ROUTE.shown=true;computeAutoRoute();renderPanel()">Tracer la route sur la carte</button>
+        <button class="btn" onclick="ROUTE.shown=true;computeAutoRoute();renderPanel()">Tracer la route sur la carte</button>${(RMODE === "auto" ? (ROUTE_INFO.pts && ROUTE_INFO.pts.length > 1) : MANUAL.pts.length > 1) ? `<button class="btn" style="background:#BC604B;font-size:15px" onclick="routeGo()">▶ Suivre cette route</button>` : ""}
         <p class="muted" style="font-size:10px;line-height:1.4;margin-top:6px">Route indicative : elle laisse les balises latérales du bon côté (IALA A : rouge à bâbord en entrant au port, verte à tribord ; l'inverse en sortant) et contourne les cardinales d'après OpenSeaMap, données non exhaustives. Ne remplace pas les cartes marines officielles ni le jugement du chef de bord.</p>
         <button class="btn" style="background:#B3412F" onclick="clearAllRoutes()" ${ROUTE.shown||hasRoute()?"":"disabled"}>✕ Effacer le routage</button>
         `
@@ -3905,11 +3933,12 @@ function renderPanel() {
         <button class="btn" onclick="toggleManualPts()">${MANUAL.on?"⏸ Terminer la pose":"✏️ Poser mes waypoints"}</button>
         <div class="row" style="margin-top:8px"><span class="muted">Waypoints posés</span><b style="color:#173C56">${MANUAL.pts.length}</b></div>
         <div class="row"><span class="muted">Distance totale</span><b style="color:#173C56">${dist!==null?dist+" milles":"—"}</b></div>
-        <div class="row"><span class="muted">Durée estimée à ${SPEED} kt</span><b style="color:#34d399">${eta(dist,SPEED)}</b></div>
+        <div class="row"><span class="muted">Durée estimée à ${SPEED} kt</span><b style="color:#1E9E62">${eta(dist,SPEED)}</b></div>
         <div style="display:flex;gap:6px;margin-top:8px">
           <button class="btn" style="margin:0" onclick="undoManualPt()" ${MANUAL.pts.length?"":"disabled"}>↩ Dernier</button>
           <button class="btn" style="margin:0;background:#B3412F" onclick="clearManual()" ${MANUAL.pts.length?"":"disabled"}>🗑 Effacer</button>
         </div>
+        ${(RMODE === "auto" ? (ROUTE_INFO.pts && ROUTE_INFO.pts.length > 1) : MANUAL.pts.length > 1) ? `<button class="btn" style="background:#BC604B;font-size:15px" onclick="routeGo()">▶ Suivre cette route</button>` : ""}
         <button class="btn" style="background:#B3412F" onclick="clearAllRoutes()" ${hasRoute()||MANUAL.on?"":"disabled"}>✕ Effacer le routage</button>`}
       </div>
       <div class="card"><h3>Fichiers météo recommandés</h3>
@@ -4116,7 +4145,7 @@ function drawAutoRoute(path) {
   });
   map.fitBounds(pl.getBounds().pad(0.25));
 }
-function clearAutoRoute() { routeLayers.forEach(l => map.removeLayer(l)); routeLayers = []; ROUTE_INFO.pts = null; updateClearBtn(); }
+function clearAutoRoute() { routeLayers.forEach(l => map.removeLayer(l)); routeLayers = []; ROUTE_INFO.pts = null; updateClearBtn(); setTimeout(hudRender, 0); }
 // ---- routage manuel : waypoints posés à la souris ----
 let manualLine = null;
 function redrawManualRoute() {
@@ -4169,7 +4198,7 @@ function addManualPoint(lat, lon) {
   }
   redrawManualRoute(); renderPanel();
 }
-function clearManualRoute() { manualLayers.forEach(l => map.removeLayer(l)); manualLayers = []; updateClearBtn(); }
+function clearManualRoute() { manualLayers.forEach(l => map.removeLayer(l)); manualLayers = []; updateClearBtn(); setTimeout(hudRender, 0); }
 function setMode(m) {
   if (RMODE !== m) { clearAutoRoute(); clearManualRoute(); ROUTE_INFO.dist = null; }
   RMODE = m; MANUAL.on = false; ROUTE.shown = false; updateBanner(); updateClearBtn(); renderPanel();
