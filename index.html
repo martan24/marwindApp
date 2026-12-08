@@ -301,6 +301,18 @@
   body.hc:not(.dk) .hudt { border:2px solid #173C56; }
   @media (max-width: 799px) { #hud { left:8px; right:8px; top:8px; gap:5px; } #mapwrap.hudon .leaflet-top { top:70px; } .hudt { padding:6px 7px; } .hudt .hv { font-size:18px; } .hudt .hs { font-size:11px; } }
   @media (max-width: 380px) { .hudt .hl { font-size:9px; letter-spacing:.02em; } .hudt .hv { font-size:16px; } }
+  /* ---- bouton d'actions rapides (au pouce) ---- */
+  #qa { position:absolute; z-index:1002; right:10px; bottom:94px; display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
+  #qaBtn { width:60px; height:60px; border-radius:20px; border:none; background:var(--brick); color:#fff; box-shadow:0 6px 18px rgba(188,96,75,.45); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform .15s; }
+  #qaBtn svg { width:30px; height:30px; transition:transform .2s; } #qa.open #qaBtn svg { transform:rotate(45deg); }
+  #qaMenu { display:flex; flex-direction:column; align-items:flex-end; gap:8px; } #qaMenu[hidden] { display:none; }
+  .qai { display:flex; align-items:center; gap:10px; min-height:52px; padding:0 16px 0 8px; border:none; border-radius:16px; background:#fff; color:var(--navy); font:600 15px Inter,system-ui,sans-serif; box-shadow:0 4px 14px rgba(23,60,86,.25); cursor:pointer; animation:tutoIn .15s ease-out; }
+  .qai span { width:38px; height:38px; border-radius:12px; background:var(--foam); display:flex; align-items:center; justify-content:center; font-size:20px; }
+  .qai.mob { background:#B3412F; color:#fff; } .qai.mob span { background:rgba(255,255,255,.18); }
+  .hudt.mobt { background:#B3412F !important; color:#fff !important; } .hudt.mobt .hl, .hudt.mobt .hs { color:#FCE3DC !important; } .hudt.mobt .hl i { background:#fff; }
+  .mobpin { width:30px; height:30px; border-radius:50%; background:#B3412F; border:3px solid #fff; box-shadow:0 0 0 4px rgba(179,65,47,.35); color:#fff; font:800 11px/24px Inter,sans-serif; text-align:center; animation:tutoPulse 1.2s infinite; }
+  body.dk .qai { background:#11232F; color:#C3D3DC; } body.dk .qai span { background:#0A1620; } body.dk #qaBtn { background:#9A4C3B; }
+  @media (max-width: 799px) { #qa { bottom:90px; } }
   .hcsw { display:flex; align-items:center; gap:10px; margin-top:8px; cursor:pointer; font-weight:600; } .hcsw input { width:auto !important; min-height:0; flex:none; transform:scale(1.4); accent-color:#173C56; }
 </style>
 </head>
@@ -337,6 +349,7 @@
       <button id="clearRoute" onclick="clearAllRoutes()" title="Effacer le routage et naviguer librement">✕ Effacer le routage</button>
       <div id="hud" hidden></div>
       <div id="map"></div>
+      <div id="qa"><div id="qaMenu" hidden></div><button id="qaBtn" aria-label="Actions rapides" title="Actions rapides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <button id="fabLoc" class="fab" onclick="locateMe()" title="Ma position" aria-label="Ma position">📍</button>
     </main>
     <aside id="drawer"></aside>
@@ -2213,6 +2226,9 @@ function hudRender() {
   if (G) { const kt = G.sog !== null && !isNaN(G.sog) ? G.sog * 1.94384 : null; bv = kt !== null ? `${kt.toFixed(1)}<small> nd</small>` : "0.0<small> nd</small>"; bs = G.cog !== null && !isNaN(G.cog) && kt > 0.5 ? `cap ${String(Math.round(G.cog)).padStart(3, "0")}°` : "à l'arrêt"; }
   const N = hudNext(); let nv = "—", ns = "pas de route";
   if (N) { nv = N.d !== null ? `${N.d < 10 ? N.d.toFixed(1) : Math.round(N.d)}<small> M</small>` : "—"; ns = N.b !== null ? `${N.name} · ${String(Math.round(N.b)).padStart(3, "0")}°` : N.name + " · GPS ?"; }
+  if (MOB.pt) { const me = HUD.gps ? [HUD.gps.lat, HUD.gps.lon] : null, mn = Math.round((Date.now() - MOB.t) / 6e4);
+    const tl = me ? `${distNM(me, MOB.pt) < 1 ? Math.round(distNM(me, MOB.pt) * 1852) + "<small> m</small>" : distNM(me, MOB.pt).toFixed(2) + "<small> M</small>"}` : "MOB";
+    el.innerHTML = tile("vent", "Vent", wv, ws, HUD.windAlert ? "alert" : "") + tile("maree", "Marée", tv, ts) + tile("bateau", "Bateau", bv, bs) + tile("mob", "MOB", tl, (me ? "cap " + String(Math.round(bearingDeg(me, MOB.pt))).padStart(3, "0") + "° · " : "") + "il y a " + mn + " min", "mobt"); return; }
   el.innerHTML = tile("vent", "Vent", wv, ws, HUD.windAlert ? "alert" : "") + tile("maree", "Marée", tv, ts) + tile("bateau", "Bateau", bv, bs) + tile("route", "Route", nv, ns);
 }
 function hudInit() {
@@ -2221,11 +2237,41 @@ function hudInit() {
   el.onclick = e => { const b = e.target.closest("[data-h]"); if (!b) return; const k = b.dataset.h;
     if (k === "vent" || k === "maree") { goTab("meteo"); navShow(); }
     else if (k === "bateau") { if (!HUD.gps) hudGps(); else map.setView([HUD.gps.lat, HUD.gps.lon], Math.max(map.getZoom(), 13)); }
-    else if (k === "route") { goTab("routage"); navShow(); } };
+    else if (k === "route") { goTab("routage"); navShow(); }
+    else if (k === "mob" && MOB.pt) map.setView(MOB.pt, Math.max(map.getZoom(), 15)); };
   if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name:"geolocation" }).then(r => { if (r.state === "granted") hudGps(); }).catch(() => {});
   let t = null; map.on("moveend", () => { if (HUD.gps) return; clearTimeout(t); t = setTimeout(hudData, 1500); });
   setInterval(() => { if (!document.hidden) hudData(); }, 60000);
   hudRender(); hudData();
+}
+// ================== actions rapides au pouce + homme à la mer ==================
+const MOB = { pt:null, t:0, mk:null };
+try { const m = JSON.parse(localStorage.getItem("marwind_mob") || "null"); if (m && m.pt) Object.assign(MOB, m); } catch (e) {}
+function qaItems() {
+  return [
+    MOB.pt ? ["mob", "✅", "Fin de l'homme à la mer", "mobOff()"] : ["mob", "🆘", "Homme à la mer", "mobOn()"],
+    ["", "⚠️", "Signaler un danger ici", "rockHere()"],
+    ["", "📸", "Noter une prise", "fishPickFile(true)"],
+    ["", "🧭", "Tracer une route", "goTab('routage');navShow()"],
+    ["", "🌬️", "Météo ici", "goTab('meteo');navShow()"],
+  ];
+}
+function qaOpen(o) { const m = $("#qaMenu"), w = $("#qa"); if (!m) return; m.hidden = !o; w.classList.toggle("open", o);
+  if (o) m.innerHTML = qaItems().reverse().map(([c, i, l, f]) => `<button class="qai ${c}" onclick="qaOpen(false);${f}"><span>${i}</span>${l}</button>`).join(""); }
+function qaInit() { const w = $("#qa"); if (!w) return; L.DomEvent.disableClickPropagation(w); $("#qaBtn").onclick = () => qaOpen($("#qaMenu").hidden); map.on("click", () => qaOpen(false)); mobDraw(); }
+async function mobOn() {
+  let p = HUD.gps && Date.now() - HUD.gps.t < 30000 ? { lat:HUD.gps.lat, lon:HUD.gps.lon } : null;
+  if (!p) { flashBanner("🆘 Position GPS en cours…"); p = await getUserPos(true); }
+  if (!p) { const c = map.getCenter(); p = { lat:c.lat, lon:c.lng }; flashBanner("⚠️ GPS indisponible : point posé au centre de la carte"); }
+  MOB.pt = [p.lat, p.lon]; MOB.t = Date.now(); try { localStorage.setItem("marwind_mob", JSON.stringify({ pt:MOB.pt, t:MOB.t })); } catch (e) {}
+  hudGps(); if (!HUD.on) hudSet(true); mobDraw(); map.setView(MOB.pt, Math.max(map.getZoom(), 14));
+  flashBanner("🆘 Point HOMME À LA MER enregistré à " + new Date(MOB.t).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }) + ". Urgence : VHF canal 16 ou 196 (CROSS).");
+}
+function mobOff() { MOB.pt = null; try { localStorage.removeItem("marwind_mob"); } catch (e) {} mobDraw(); }
+function mobDraw() {
+  if (MOB.mk) { map.removeLayer(MOB.mk); MOB.mk = null; }
+  if (MOB.pt) MOB.mk = L.marker(MOB.pt, { icon:L.divIcon({ className:"", html:'<div class="mobpin">MOB</div>', iconSize:[30, 30], iconAnchor:[15, 15] }), zIndexOffset:2000 }).addTo(map);
+  hudRender();
 }
 function initMap() {
   map = L.map("map", { center:[48.3,-3.2], zoom:8, zoomControl:true });
@@ -2254,7 +2300,7 @@ function initMap() {
   mwLayers([["uni", "Carte marine", "hors ligne", uni], ["clair", "Plan clair", "idéal profondeurs", clair], ["planign", "Plan IGN", "", planign], ["orthoign", "Photo IGN", "aérienne", orthoign], ["sat", "Satellite", "", sat], ["rues", "Plan rues", "Esri", rues], ["carto", "Plan CARTO", "", carto], ["osm", "Plan OSM", "", osm]],
     [["seamark", "Balises OpenSeaMap", "Bouées, chenaux, phares", seamark], ["fish", "Mes prises", "Mon carnet de pêche", FISH.layer]]);
   L.control.scale({ metric:true }).addTo(map);
-  setTimeout(hudInit, 300); favsLoad(); aisLoad(); navBuild(); aisInit(); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
+  setTimeout(() => { hudInit(); qaInit(); }, 300); favsLoad(); aisLoad(); navBuild(); aisInit(); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
   initBathy(); watchMapSize(); tilesInit(); setTimeout(() => { if (BATHY.on) bathyBuild(); bnavSync(); welcome(); }, 500); map.createPane("fish").style.zIndex = 650; FISH.layer.addTo(map); fishInit();
 
   spotLayer = L.layerGroup();
