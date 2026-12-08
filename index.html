@@ -313,6 +313,26 @@
   .mobpin { width:30px; height:30px; border-radius:50%; background:#B3412F; border:3px solid #fff; box-shadow:0 0 0 4px rgba(179,65,47,.35); color:#fff; font:800 11px/24px Inter,sans-serif; text-align:center; animation:tutoPulse 1.2s infinite; }
   body.dk .qai { background:#11232F; color:#C3D3DC; } body.dk .qai span { background:#0A1620; } body.dk #qaBtn { background:#9A4C3B; }
   @media (max-width: 799px) { #qa { bottom:90px; } }
+  /* ---- alarme de mouillage (onglet Ancre) ---- */
+  .ancpin { width:34px; height:34px; border-radius:50%; background:var(--navy); border:3px solid #fff; box-shadow:0 2px 8px rgba(23,60,86,.4); color:#fff; font-size:17px; line-height:28px; text-align:center; }
+  body.dk .ancpin { background:#24506F; }
+  .anclive { text-align:center; padding:6px 0 2px; } .anclive .big { font-size:46px; font-weight:800; line-height:1.05; color:var(--navy); font-variant-numeric:tabular-nums; } .anclive .big small { font-size:20px; font-weight:700; }
+  .anclive .st { display:inline-block; margin-top:6px; padding:5px 12px; border-radius:20px; font-size:14px; font-weight:700; background:var(--mist); color:var(--navy); }
+  .anclive .st.ok { background:#D6F0EC; color:#14683F; } .anclive .st.bad { background:#B3412F; color:#fff; } .anclive .st.warn { background:#F6E3C5; color:#7A4A10; }
+  body.dk .anclive .st.ok { background:#123A33; color:#8FD9B6; } body.dk .anclive .st.warn { background:#3A2C14; color:#E9C27E; }
+  .ancbar { height:12px; border-radius:6px; background:var(--mist); overflow:hidden; margin:10px 0 4px; } .ancbar i { display:block; height:100%; background:var(--turq); border-radius:6px; transition:width .4s; } .ancbar i.hot { background:var(--brick); }
+  .ancbig { min-height:56px; font-size:17px !important; border-radius:14px !important; }
+  .ancbig.red { background:var(--brick) !important; } .ancbig.red:hover { background:#A5513E !important; }
+  .ancr { display:flex; align-items:center; gap:10px; } .ancr button { width:56px; height:56px; flex:none; border-radius:14px; border:none; background:var(--mist); color:var(--navy); font-size:26px; font-weight:700; cursor:pointer; }
+  .ancr .v { flex:1; text-align:center; font-size:34px; font-weight:800; color:var(--navy); } .ancr .v small { font-size:16px; }
+  #ancRange { width:100%; margin:12px 0 4px; accent-color:var(--turqd); height:28px; }
+  #ancAlarm { position:fixed; inset:0; z-index:6000; background:#B3412F; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center; font-family:Inter,system-ui,sans-serif; animation:ancFlash 1s infinite; }
+  #ancAlarm[hidden] { display:none; } #ancAlarm.gps { background:#7A4A10; }
+  #ancAlarm h2 { margin:0; font-size:34px; font-weight:800; } #ancAlarm p { margin:0; font-size:19px; max-width:440px; } #ancAlarm .d { font-size:64px; font-weight:800; line-height:1; }
+  #ancAlarm button { min-height:64px; width:min(360px, 90vw); border:none; border-radius:18px; font:700 19px Inter,system-ui,sans-serif; cursor:pointer; background:#fff; color:#8E2E1F; }
+  #ancAlarm button.sec { background:rgba(255,255,255,.18); color:#fff; box-shadow:inset 0 0 0 2px rgba(255,255,255,.7); min-height:56px; font-size:17px; }
+  @keyframes ancFlash { 50% { filter:brightness(1.25); } }
+  .hudt.anct .hl i { background:var(--turq); } .hudt.ancbad { background:#B3412F !important; color:#fff !important; } .hudt.ancbad .hl, .hudt.ancbad .hs { color:#FCE3DC !important; }
   /* ---- mode navigation plein écran ---- */
   #navx { display:none; }
   body.navmode header, body.navmode #bnav, body.navmode #left, body.navmode #drawer, body.navmode #panelToggle { display:none !important; }
@@ -1783,7 +1803,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.08g";
+const APP_VERSION = "2026.12.08h";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -1857,7 +1877,7 @@ window.addEventListener("unhandledrejection", e => { DEV.log.unshift({ t:Date.no
 { const f0 = window.fetch.bind(window); window.fetch = (...a) => DEV.offline ? Promise.reject(new TypeError("hors ligne simulé (espace développeur)")) : f0(...a); }
 // ---- interface mobile : barre du bas, feuille coulissante, accès rapide ----
 
-const TABNAMES = { ais:"Bateaux (AIS)", navily:"Ports et mouillages", meteo:"Météo & marées", routage:"Routage", social:"Communauté", fonds:"Fonds marins", data:"Données hors ligne", fish:"Pêche", ia:"Assistant IA", more:"Menu", account:"Mon compte", dev:"Espace développeur" };
+const TABNAMES = { ais:"Bateaux (AIS)", navily:"Ports et mouillages", meteo:"Météo & marées", routage:"Routage", social:"Communauté", fonds:"Fonds marins", data:"Données hors ligne", fish:"Pêche", anc:"Alarme de mouillage", ia:"Assistant IA", more:"Menu", account:"Mon compte", dev:"Espace développeur" };
 const isMobile = () => window.innerWidth < 800;
 function sheetSet(st) {
   const L = $("#left"); L.classList.toggle("hidden", st === "closed"); L.classList.toggle("full", st === "full");
@@ -2120,11 +2140,11 @@ async function rockDbSave() {
   devUi();
 }
 // ================== barre d'onglets personnalisable ==================
-const ALLTABS = { navily:["⚓", "Ports"], routage:["🧭", "Route"], meteo:["🌬️", "Météo"], fish:["🎣", "Pêche"], ais:["🚢", "Bateaux"], fonds:["🌊", "Fonds"], social:["👥", "Communauté"], data:["📥", "Hors ligne"], ia:["🤖", "Assistant"], account:["👤", "Compte"], dev:["🛠️", "Dév"] };
-const FAV_MAX = 5; let FAVS = ["navily", "routage", "meteo", "fish"];
+const ALLTABS = { navily:["⚓", "Ports"], routage:["🧭", "Route"], meteo:["🌬️", "Météo"], fish:["🎣", "Pêche"], anc:["⚓", "Ancre"], ais:["🚢", "Bateaux"], fonds:["🌊", "Fonds"], social:["👥", "Communauté"], data:["📥", "Hors ligne"], ia:["🤖", "Assistant"], account:["👤", "Compte"], dev:["🛠️", "Dév"] };
+const FAV_MAX = 5; let FAVS = ["navily", "routage", "meteo", "anc"];
 function favsLoad() { try { const a = JSON.parse(localStorage.getItem("marwind_favs") || "null"); if (Array.isArray(a)) FAVS = a.filter(x => ALLTABS[x]).slice(0, FAV_MAX); } catch (e) {} }
 function favsSave() { try { localStorage.setItem("marwind_favs", JSON.stringify(FAVS)); } catch (e) {} }
-const NAVICO = {carte:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',navily:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 10h8"/><path d="M4 13a8 8 0 0 0 16 0"/>',routage:'<path d="M4 11l16-7-7 16-2-7z"/>',meteo:'<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3 3 0 0 0 7 18z"/><path d="M17 3v2M21.5 6.5l-1.5 1.5"/>',fish:'<path d="M3 12c3-5 9-6 13-3l5-3-1.5 6L21 18l-5-3c-4 3-10 2-13-3z"/><circle cx="8" cy="11" r=".8" fill="currentColor"/>',ais:'<path d="M3 15l2 5h14l2-5z"/><path d="M6 15V9h12v6M12 9V4"/>',fonds:'<path d="M2 8c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1M2 14c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1M2 20c2.5-2 5-2 7.5 0s5 2 7.5 0"/>',social:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',data:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',ia:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',account:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',dev:'<path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L3.5 17.5l3 3 5.8-5.8a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.4-.6-.6-2.4z"/>',more:'<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'};
+const NAVICO = {anc:'<circle cx="12" cy="12" r="9" stroke-dasharray="3.2 2.6"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 12l5.5-4.5"/>',carte:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',navily:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 10h8"/><path d="M4 13a8 8 0 0 0 16 0"/>',routage:'<path d="M4 11l16-7-7 16-2-7z"/>',meteo:'<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3 3 0 0 0 7 18z"/><path d="M17 3v2M21.5 6.5l-1.5 1.5"/>',fish:'<path d="M3 12c3-5 9-6 13-3l5-3-1.5 6L21 18l-5-3c-4 3-10 2-13-3z"/><circle cx="8" cy="11" r=".8" fill="currentColor"/>',ais:'<path d="M3 15l2 5h14l2-5z"/><path d="M6 15V9h12v6M12 9V4"/>',fonds:'<path d="M2 8c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1M2 14c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1M2 20c2.5-2 5-2 7.5 0s5 2 7.5 0"/>',social:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',data:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',ia:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',account:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',dev:'<path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L3.5 17.5l3 3 5.8-5.8a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.4-.6-.6-2.4z"/>',more:'<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'};
 const navIco = n => NAVICO[n] ? `<svg class="nico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NAVICO[n]}</svg>` : "";
 function navBuild() {
   const items = [["carte", "🗺️", "Carte"], ...FAVS.filter(t => t !== "dev" || isDev()).map(t => [t, ALLTABS[t][0], ALLTABS[t][1]]), ["more", "⋯", "Plus"]];
@@ -2300,9 +2320,9 @@ function hudPoint() { if (HUD.gps && Date.now() - HUD.gps.t < 120000) return [HU
 function hudGps() {
   if (HUD.watch !== null || !navigator.geolocation) return;
   HUD.watch = navigator.geolocation.watchPosition(p => {
-    const prev = HUD.gps, now = { lat:p.coords.latitude, lon:p.coords.longitude, t:Date.now(), sog:p.coords.speed, cog:p.coords.heading };
+    const prev = HUD.gps, now = { lat:p.coords.latitude, lon:p.coords.longitude, t:Date.now(), sog:p.coords.speed, cog:p.coords.heading, acc:p.coords.accuracy };
     if ((now.sog === null || isNaN(now.sog)) && prev && now.t - prev.t > 4000) { const d = distNM([prev.lat, prev.lon], [now.lat, now.lon]); now.sog = d * 1852 / ((now.t - prev.t) / 1000); if (d > 0.005) now.cog = bearingDeg([prev.lat, prev.lon], [now.lat, now.lon]); }
-    HUD.gps = now; USERPOS = { lat:now.lat, lon:now.lon, t:now.t }; hudRender(); hudData(); navBoat(); trkPoint(now);
+    HUD.gps = now; USERPOS = { lat:now.lat, lon:now.lon, t:now.t }; hudRender(); hudData(); navBoat(); trkPoint(now); ancCheck();
   }, () => { HUD.gpsErr = true; hudRender(); }, { enableHighAccuracy:true, maximumAge:5000, timeout:20000 });
 }
 async function hudData() {
@@ -2364,6 +2384,7 @@ function hudRender() {
       + tile("total", "Restant", N.rest !== null ? `${nm(N.rest)}<small> M</small>` : "—", eta ? "ETA " + eta : "distance totale");
     return;
   }
+  if (ANC.pt) { const d = ancDist(); el.innerHTML = tile("vent", "Vent", wv, ws, HUD.windAlert ? "alert" : "") + tile("maree", "Marée", tv, ts) + tile("bateau", "Bateau", bv, bs) + tile("anc", "Ancre", d !== null ? Math.round(d) + "<small> m</small>" : "—", (ANC.on ? "rayon " : "pause · ") + ANC.r + " m", ANC.alarm === "out" ? "ancbad" : "anct"); return; }
   el.innerHTML = tile("vent", "Vent", wv, ws, HUD.windAlert ? "alert" : "") + tile("maree", "Marée", tv, ts) + tile("bateau", "Bateau", bv, bs) + tile("route", "Route", nv, ns);
 }
 function hudInit() {
@@ -2374,6 +2395,7 @@ function hudInit() {
     else if (k === "bateau") { if (!HUD.gps) hudGps(); else map.setView([HUD.gps.lat, HUD.gps.lon], Math.max(map.getZoom(), 13)); }
     else if (k === "route" || k === "total") { if (RT.pts) map.fitBounds(L.latLngBounds(RT.pts), { padding:[40, 40] }); else { goTab("routage"); navShow(); } }
     else if (k === "cap") { HUD.wx = true; hudRender(); setTimeout(() => { HUD.wx = false; hudRender(); }, 8000); }
+    else if (k === "anc") { goTab("anc"); navShow(); }
     else if (k === "mob" && MOB.pt) map.setView(MOB.pt, Math.max(map.getZoom(), 15)); };
   if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name:"geolocation" }).then(r => { if (r.state === "granted") hudGps(); }).catch(() => {});
   let t = null; map.on("moveend", () => { if (HUD.gps) return; clearTimeout(t); t = setTimeout(hudData, 1500); });
@@ -2388,6 +2410,7 @@ function qaItems() {
     MOB.pt ? ["mob", "✅", "Fin de l'homme à la mer", "mobOff()"] : ["mob", "🆘", "Homme à la mer", "mobOn()"],
     NAV.on ? ["", "🗺️", "Quitter la navigation", "navMode(false)"] : ["", "⛵", "Mode navigation", "navMode(true)"],
     TRK.on ? ["", "⏹", "Arrêter la trace", "trkStop()"] : ["", "⏺", "Enregistrer ma trace", "trkStart()"],
+    ANC.pt ? ["", "⚓", "Alarme de mouillage", "goTab('anc');navShow()"] : ["", "⚓", "Ancre mouillée ici", "ancDropHere();goTab('anc')"],
     ["", "⚠️", "Signaler un danger ici", "rockHere()"],
     ["", "📸", "Noter une prise", "fishPickFile(true)"],
     ["", "🧭", "Tracer une route", "goTab('routage');navShow()"],
@@ -2435,6 +2458,158 @@ function navBoat() {   // bateau = flèche orientée selon le cap GPS
   if (NAV.on && NAV.follow) map.panTo(ll, { animate:true });
 }
 document.addEventListener("visibilitychange", async () => { if (NAV.on && !document.hidden && !NAV.lock) { try { NAV.lock = await navigator.wakeLock.request("screen"); } catch (e) {} } else if (document.hidden) NAV.lock = null; });
+// ================== alarme de mouillage : cercle d'évitage autour de l'ancre, alarme sonore + vibration ==================
+const ANC = { pt:null, r:40, on:false, t:0, out:0, alarm:"", snooze:0, lock:null, ctx:null, beep:null, circle:null, mk:null, line:null, path:[], pathL:null, chain:"", depth:"", placing:false, tick:null, lastOk:0 };
+try { const a = JSON.parse(localStorage.getItem("marwind_anchor") || "null"); if (a) { ANC.pt = a.pt || null; ANC.r = a.r || 40; ANC.on = !!(a.on && a.pt); ANC.t = a.t || 0; ANC.chain = a.chain || ""; ANC.depth = a.depth || ""; ANC.path = Array.isArray(a.path) ? a.path : []; } } catch (e) {}
+function ancSave() { try { localStorage.setItem("marwind_anchor", JSON.stringify({ pt:ANC.pt, r:ANC.r, on:ANC.on, t:ANC.t, chain:ANC.chain, depth:ANC.depth, path:ANC.path.slice(-300) })); } catch (e) {} }
+const ancM = (a, b) => distNM(a, b) * 1852;
+function ancFix() { return HUD.gps && Date.now() - HUD.gps.t < 60000 ? HUD.gps : null; }
+function ancDist() { const g = ancFix(); return g && ANC.pt ? ancM(ANC.pt, [g.lat, g.lon]) : null; }
+// --- son : bips générés par le téléphone (pas de fichier), il faut un premier toucher pour l'autoriser ---
+function ancAudio() { try { if (!ANC.ctx) ANC.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ANC.ctx.state === "suspended") ANC.ctx.resume(); } catch (e) {} return ANC.ctx; }
+function ancTone(f, d, at) { const c = ANC.ctx; if (!c) return; const o = c.createOscillator(), g = c.createGain(); o.type = "square"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.5, at + 0.02); g.gain.setValueAtTime(0.5, at + d - 0.03); g.gain.exponentialRampToValueAtTime(0.0001, at + d); o.connect(g); g.connect(c.destination); o.start(at); o.stop(at + d + 0.02); }
+function ancSound(on, kind) {
+  clearInterval(ANC.beep); ANC.beep = null; try { navigator.vibrate && navigator.vibrate(0); } catch (e) {}
+  if (!on) return; ancAudio();
+  const play = () => { const c = ANC.ctx; if (c) { const t = c.currentTime + 0.02; if (kind === "gps") { ancTone(520, 0.35, t); ancTone(520, 0.35, t + 0.6); } else { ancTone(1046, 0.18, t); ancTone(784, 0.18, t + 0.22); ancTone(1046, 0.18, t + 0.44); ancTone(784, 0.18, t + 0.66); } }
+    try { navigator.vibrate && navigator.vibrate(kind === "gps" ? [400, 300, 400] : [600, 200, 600, 200, 600]); } catch (e) {} };
+  play(); ANC.beep = setInterval(play, kind === "gps" ? 3000 : 1200);
+}
+// --- carte : ancre (déplaçable), cercle d'évitage, ligne ancre → bateau, trace des mouvements ---
+function ancDraw() {
+  if (!map) return;
+  if (!ANC.pt) { ["circle", "mk", "line", "pathL"].forEach(k => { if (ANC[k]) { map.removeLayer(ANC[k]); ANC[k] = null; } }); hudRender(); return; }
+  const col = ANC.alarm === "out" ? "#BC604B" : "#2A9A9D";
+  if (!ANC.circle) ANC.circle = L.circle(ANC.pt, { radius:ANC.r, color:col, weight:3, dashArray:"8 6", fillColor:"#54C3C5", fillOpacity:.12, interactive:false }).addTo(map);
+  else { ANC.circle.setLatLng(ANC.pt); ANC.circle.setRadius(ANC.r); ANC.circle.setStyle({ color:col, fillColor:ANC.alarm === "out" ? "#BC604B" : "#54C3C5" }); }
+  if (!ANC.mk) { ANC.mk = L.marker(ANC.pt, { icon:L.divIcon({ className:"", html:'<div class="ancpin">⚓</div>', iconSize:[34, 34], iconAnchor:[17, 17] }), draggable:true, zIndexOffset:1800, title:"Ancre : faites glisser pour corriger sa position" }).addTo(map);
+    ANC.mk.on("dragend", e => { const l = e.target.getLatLng(); ANC.pt = [l.lat, l.lng]; ANC.out = 0; ancSave(); ancDraw(); ancCheck(); flashBanner("⚓ Position de l'ancre corrigée"); }); }
+  else ANC.mk.setLatLng(ANC.pt);
+  const g = ancFix();
+  if (g) { const ll = [ANC.pt, [g.lat, g.lon]]; if (!ANC.line) ANC.line = L.polyline(ll, { color:col, weight:2, opacity:.8, interactive:false }).addTo(map); else { ANC.line.setLatLngs(ll); ANC.line.setStyle({ color:col }); } }
+  if (ANC.path.length > 1) { if (!ANC.pathL) ANC.pathL = L.polyline(ANC.path, { color:"#173C56", weight:1.5, opacity:.45, interactive:false }).addTo(map); else ANC.pathL.setLatLngs(ANC.path); }
+  else if (ANC.pathL) { map.removeLayer(ANC.pathL); ANC.pathL = null; }
+}
+// --- poser / lever l'ancre ---
+async function ancDropHere() {
+  ancAudio(); let p = HUD.gps && Date.now() - HUD.gps.t < 30000 ? { lat:HUD.gps.lat, lon:HUD.gps.lon } : null;
+  if (!p) { flashBanner("⚓ Recherche de la position GPS…"); p = await getUserPos(true); }
+  if (!p) { flashBanner("⚠️ GPS indisponible : touchez la carte pour placer l'ancre"); return ancPlace(); }
+  ancSet([p.lat, p.lon]);
+}
+function ancPlace() {
+  ancAudio(); ANC.placing = true; flashBanner("📍 Touchez la carte à l'endroit où l'ancre est tombée"); renderPanel();
+  if (window.innerWidth < 800) sheetSet("closed"); setTimeout(() => map.invalidateSize(), 60);
+  map.once("click", e => { ANC.placing = false; ancSet([e.latlng.lat, e.latlng.lng]); if (window.innerWidth < 800) { goTab("anc"); sheetSet("half"); } });
+}
+function ancSet(pt) {
+  ANC.pt = pt; ANC.t = Date.now(); ANC.path = []; ANC.out = 0; ANC.alarm = ""; hudGps(); if (!HUD.on) hudSet(true);
+  ancSave(); ancDraw(); map.setView(pt, Math.max(map.getZoom(), 17)); ancArm(true);
+}
+function ancLift() { if (ANC.pt && !confirm("Lever l'ancre et arrêter la surveillance ?")) return; ancArm(false); ANC.pt = null; ANC.path = []; ancSave(); ancDraw(); renderPanel(); flashBanner("⚓ Ancre levée : bonne navigation !"); }
+async function ancArm(on) {
+  ANC.on = !!on && !!ANC.pt; ANC.out = 0; ANC.snooze = 0; ancAlarm("");
+  if (ANC.on) { ancAudio(); hudGps(); ANC.lastOk = Date.now(); await ancWake(true); if (!ANC.tick) ANC.tick = setInterval(ancWatchdog, 5000); flashBanner("🔔 Surveillance du mouillage activée : gardez l'appli ouverte et l'écran allumé"); }
+  else { clearInterval(ANC.tick); ANC.tick = null; ancWake(false); }
+  ancSave(); renderPanel(); hudRender();
+}
+async function ancWake(on) {
+  if (!on) { try { if (ANC.lock) ANC.lock.release(); } catch (e) {} ANC.lock = null; return; }
+  try { if ("wakeLock" in navigator && !ANC.lock) { ANC.lock = await navigator.wakeLock.request("screen"); ANC.lock.addEventListener("release", () => { ANC.lock = null; }); } } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && ANC.on) { ancWake(true); ancAudio(); } });
+// --- surveillance : appelée à chaque position GPS ---
+function ancCheck() {
+  if (!ANC.pt) return; const g = ancFix(); if (!g) return;
+  const d = ancM(ANC.pt, [g.lat, g.lon]), last = ANC.path[ANC.path.length - 1];
+  if (!last || ancM(last, [g.lat, g.lon]) > 2) { ANC.path.push([+g.lat.toFixed(6), +g.lon.toFixed(6)]); if (ANC.path.length > 300) ANC.path.shift(); if (ANC.path.length % 10 === 0) ancSave(); }
+  ANC.lastOk = Date.now();
+  if (ANC.on) {
+    if (d > ANC.r) ANC.out++; else ANC.out = 0;
+    if (ANC.out >= 2 && ANC.alarm !== "out" && Date.now() > ANC.snooze) ancAlarm("out");   // 2 positions de suite hors du cercle : évite les sauts GPS
+    else if (ANC.alarm === "gps") ancAlarm("");
+    else if (ANC.alarm === "out" && d <= ANC.r) { ancAlarm(""); flashBanner("✅ Bateau revenu dans le cercle"); }
+  }
+  ancDraw(); ancLive();
+}
+function ancWatchdog() {   // perte du signal GPS : alarme différente
+  if (!ANC.on) return;
+  const age = Date.now() - Math.max(ANC.lastOk, HUD.gps ? HUD.gps.t : 0);
+  if (age > 60000 && !ANC.alarm && Date.now() > ANC.snooze) ancAlarm("gps");
+  ancLive(); hudRender();
+}
+function ancAlarm(kind) {
+  ANC.alarm = kind; let el = document.getElementById("ancAlarm");
+  if (!el) { el = document.createElement("div"); el.id = "ancAlarm"; el.hidden = true; document.body.appendChild(el); }
+  if (!kind) { el.hidden = true; ancSound(false); ancDraw(); hudRender(); return; }
+  const d = ancDist();
+  el.className = kind === "gps" ? "gps" : "";
+  el.innerHTML = kind === "gps"
+    ? `<div style="font-size:54px">📡</div><h2>Signal GPS perdu</h2><p>La position du bateau n'est plus reçue depuis plus d'une minute. Vérifiez à l'extérieur que le mouillage tient.</p><button onclick="ancSnooze()">🔕 Couper 5 minutes</button><button class="sec" onclick="ancArm(false)">Arrêter la surveillance</button>`
+    : `<div style="font-size:54px">⚓</div><h2>L'ANCRE CHASSE !</h2><div class="d">${d !== null ? Math.round(d) + " m" : "—"}</div><p>Le bateau est sorti du cercle de ${ANC.r} m autour de l'ancre. Allez vérifier tout de suite.</p><button onclick="ancSnooze()">🔕 Couper le son 2 minutes</button><button class="sec" onclick="ancArm(false)">Arrêter la surveillance</button><button class="sec" onclick="ancAlarm('');ancArm(false);goTab('anc');navShow()">Agrandir le rayon</button>`;
+  el.hidden = false; ancSound(true, kind); ancDraw(); hudRender();
+}
+function ancSnooze() { const gps = ANC.alarm === "gps"; ANC.snooze = Date.now() + (gps ? 5 : 2) * 60000; ANC.out = 0; ancAlarm(""); flashBanner("🔕 Alarme coupée " + (gps ? 5 : 2) + " min : la surveillance continue"); }
+function ancTest() { ancAudio(); ancSound(true, "out"); flashBanner("🔊 Test de l'alarme (3 secondes)"); setTimeout(() => { if (!ANC.alarm) ancSound(false); }, 3000); }
+// --- rayon : réglage direct ou calcul avec la longueur de chaîne et la profondeur ---
+function ancSetR(r) { ANC.r = Math.max(10, Math.min(300, Math.round(r))); ANC.out = 0; ancSave(); ancDraw(); const v = $("#ancRv"); if (v) v.innerHTML = ANC.r + "<small> m</small>"; const s = $("#ancRange"); if (s && +s.value !== ANC.r) s.value = ANC.r; ancLive(); hudRender(); }
+function ancCalc() {
+  const c = parseFloat(($("#ancChain") || {}).value), h = parseFloat(($("#ancDepth") || {}).value) || 0, out = $("#ancCalcR");
+  ANC.chain = ($("#ancChain") || {}).value || ""; ANC.depth = ($("#ancDepth") || {}).value || ""; ancSave();
+  if (!(c > 0)) { if (out) out.textContent = "Indiquez la longueur de chaîne mouillée."; return; }
+  const horiz = Math.sqrt(Math.max(0, c * c - (h + 1) * (h + 1))), r = horiz + 15;   // + 15 m : longueur du bateau et précision du GPS
+  ancSetR(r); if (out) out.textContent = `Rayon conseillé : ${Math.round(horiz)} m de chaîne à plat + 15 m de marge = ${ANC.r} m.${h && c < 3 * h ? " ⚠️ Chaîne courte : on conseille au moins 3 à 5 fois la profondeur." : ""}`;
+}
+function ancLive() {
+  const el = document.getElementById("ancLive"); if (!el || TAB !== "anc") return;
+  const g = ancFix(), d = ancDist(), pct = d !== null ? Math.min(100, d / ANC.r * 100) : 0;
+  const st = !ANC.on ? ["", "⏸ Surveillance en pause"] : ANC.alarm === "out" ? ["bad", "⚠️ Hors du cercle !"] : ANC.alarm === "gps" || !g ? ["warn", "📡 En attente du GPS"] : d > ANC.r * 0.8 ? ["warn", "👀 Proche de la limite"] : ["ok", "✓ Surveillance active"];
+  const acc = g && g.acc ? Math.round(g.acc) : null, since = ANC.t ? Math.round((Date.now() - ANC.t) / 60000) : 0;
+  el.innerHTML = `<div class="big">${d !== null ? Math.round(d) + "<small> m</small>" : "— <small>m</small>"}</div>
+    <div class="muted" style="font-size:14px">de l'ancre${g && d !== null && d > 1 ? " · bateau au " + dir8(bearingDeg(ANC.pt, [g.lat, g.lon])) : ""} · rayon ${ANC.r} m</div>
+    <div class="ancbar"><i class="${pct > 80 ? "hot" : ""}" style="width:${pct}%"></i></div>
+    <span class="st ${st[0]}">${st[1]}</span>
+    <div class="muted" style="font-size:13px;margin-top:8px">${acc !== null ? "Précision GPS ± " + acc + " m" + (acc > ANC.r / 2 ? " ⚠️ faible" : "") : g ? "GPS reçu" : "Pas de position GPS"} · mouillé depuis ${since >= 60 ? Math.floor(since / 60) + " h " + String(since % 60).padStart(2, "0") : since + " min"}${ANC.lock ? " · 🔆 écran maintenu allumé" : ""}</div>`;
+}
+function ancUi() {
+  if (TAB !== "anc") return; const p = $("#panel"), keep = p.scrollTop;
+  const iosNote = `<p class="muted" style="font-size:13px;margin:6px 0 0;line-height:1.45">📱 Laissez l'appli <b>ouverte au premier plan</b>, le téléphone <b>branché</b> et le son activé. L'appli garde l'écran allumé quand c'est possible. Sur iPhone, si l'écran se verrouille ou si vous changez d'appli, l'alarme s'arrête.</p>`;
+  if (!ANC.pt) {
+    p.innerHTML = `<div class="card"><h3>⚓ Alarme de mouillage</h3><p class="muted" style="font-size:14px;margin:4px 0 8px;line-height:1.45">Une fois l'ancre au fond, Marwind trace un cercle autour d'elle et sonne si le bateau en sort (ancre qui chasse) ou si le GPS est perdu.</p>
+      <button class="btn ancbig" onclick="ancDropHere()">⚓ Ancre mouillée ici (GPS)</button>
+      <button class="btn ancbig" style="background:#5E7A8C" onclick="ancPlace()">${ANC.placing ? "📍 Touchez la carte…" : "📍 Placer l'ancre sur la carte"}</button>
+      <p class="muted" style="font-size:13px;margin:8px 0 0">Astuce : appuyez sur « ici » quand l'ancre touche le fond, à l'avant du bateau.</p></div>
+      ${ancRadiusCard()}<div class="card"><h3>🔊 Avant la nuit</h3>${iosNote}<button class="btn" style="background:#5E7A8C;margin-top:8px" onclick="ancTest()">🔊 Tester le son de l'alarme</button></div>
+      <p class="muted" style="font-size:11px;text-align:center;margin:10px 4px">Aide au mouillage : ne remplace pas la veille à bord.</p>`;
+  } else {
+    p.innerHTML = `<div class="card"><h3>⚓ Mouillage</h3><div class="anclive" id="ancLive"></div>
+      ${ANC.on ? `<button class="btn ancbig" style="background:#5E7A8C" onclick="ancArm(false)">⏸ Mettre la surveillance en pause</button>` : `<button class="btn ancbig red" onclick="ancArm(true)">🔔 Activer la surveillance</button>`}
+      <button class="btn" style="background:#5E7A8C;margin-top:6px" onclick="map.setView(ANC.pt, Math.max(map.getZoom(), 17));if(window.innerWidth<800)sheetSet('closed')">🗺️ Voir sur la carte</button>
+      <p class="muted" style="font-size:13px;margin:8px 0 0">L'ancre ⚓ se déplace sur la carte en la faisant glisser.</p></div>
+      ${ancRadiusCard()}<div class="card"><h3>🔊 Son et écran</h3>${iosNote}<button class="btn" style="background:#5E7A8C;margin-top:8px" onclick="ancTest()">🔊 Tester le son de l'alarme</button></div>
+      <button class="btn" style="background:#5E7A8C;margin-top:4px" onclick="ancLift()">⬆️ Lever l'ancre (fin du mouillage)</button>
+      <p class="muted" style="font-size:11px;text-align:center;margin:10px 4px">Aide au mouillage : ne remplace pas la veille à bord.</p>`;
+    ancLive();
+  }
+  const s = $("#ancRange"); if (s) s.oninput = () => ancSetR(+s.value);
+  p.scrollTop = keep;
+}
+function ancRadiusCard() {
+  return `<div class="card"><h3>⭕ Rayon autorisé</h3>
+    <div class="ancr"><button onclick="ancSetR(ANC.r-5)" aria-label="Diminuer">−</button><span class="v" id="ancRv">${ANC.r}<small> m</small></span><button onclick="ancSetR(ANC.r+5)" aria-label="Augmenter">+</button></div>
+    <input type="range" id="ancRange" min="10" max="300" step="1" value="${ANC.r}" aria-label="Rayon en mètres">
+    <details style="margin-top:6px"><summary style="font-size:14px;font-weight:600;cursor:pointer;color:var(--navy)">🧮 Calculer avec ma chaîne</summary>
+      <div class="dsel" style="display:flex;gap:8px;margin-top:8px"><label style="flex:1">Chaîne mouillée (m)<input id="ancChain" type="number" inputmode="decimal" min="0" max="200" value="${esc(ANC.chain)}" placeholder="ex. 30"></label><label style="flex:1">Profondeur (m)<input id="ancDepth" type="number" inputmode="decimal" min="0" max="60" value="${esc(ANC.depth)}" placeholder="ex. 6"></label></div>
+      <button class="btn" onclick="ancCalc()">Calculer le rayon</button><div id="ancCalcR" class="muted" style="font-size:13px;margin-top:6px"></div></details></div>`;
+}
+function ancInit() {
+  ancDraw();
+  if (ANC.on && ANC.pt) {   // surveillance reprise après rechargement : le son demande un toucher
+    hudGps(); ANC.lastOk = Date.now(); ANC.tick = setInterval(ancWatchdog, 5000); ancWake(true);
+    flashBanner("⚓ Surveillance du mouillage reprise : touchez l'écran pour réactiver le son");
+    const unlock = () => { ancAudio(); document.removeEventListener("pointerdown", unlock); }; document.addEventListener("pointerdown", unlock);
+  }
+}
 // ================== enregistrement de la trace GPS (sorties) ==================
 const TRK = { on:false, cur:null, line:null, view:null, list:[] };
 try { TRK.list = JSON.parse(localStorage.getItem("marwind_tracks") || "[]"); } catch (e) { TRK.list = []; }
@@ -2518,7 +2693,7 @@ function initMap() {
     [["seamark", "Balises OpenSeaMap", "Bouées, chenaux, phares", seamark], ["fish", "Mes prises", "Mon carnet de pêche", FISH.layer]]);
   L.control.scale({ metric:true }).addTo(map);
   setTimeout(() => { try { const c = JSON.parse(localStorage.getItem("marwind_trk_cur") || "null"); if (c && c.pts) { TRK.cur = c; TRK.on = true; hudGps(); trkDraw(); } } catch (e) {} }, 400);
-  setTimeout(() => { hudInit(); qaInit(); map.on("dragstart", () => { if (NAV.on) navFollow(false); }); }, 300); favsLoad(); aisLoad(); navBuild(); aisInit(); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
+  setTimeout(() => { hudInit(); qaInit(); ancInit(); map.on("dragstart", () => { if (NAV.on) navFollow(false); }); }, 300); favsLoad(); aisLoad(); navBuild(); aisInit(); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
   initBathy(); watchMapSize(); tilesInit(); setTimeout(() => { if (BATHY.on) bathyBuild(); bnavSync(); welcome(); }, 500); map.createPane("fish").style.zIndex = 650; FISH.layer.addTo(map); fishInit();
 
   spotLayer = L.layerGroup();
@@ -3937,6 +4112,7 @@ function renderPanel() {
   if (TAB === "account") { accountUi(); return; }
   if (TAB === "dev") { devUi(); return; }
   if (TAB === "fish") { fishUi(); return; }
+  if (TAB === "anc") { ancUi(); return; }
   if (TAB === "data") { dataUi(); return; }
   if (TAB === "navily") {
     p.innerHTML = dlCardHtml() + `<input id="search" placeholder="Rechercher un port, une crique…" value="${esc(SEARCH)}" style="margin-top:8px">` +
