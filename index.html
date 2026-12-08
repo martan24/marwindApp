@@ -1140,7 +1140,7 @@ function seaSnap(p) {
 }
 // tronçon "clair" = n'effleure aucune cellule terre (échantillon tous les 0,08 mille)
 function lineClear(a, b, strict) {
-  const g = landGrid(), n = Math.max(2, Math.ceil(distNM(a, b) / 0.08));
+  const g = landGrid(), n = Math.max(2, Math.ceil(distNM(a, b) / 0.03));   // un point tous les ~55 m : aucune cellule terre ne peut être sautée
   for (let i = 0; i <= n; i++) {
     const cx = Math.floor((a[1] + (b[1] - a[1]) * i / n - GRID.minLon) / GRID.dLon), cy = Math.floor((a[0] + (b[0] - a[0]) * i / n - GRID.minLat) / GRID.dLat);
     if (cx < 0 || cx >= NX || cy < 0 || cy >= NY || g[cx * NY + cy] || (MPEN && MPEN.has(cx * NY + cy)) || (strict && NEARD[cx * NY + cy] <= strict)) return false;
@@ -2915,6 +2915,7 @@ async function gridBlock(hits) {
   const seen = new Set(), R = GMODE === "fine" ? 8 : 3;
   const landAt = async (la, lo) => { const [X, Y] = llPx(la, lo, PL_Z), m = await landMask(PL_Z, Math.floor(X / 256), Math.floor(Y / 256)); return !!(m && m[(Math.floor(Y) % 256) * 256 + (Math.floor(X) % 256)]); };
   for (const h of hits) { const [hx, hy] = cellOf(h);
+    for (const [u, w] of [[0, 0], [0.0004, 0], [-0.0004, 0], [0, 0.0006], [0, -0.0006]]) { const [x, y] = cellOf([h[0] + u, h[1] + w]); if (x >= 0 && x < NX && y >= 0 && y < NY) { LANDG[x * NY + y] = 1; NEARD[x * NY + y] = 0; } }   // le point touché lui-même : toujours bloqué (îlots, roches)
     if (h.rock) { for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const x = hx + dx, y = hy + dy; if (x >= 0 && x < NX && y >= 0 && y < NY) { LANDG[x * NY + y] = 1; NEARD[x * NY + y] = 0; } } continue; }
     for (let dx = -R; dx <= R; dx++) for (let dy = -R; dy <= R; dy++) {
       const x = hx + dx, y = hy + dy, v = x * NY + y; if (x < 0 || x >= NX || y < 0 || y >= NY || seen.has(v) || LANDG[v]) continue; seen.add(v);
@@ -3984,27 +3985,39 @@ function computeAutoRoute(drawIt = true) {
   const path = shortestSeaPath([A.lat, A.lon], [B.lat, B.lon]);
   ROUTE_INFO.dist = path.dist;
   if (path.fail) { clearAutoRoute(); if (drawIt !== false) flashBanner("⛔ Aucun passage en mer trouvé entre ces deux points"); return; }
-  if (drawIt !== false) { drawAutoRoute(path); routeRefine(path, [A.lat, A.lon], [B.lat, B.lon]); }
+  if (drawIt !== false) { clearAutoRoute(); ROUTE_INFO.marks = "⏳ Vérification de la route avec le trait de côte précis…"; routeRefine(path, [A.lat, A.lon], [B.lat, B.lon]); }   // la route n'est affichée qu'une fois vérifiée : jamais sur la terre
 }
 // la route automatique est revérifiée avec la côte précise : chaque contact avec la terre est bloqué puis la route recalculée
 let ROUTE_REF = 0;
-async function routeRefine(path, a, b) {
-  const id = ++ROUTE_REF; let p = path, clean = false;
-  ROUTE_INFO.marks = null;
-  for (let k = 0; k < 5; k++) {
-    const hits = await routeLandHits(p.pts); if (id !== ROUTE_REF) return;
-    if (!hits.length) { if (k) { drawAutoRoute(p); flashBanner("✅ Route ajustée au trait de côte précis"); } clean = true; break; }
-    GLOCK = false; pickGrid([a, b]); landGrid(); await gridBlock(hits); if (id !== ROUTE_REF) return;
-    const q = shortestSeaPath(a, b); if (id !== ROUTE_REF) return;
-    if (q.fail) { routeWarn(hits, routeLayers); return; }
-    p = q; ROUTE_INFO.dist = q.dist;
+// tant qu'un point de la route touche la terre (côte précise), on bloque cet endroit dans la grille et on recalcule
+async function safeSeaPath(path, a, b, id) {
+  let p = path;
+  for (let k = 0; k < 15; k++) {
+    const hits = await routeLandHits(p.pts); if (id !== ROUTE_REF) return null;
+    if (!hits.length) return { p, k };
+    GLOCK = false; pickGrid([a, b]); landGrid(); await gridBlock(hits); if (id !== ROUTE_REF) return null;
+    const q = shortestSeaPath(a, b); if (id !== ROUTE_REF) return null;
+    if (q.fail) return { fail:true, hits };
+    p = q;
   }
-  if (!clean) { const hits = await routeLandHits(p.pts); if (id !== ROUTE_REF) return; drawAutoRoute(p); if (hits.length) { routeWarn(hits, routeLayers); return; } }
+  return { fail:true, hits:await routeLandHits(p.pts) };
+}
+async function routeRefine(path, a, b) {
+  const id = ++ROUTE_REF;
+  if (TAB === "routage") renderPanel();
+  const r = await safeSeaPath(path, a, b, id); if (!r || id !== ROUTE_REF) return;
+  if (r.fail) {   // aucune route sûre : on n'affiche PAS de route qui traverse la terre
+    clearAutoRoute(); ROUTE_INFO.dist = null; routeWarn(r.hits || [], routeLayers);
+    ROUTE_INFO.marks = "⛔ Pas de route sûre trouvée sans toucher la terre : passez en mode manuel et posez des waypoints en mer";
+    flashBanner("⛔ Pas de route sûre trouvée : la route n'est pas tracée"); if (TAB === "routage") renderPanel(); return;
+  }
+  const p = r.p; ROUTE_INFO.dist = p.dist; drawAutoRoute(p); if (r.k) flashBanner("⚠️ Route ajustée au trait de côte précis");
+  ROUTE_INFO.marks = null; if (TAB === "routage") renderPanel();
   await routeMarks(p, id);
 }
 function routeWarn(hits, arr) {
   hits.slice(0, 30).forEach(h => arr.push(L.circleMarker(h, { radius:9, color:"#ef4444", weight:3, fillOpacity:.15 }).addTo(map).bindTooltip(h.rock ? "⚠️ Danger signalé par un utilisateur sur la route" : "⚠️ Terre ou haut-fond sur la route")));
-  flashBanner("⚠️ La route touche la terre à " + hits.length + " endroit(s) (cercles rouges) : ajoutez un waypoint pour contourner");
+  if (hits.length) flashBanner("⚠️ La route touche la terre à " + hits.length + " endroit(s) (cercles rouges) : ajoutez un waypoint pour contourner");
 }
 // ---- balises et chenaux (OpenSeaMap / OSM) ----
 // La route automatique laisse chaque marque latérale du bon côté (IALA A : en venant du large, rouge/bâbord à gauche,
@@ -4122,7 +4135,13 @@ async function routeMarks(p, id) {
   const v0 = markViolations(p.pts, marks), r = routeWithMarks(p, marks);
   let q = r.q && !r.q.fail ? r.q : null, v1 = q ? markViolations(q.pts, marks) : v0;
   if (q && v1 > v0) q = null;
-  if (q) { const hits = await routeLandHits(q.pts); if (id !== ROUTE_REF) return; if (hits.length) q = null; }
+  for (let k = 0; q && k < 6; k++) {   // la route corrigée par les balises doit, elle aussi, ne jamais toucher la terre
+    const hits = await routeLandHits(q.pts); if (id !== ROUTE_REF) return; if (!hits.length) break;
+    if (k === 5) { q = null; break; }
+    GLOCK = false; pickGrid([p.pts[0], p.pts[p.pts.length - 1]]); landGrid(); await gridBlock(hits); if (id !== ROUTE_REF) return;
+    const r2 = routeWithMarks(p, marks); q = r2.q && !r2.q.fail ? r2.q : null;
+  }
+  if (q) { v1 = markViolations(q.pts, marks); if (v1 > v0) q = null; }
   const pre = MARKS.partial ? "⚠️ Balises chargées en partie (serveur saturé) · " : "✅ ";
   if (!q) return say((v0 ? "⚠️ " : pre) + marks.length + " balise(s) sur le trajet" + (v0 ? " · " + v0 + " passée(s) du mauvais côté : pas de passage plus sûr trouvé, corrigez en mode manuel" : " · toutes passées du bon côté"));
   let d = 0; for (let i = 1; i < q.pts.length; i++) d += distNM(q.pts[i - 1], q.pts[i]); if (p.gapA) d += distNM(p.gapA[0], p.gapA[1]); if (p.gapB) d += distNM(p.gapB[0], p.gapB[1]);
