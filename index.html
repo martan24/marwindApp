@@ -313,6 +313,19 @@
   .mobpin { width:30px; height:30px; border-radius:50%; background:#B3412F; border:3px solid #fff; box-shadow:0 0 0 4px rgba(179,65,47,.35); color:#fff; font:800 11px/24px Inter,sans-serif; text-align:center; animation:tutoPulse 1.2s infinite; }
   body.dk .qai { background:#11232F; color:#C3D3DC; } body.dk .qai span { background:#0A1620; } body.dk #qaBtn { background:#9A4C3B; }
   @media (max-width: 799px) { #qa { bottom:90px; } }
+  /* ---- mode navigation plein écran ---- */
+  #navx { display:none; }
+  body.navmode header, body.navmode #bnav, body.navmode #left, body.navmode #drawer, body.navmode #panelToggle { display:none !important; }
+  body.navmode #navx { display:flex; position:absolute; z-index:1003; left:50%; transform:translateX(-50%); bottom:calc(16px + env(safe-area-inset-bottom)); gap:8px; }
+  #navx button { min-height:52px; padding:0 20px; border:none; border-radius:99px; font:700 15px Inter,system-ui,sans-serif; cursor:pointer; box-shadow:0 4px 14px rgba(23,60,86,.3); white-space:nowrap; }
+  #navQuit { background:var(--navy); color:#fff; } #navRecenter { background:#fff; color:var(--navy); } #navRecenter[hidden] { display:none; }
+  body.navmode #hud { top:calc(10px + env(safe-area-inset-top)); }
+  body.navmode .hudt { padding:8px 10px 9px; } body.navmode .hudt .hv { font-size:26px; } body.navmode .hudt .hl { font-size:11px; } body.navmode .hudt .hs { font-size:13px; }
+  body.navmode #mapwrap.hudon .leaflet-top { top:calc(96px + env(safe-area-inset-top)); }
+  body.navmode #qa { bottom:calc(84px + env(safe-area-inset-bottom)); } body.navmode .fab { bottom:calc(150px + env(safe-area-inset-bottom)); }
+  .boatpin { width:34px; height:34px; } .boatpin svg { width:34px; height:34px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+  body.dk #navQuit { background:#24506F; color:#DCE7EC; } body.dk #navRecenter { background:#11232F; color:#C3D3DC; }
+  @media (max-width: 799px) { body.navmode .hudt .hv { font-size:22px; } body.navmode .hudt { padding:7px 7px 8px; } }
   .hcsw { display:flex; align-items:center; gap:10px; margin-top:8px; cursor:pointer; font-weight:600; } .hcsw input { width:auto !important; min-height:0; flex:none; transform:scale(1.4); accent-color:#173C56; }
 </style>
 </head>
@@ -349,6 +362,7 @@
       <button id="clearRoute" onclick="clearAllRoutes()" title="Effacer le routage et naviguer librement">✕ Effacer le routage</button>
       <div id="hud" hidden></div>
       <div id="map"></div>
+      <div id="navx"><button id="navRecenter" hidden onclick="navFollow(true)">◎ Recentrer</button><button id="navQuit" onclick="navMode(false)">✕ Quitter la navigation</button></div>
       <div id="qa"><div id="qaMenu" hidden></div><button id="qaBtn" aria-label="Actions rapides" title="Actions rapides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <button id="fabLoc" class="fab" onclick="locateMe()" title="Ma position" aria-label="Ma position">📍</button>
     </main>
@@ -1672,7 +1686,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.08d";
+const APP_VERSION = "2026.12.08e";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -2191,7 +2205,7 @@ function hudGps() {
   HUD.watch = navigator.geolocation.watchPosition(p => {
     const prev = HUD.gps, now = { lat:p.coords.latitude, lon:p.coords.longitude, t:Date.now(), sog:p.coords.speed, cog:p.coords.heading };
     if ((now.sog === null || isNaN(now.sog)) && prev && now.t - prev.t > 4000) { const d = distNM([prev.lat, prev.lon], [now.lat, now.lon]); now.sog = d * 1852 / ((now.t - prev.t) / 1000); if (d > 0.005) now.cog = bearingDeg([prev.lat, prev.lon], [now.lat, now.lon]); }
-    HUD.gps = now; USERPOS = { lat:now.lat, lon:now.lon, t:now.t }; hudRender(); hudData();
+    HUD.gps = now; USERPOS = { lat:now.lat, lon:now.lon, t:now.t }; hudRender(); hudData(); navBoat();
   }, () => { HUD.gpsErr = true; hudRender(); }, { enableHighAccuracy:true, maximumAge:5000, timeout:20000 });
 }
 async function hudData() {
@@ -2250,6 +2264,7 @@ try { const m = JSON.parse(localStorage.getItem("marwind_mob") || "null"); if (m
 function qaItems() {
   return [
     MOB.pt ? ["mob", "✅", "Fin de l'homme à la mer", "mobOff()"] : ["mob", "🆘", "Homme à la mer", "mobOn()"],
+    NAV.on ? ["", "🗺️", "Quitter la navigation", "navMode(false)"] : ["", "⛵", "Mode navigation", "navMode(true)"],
     ["", "⚠️", "Signaler un danger ici", "rockHere()"],
     ["", "📸", "Noter une prise", "fishPickFile(true)"],
     ["", "🧭", "Tracer une route", "goTab('routage');navShow()"],
@@ -2273,6 +2288,30 @@ function mobDraw() {
   if (MOB.pt) MOB.mk = L.marker(MOB.pt, { icon:L.divIcon({ className:"", html:'<div class="mobpin">MOB</div>', iconSize:[30, 30], iconAnchor:[15, 15] }), zIndexOffset:2000 }).addTo(map);
   hudRender();
 }
+// ================== mode navigation : plein écran, carte qui suit le bateau, écran toujours allumé ==================
+const NAV = { on:false, follow:true, lock:null, boat:null };
+async function navMode(on) {
+  NAV.on = !!on; document.body.classList.toggle("navmode", NAV.on); qaOpen(false);
+  if (NAV.on) {
+    if (!HUD.on) hudSet(true); hudGps(); navFollow(true);
+    try { if ("wakeLock" in navigator) NAV.lock = await navigator.wakeLock.request("screen"); } catch (e) {}
+    try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen(); } catch (e) {}
+    flashBanner("🧭 Mode navigation : la carte suit le bateau et l'écran reste allumé");
+  } else {
+    try { if (NAV.lock) NAV.lock.release(); } catch (e) {} NAV.lock = null;
+    try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) {}
+  }
+  setTimeout(() => map.invalidateSize(), 80); navBoat();
+}
+function navFollow(on) { NAV.follow = !!on; const b = $("#navRecenter"); if (b) b.hidden = NAV.follow; if (on && HUD.gps) map.setView([HUD.gps.lat, HUD.gps.lon], Math.max(map.getZoom(), 13)); }
+function navBoat() {   // bateau = flèche orientée selon le cap GPS
+  if (!HUD.gps) return; const ll = [HUD.gps.lat, HUD.gps.lon], c = HUD.gps.cog !== null && !isNaN(HUD.gps.cog) ? HUD.gps.cog : 0;
+  const html = `<div class="boatpin"><svg viewBox="-17 -17 34 34" style="transform:rotate(${c}deg)"><path d="M0-14 9 12 0 6-9 12Z" fill="#BC604B" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>`;
+  if (!NAV.boat) NAV.boat = L.marker(ll, { icon:L.divIcon({ className:"", html, iconSize:[34, 34], iconAnchor:[17, 17] }), interactive:false, zIndexOffset:2500 }).addTo(map);
+  else { NAV.boat.setLatLng(ll); NAV.boat.setIcon(L.divIcon({ className:"", html, iconSize:[34, 34], iconAnchor:[17, 17] })); }
+  if (NAV.on && NAV.follow) map.panTo(ll, { animate:true });
+}
+document.addEventListener("visibilitychange", async () => { if (NAV.on && !document.hidden && !NAV.lock) { try { NAV.lock = await navigator.wakeLock.request("screen"); } catch (e) {} } else if (document.hidden) NAV.lock = null; });
 function initMap() {
   map = L.map("map", { center:[48.3,-3.2], zoom:8, zoomControl:true });
   map.attributionControl.setPrefix(false);
@@ -2300,7 +2339,7 @@ function initMap() {
   mwLayers([["uni", "Carte marine", "hors ligne", uni], ["clair", "Plan clair", "idéal profondeurs", clair], ["planign", "Plan IGN", "", planign], ["orthoign", "Photo IGN", "aérienne", orthoign], ["sat", "Satellite", "", sat], ["rues", "Plan rues", "Esri", rues], ["carto", "Plan CARTO", "", carto], ["osm", "Plan OSM", "", osm]],
     [["seamark", "Balises OpenSeaMap", "Bouées, chenaux, phares", seamark], ["fish", "Mes prises", "Mon carnet de pêche", FISH.layer]]);
   L.control.scale({ metric:true }).addTo(map);
-  setTimeout(() => { hudInit(); qaInit(); }, 300); favsLoad(); aisLoad(); navBuild(); aisInit(); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
+  setTimeout(() => { hudInit(); qaInit(); map.on("dragstart", () => { if (NAV.on) navFollow(false); }); }, 300); favsLoad(); aisLoad(); navBuild(); aisInit(); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
   initBathy(); watchMapSize(); tilesInit(); setTimeout(() => { if (BATHY.on) bathyBuild(); bnavSync(); welcome(); }, 500); map.createPane("fish").style.zIndex = 650; FISH.layer.addTo(map); fishInit();
 
   spotLayer = L.layerGroup();
