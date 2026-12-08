@@ -1689,7 +1689,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.08f";
+const APP_VERSION = "2026.12.08g";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -2208,7 +2208,7 @@ function hudGps() {
   HUD.watch = navigator.geolocation.watchPosition(p => {
     const prev = HUD.gps, now = { lat:p.coords.latitude, lon:p.coords.longitude, t:Date.now(), sog:p.coords.speed, cog:p.coords.heading };
     if ((now.sog === null || isNaN(now.sog)) && prev && now.t - prev.t > 4000) { const d = distNM([prev.lat, prev.lon], [now.lat, now.lon]); now.sog = d * 1852 / ((now.t - prev.t) / 1000); if (d > 0.005) now.cog = bearingDeg([prev.lat, prev.lon], [now.lat, now.lon]); }
-    HUD.gps = now; USERPOS = { lat:now.lat, lon:now.lon, t:now.t }; hudRender(); hudData(); navBoat();
+    HUD.gps = now; USERPOS = { lat:now.lat, lon:now.lon, t:now.t }; hudRender(); hudData(); navBoat(); trkPoint(now);
   }, () => { HUD.gpsErr = true; hudRender(); }, { enableHighAccuracy:true, maximumAge:5000, timeout:20000 });
 }
 async function hudData() {
@@ -2224,7 +2224,7 @@ async function hudData() {
 }
 const RT = { pts:null, i:1, mk:null };   // suivi de route : waypoint actif, passage automatique au suivant
 function routePts() { return (ROUTE_INFO.pts && ROUTE_INFO.pts.length > 1) ? ROUTE_INFO.pts : (MANUAL.pts.length > 1 ? MANUAL.pts : null); }
-function routeGo() { RT.pts = null; hudGps(); navMode(true); hudRender(); }
+function routeGo() { RT.pts = null; hudGps(); navMode(true); trkStart(); hudRender(); }
 function hudNext() {
   const pts = routePts(); if (!pts) { RT.pts = null; if (RT.mk) { map.removeLayer(RT.mk); RT.mk = null; } return null; }
   const me = HUD.gps ? [HUD.gps.lat, HUD.gps.lon] : null;
@@ -2293,6 +2293,7 @@ function qaItems() {
   return [
     MOB.pt ? ["mob", "✅", "Fin de l'homme à la mer", "mobOff()"] : ["mob", "🆘", "Homme à la mer", "mobOn()"],
     NAV.on ? ["", "🗺️", "Quitter la navigation", "navMode(false)"] : ["", "⛵", "Mode navigation", "navMode(true)"],
+    TRK.on ? ["", "⏹", "Arrêter la trace", "trkStop()"] : ["", "⏺", "Enregistrer ma trace", "trkStart()"],
     ["", "⚠️", "Signaler un danger ici", "rockHere()"],
     ["", "📸", "Noter une prise", "fishPickFile(true)"],
     ["", "🧭", "Tracer une route", "goTab('routage');navShow()"],
@@ -2326,7 +2327,7 @@ async function navMode(on) {
     try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen(); } catch (e) {}
     flashBanner("🧭 Mode navigation : la carte suit le bateau et l'écran reste allumé");
   } else {
-    try { if (NAV.lock) NAV.lock.release(); } catch (e) {} NAV.lock = null;
+    try { if (NAV.lock) NAV.lock.release(); } catch (e) {} NAV.lock = null; trkStop();
     try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) {}
   }
   setTimeout(() => map.invalidateSize(), 80); navBoat();
@@ -2340,6 +2341,61 @@ function navBoat() {   // bateau = flèche orientée selon le cap GPS
   if (NAV.on && NAV.follow) map.panTo(ll, { animate:true });
 }
 document.addEventListener("visibilitychange", async () => { if (NAV.on && !document.hidden && !NAV.lock) { try { NAV.lock = await navigator.wakeLock.request("screen"); } catch (e) {} } else if (document.hidden) NAV.lock = null; });
+// ================== enregistrement de la trace GPS (sorties) ==================
+const TRK = { on:false, cur:null, line:null, view:null, list:[] };
+try { TRK.list = JSON.parse(localStorage.getItem("marwind_tracks") || "[]"); } catch (e) { TRK.list = []; }
+function trkSave() { try { localStorage.setItem("marwind_tracks", JSON.stringify(TRK.list.slice(0, 30))); } catch (e) { flashBanner("⚠️ Mémoire pleine : supprimez d'anciennes traces"); } }
+function trkLen(pts) { let d = 0; for (let i = 1; i < pts.length; i++) d += distNM(pts[i - 1], pts[i]); return d; }
+function trkDur(ms) { const m = Math.round(ms / 6e4); return m >= 60 ? Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") : m + " min"; }
+function trkStart(name) {
+  if (TRK.on) return; hudGps();
+  TRK.on = true; TRK.cur = { id:Date.now().toString(36), t0:Date.now(), name:name || "Sortie du " + new Date().toLocaleDateString("fr-FR", { day:"numeric", month:"long" }), pts:[] };
+  try { localStorage.setItem("marwind_trk_cur", JSON.stringify(TRK.cur)); } catch (e) {}
+  trkDraw(); flashBanner("⏺ Enregistrement de la trace démarré");
+}
+function trkStop() {
+  if (!TRK.on) return; TRK.on = false; const c = TRK.cur; TRK.cur = null;
+  try { localStorage.removeItem("marwind_trk_cur"); } catch (e) {}
+  if (c && c.pts.length > 1) { c.t0 = Math.min(c.t0, c.pts[0][2]); c.t1 = c.pts[c.pts.length - 1][2]; c.nm = +trkLen(c.pts).toFixed(2); TRK.list.unshift(c); trkSave(); flashBanner(`⏹ Trace enregistrée : ${c.nm.toFixed(1)} M en ${trkDur(c.t1 - c.t0)}`); }
+  else flashBanner("⏹ Trace arrêtée (trop courte, non gardée)");
+  trkDraw(); if (TAB === "routage") renderPanel();
+}
+function trkPoint(g) {   // un point tous les ~15 m, ou toutes les 30 s
+  if (!TRK.on || !TRK.cur) return; const P = TRK.cur.pts, l = P[P.length - 1];
+  if (l && distNM(l, [g.lat, g.lon]) < 0.008 && g.t - l[2] < 30000) return;
+  P.push([+g.lat.toFixed(5), +g.lon.toFixed(5), g.t, g.sog !== null && !isNaN(g.sog) ? +(g.sog * 1.94384).toFixed(1) : null]);
+  if (P.length % 10 === 0) { try { localStorage.setItem("marwind_trk_cur", JSON.stringify(TRK.cur)); } catch (e) {} }
+  trkDraw();
+}
+function trkDraw() {
+  const P = TRK.cur ? TRK.cur.pts : null;
+  if (!P || P.length < 1) { if (TRK.line) { map.removeLayer(TRK.line); TRK.line = null; } return; }
+  const ll = P.map(p => [p[0], p[1]]);
+  if (!TRK.line) TRK.line = L.layerGroup([L.polyline(ll, { color:"#173C56", weight:7, opacity:.55, interactive:false }), L.polyline(ll, { color:"#54C3C5", weight:4, interactive:false })]).addTo(map);
+  else TRK.line.eachLayer(l => l.setLatLngs(ll));
+}
+function trkShow(id) {
+  if (TRK.view) { map.removeLayer(TRK.view); TRK.view = null; }
+  const t = TRK.list.find(x => x.id === id); if (!t) return;
+  const ll = t.pts.map(p => [p[0], p[1]]);
+  TRK.view = L.layerGroup([L.polyline(ll, { color:"#173C56", weight:7, opacity:.5 }), L.polyline(ll, { color:"#BC604B", weight:4 }).bindPopup(`<b>${esc(t.name)}</b><br>${t.nm.toFixed(1)} M · ${trkDur(t.t1 - t.t0)}`),
+    L.circleMarker(ll[0], { radius:6, color:"#fff", weight:2, fillColor:"#1E9E62", fillOpacity:1 }), L.circleMarker(ll[ll.length - 1], { radius:6, color:"#fff", weight:2, fillColor:"#B3412F", fillOpacity:1 })]).addTo(map);
+  map.fitBounds(L.latLngBounds(ll), { padding:[40, 40] }); if (isMobile()) sheetSet("closed");
+}
+function trkHide() { if (TRK.view) { map.removeLayer(TRK.view); TRK.view = null; } }
+function trkDel(id) { TRK.list = TRK.list.filter(x => x.id !== id); trkSave(); trkHide(); renderPanel(); }
+function trkGpx(id) {
+  const t = TRK.list.find(x => x.id === id); if (!t) return;
+  const x = s => String(s).replace(/[<>&"]/g, c => ({ "<":"&lt;", ">":"&gt;", "&":"&amp;", '"':"&quot;" })[c]);
+  const g = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Marwind" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>${x(t.name)}</name><trkseg>\n` + t.pts.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}"><time>${new Date(p[2]).toISOString()}</time></trkpt>`).join("\n") + `\n</trkseg></trk>\n</gpx>\n`;
+  download("marwind-" + new Date(t.t0).toISOString().slice(0, 10) + "-" + t.id + ".gpx", g, "application/gpx+xml");
+}
+function trkCard() {
+  const cur = TRK.on && TRK.cur ? `<div class="row" style="background:#FBEDE9;border-radius:10px;padding:8px 10px;margin:6px 0"><span><b style="color:#B3412F">⏺ Enregistrement en cours</b><br><span class="muted">${TRK.cur.pts.length > 1 ? trkLen(TRK.cur.pts).toFixed(1) + " M · " : ""}${trkDur(Date.now() - TRK.cur.t0)}</span></span><button class="mini" onclick="trkStop()">⏹ Arrêter</button></div>`
+    : `<button class="btn" style="background:#5E7A8C" onclick="trkStart();renderPanel()">⏺ Enregistrer ma trace sans route</button>`;
+  const rows = TRK.list.map(t => `<div class="urow"><span style="flex:1;min-width:0"><b>${esc(t.name)}</b><br><span class="muted">${new Date(t.t0).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" })} · ${t.nm.toFixed(1)} M · ${trkDur(t.t1 - t.t0)}</span></span><button class="mini" onclick="trkShow('${t.id}')">Voir</button><button class="mini" onclick="trkGpx('${t.id}')">GPX</button><button class="mini" style="color:#C0392B" onclick="trkDel('${t.id}')" aria-label="Supprimer">🗑</button></div>`).join("");
+  return `<div class="card"><h3>🛰️ Mes traces</h3><p class="muted" style="margin:4px 0">La trace GPS s'enregistre toute seule quand vous suivez une route.</p>${cur}${rows || `<p class="muted" style="margin-top:8px">Aucune sortie enregistrée pour l'instant.</p>`}${TRK.view ? `<button class="btn" style="background:#5E7A8C" onclick="trkHide()">Masquer la trace affichée</button>` : ""}</div>`;
+}
 function initMap() {
   map = L.map("map", { center:[48.3,-3.2], zoom:8, zoomControl:true });
   map.attributionControl.setPrefix(false);
@@ -2367,6 +2423,7 @@ function initMap() {
   mwLayers([["uni", "Carte marine", "hors ligne", uni], ["clair", "Plan clair", "idéal profondeurs", clair], ["planign", "Plan IGN", "", planign], ["orthoign", "Photo IGN", "aérienne", orthoign], ["sat", "Satellite", "", sat], ["rues", "Plan rues", "Esri", rues], ["carto", "Plan CARTO", "", carto], ["osm", "Plan OSM", "", osm]],
     [["seamark", "Balises OpenSeaMap", "Bouées, chenaux, phares", seamark], ["fish", "Mes prises", "Mon carnet de pêche", FISH.layer]]);
   L.control.scale({ metric:true }).addTo(map);
+  setTimeout(() => { try { const c = JSON.parse(localStorage.getItem("marwind_trk_cur") || "null"); if (c && c.pts) { TRK.cur = c; TRK.on = true; hudGps(); trkDraw(); } } catch (e) {} }, 400);
   setTimeout(() => { hudInit(); qaInit(); map.on("dragstart", () => { if (NAV.on) navFollow(false); }); }, 300); favsLoad(); aisLoad(); navBuild(); aisInit(); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
   initBathy(); watchMapSize(); tilesInit(); setTimeout(() => { if (BATHY.on) bathyBuild(); bnavSync(); welcome(); }, 500); map.createPane("fish").style.zIndex = 650; FISH.layer.addTo(map); fishInit();
 
@@ -3942,6 +3999,7 @@ function renderPanel() {
         ${(RMODE === "auto" ? (ROUTE_INFO.pts && ROUTE_INFO.pts.length > 1) : MANUAL.pts.length > 1) ? `<button class="btn" style="background:#BC604B;font-size:15px" onclick="routeGo()">▶ Suivre cette route</button>` : ""}
         <button class="btn" style="background:#B3412F" onclick="clearAllRoutes()" ${hasRoute()||MANUAL.on?"":"disabled"}>✕ Effacer le routage</button>`}
       </div>
+      ${trkCard()}
       <div class="card"><h3>Fichiers météo recommandés</h3>
         
         ${files.map(f=>`<div style="border-top:1px solid #DCE9E8;padding:7px 0">
