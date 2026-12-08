@@ -2008,7 +2008,7 @@ function initMap() {
   spotLayer = L.layerGroup();
   map.on("zoomend moveend", refreshSpotVisibility);
   refreshSpotVisibility();
-  map.on("zoomend", () => { document.getElementById("map").classList.toggle("zoomed", map.getZoom() >= 12); });
+  map.on("zoomend", () => { document.getElementById("map").classList.toggle("zoomed", anchVisible()); });
   map.on("click", e => {
     if (BATHY.sound) { bathySound(e.latlng); return; }
     if (RMODE === "manual" && MANUAL.on) {
@@ -2668,9 +2668,9 @@ function addSpotMarker(s) {
   m.on("click", () => selectSpot(s.id, false));
   markers[s.id] = m; return m;
 }
-// étiquette permanente seulement aux forts zooms (sinon info-bulle au survol) : évite des milliers d'éléments DOM
+// noms des ports écrits seulement à partir de 1 cm = 1 km (sinon info-bulle au survol) : carte lisible, notamment dans le golfe du Morbihan
 function setLabel(m, s) {
-  const perm = map.getZoom() >= (BATHY.on && BATHY.mode === "pale" ? 10 : 12); if (m._perm === perm) return; m._perm = perm;
+  const perm = anchVisible(); if (m._perm === perm) return; m._perm = perm;
   m.unbindTooltip(); m.bindTooltip(esc(s.name), perm ? { permanent:true, direction:"top", className:"portlabel", offset:[0, -12] } : { direction:"top", offset:[0, -12] });
 }
 // seuls les marqueurs proches de l'écran existent dans la page : la carte reste fluide avec des milliers de lieux
@@ -2683,6 +2683,19 @@ function syncMarkers() {
   const cap = map.getZoom() >= 12 ? 1500 : 600;
   if (cand.length > cap) { cand.sort((x, y) => (x.pri || 0) - (y.pri || 0)); cand.splice(cap).forEach(drop); }
   cand.forEach(s => { const m = markers[s.id] || addSpotMarker(s); setLabel(m, s); if (!spotLayer.hasLayer(m)) spotLayer.addLayer(m); });
+  declutterLabels(cand);
+}
+// noms qui se chevauchent : on garde d'abord le lieu sélectionné, puis les ports (marinas, pêche…) avant les mouillages ; les autres restent lisibles au survol
+function declutterLabels(cand) {
+  const box = [], sel = typeof SEL !== "undefined" ? SEL : null;
+  const list = cand.filter(s => markers[s.id] && markers[s.id]._perm).sort((x, y) => (y.id === sel) - (x.id === sel) || (x.pri || 9) - (y.pri || 9));
+  list.forEach(s => {
+    const t = markers[s.id].getTooltip(), el = t && t.getElement(); if (!el) return;
+    const p = map.latLngToContainerPoint([s.lat, s.lon]), w = String(s.name || "").length * 6.6 + 16, h = 18;
+    const r = { x0:p.x - w / 2 - 3, x1:p.x + w / 2 + 3, y0:p.y - 12 - h - 2, y1:p.y - 10 };
+    const hit = box.some(b => r.x0 < b.x1 && r.x1 > b.x0 && r.y0 < b.y1 && r.y1 > b.y0);
+    el.style.visibility = hit ? "hidden" : ""; if (!hit) box.push(r);
+  });
 }
 // ================== 🎯 CARTE DE PÊCHE : fonds colorés selon les chances de prise (bar, lieu, maquereau, dorade) ==================
 // Note par maille = (profondeur × nature du fond × relief/cassure × courant local) × (marée, coefficient, mer, vent, pression, lumière, saison, eau).
