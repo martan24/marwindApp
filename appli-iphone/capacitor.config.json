@@ -1,0 +1,6 @@
+{
+  "appId": "fr.marwind.app",
+  "appName": "Marwind",
+  "webDir": "www",
+  "ios": { "contentInset": "never", "backgroundColor": "#173C56" }
+}

@@ -1803,7 +1803,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.15a";
+const APP_VERSION = "2026.12.15b";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -2317,13 +2317,34 @@ const HUD = { on:true, pos:null, gps:null, watch:null, met:null, metAt:0, metKey
 try { HUD.on = localStorage.getItem("marwind_hud") !== "0"; } catch (e) {}
 function hudSet(on) { HUD.on = !!on; try { localStorage.setItem("marwind_hud", on ? "1" : "0"); } catch (e) {} hudRender(); if (on) hudData(); }
 function hudPoint() { if (HUD.gps && Date.now() - HUD.gps.t < 120000) return [HUD.gps.lat, HUD.gps.lon]; const c = map ? map.getCenter() : { lat:48.3, lng:-3.2 }; return [c.lat, c.lng]; }
+// Appli iPhone/Android (Capacitor) : le module natif BackgroundGeolocation continue de donner le GPS écran verrouillé pendant une trace
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const BGGEO = NATIVE && window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin("BackgroundGeolocation") : null;
 function hudGps() {
-  if (HUD.watch !== null || !navigator.geolocation) return;
-  HUD.watch = navigator.geolocation.watchPosition(p => {
-    const prev = HUD.gps, now = { lat:p.coords.latitude, lon:p.coords.longitude, t:Date.now(), sog:p.coords.speed, cog:p.coords.heading, acc:p.coords.accuracy };
+  if (HUD.watch !== null) return;
+  if (BGGEO) {
+    const bg = !!(typeof TRK !== "undefined" && TRK.on); HUD.watch = "…"; HUD.bg = bg;
+    BGGEO.addWatcher(Object.assign({ requestPermissions:true, stale:false, distanceFilter:bg ? 5 : 0 }, bg ? { backgroundTitle:"Marwind", backgroundMessage:"Enregistrement de votre trace en cours" } : {}), (l, err) => {
+      if (err) { HUD.gpsErr = true; hudRender(); if (err.code === "NOT_AUTHORIZED") flashBanner("⚠️ Marwind n'a pas accès à la position : Réglages > Marwind > Position > « Toujours »"); return; }
+      if (l) hudFix({ latitude:l.latitude, longitude:l.longitude, speed:l.speed !== null && l.speed >= 0 ? l.speed : null, heading:l.bearing !== null && l.bearing >= 0 ? l.bearing : null, accuracy:l.accuracy });
+    }).then(id => { if (HUD.watch === "…") HUD.watch = id; else BGGEO.removeWatcher({ id }); }).catch(() => { HUD.watch = null; });
+    return;
+  }
+  if (!navigator.geolocation) return;
+  HUD.watch = navigator.geolocation.watchPosition(p => hudFix(p.coords), () => { HUD.gpsErr = true; hudRender(); }, { enableHighAccuracy:true, maximumAge:5000, timeout:20000 });
+}
+function hudGpsStop() {
+  const w = HUD.watch; HUD.watch = null; if (w === null) return;
+  try { if (BGGEO) { if (w !== "…") BGGEO.removeWatcher({ id:w }); } else navigator.geolocation.clearWatch(w); } catch (e) {}
+}
+function hudFix(c) {
+  {
+    const prev = HUD.gps, now = { lat:c.latitude, lon:c.longitude, t:Date.now(), sog:c.speed, cog:c.heading, acc:c.accuracy };
     if ((now.sog === null || isNaN(now.sog)) && prev && now.t - prev.t > 4000) { const d = distNM([prev.lat, prev.lon], [now.lat, now.lon]); now.sog = d * 1852 / ((now.t - prev.t) / 1000); if (d > 0.005) now.cog = bearingDeg([prev.lat, prev.lon], [now.lat, now.lon]); }
-    HUD.gps = now; USERPOS = { lat:now.lat, lon:now.lon, t:now.t }; hudRender(); hudData(); navBoat(); trkPoint(now); ancCheck();
-  }, () => { HUD.gpsErr = true; hudRender(); }, { enableHighAccuracy:true, maximumAge:5000, timeout:20000 });
+    HUD.gps = now; USERPOS = { lat:now.lat, lon:now.lon, t:now.t }; HUD.gpsErr = false;
+    if (document.hidden) { trkPoint(now); ancCheck(); return; }   // en arrière-plan (appli native) : on enregistre sans redessiner
+    hudRender(); hudData(); navBoat(); trkPoint(now); ancCheck();
+  }
 }
 async function hudData() {
   if (!HUD.on || !map) return;
@@ -2622,10 +2643,11 @@ function trkStart(name) {
   TRK.on = true; TRK.cur = { id:Date.now().toString(36), t0:Date.now(), name:name || "Sortie du " + new Date().toLocaleDateString("fr-FR", { day:"numeric", month:"long" }), pts:[] };
   try { localStorage.setItem("marwind_trk_cur", JSON.stringify(TRK.cur)); } catch (e) {}
   trkDraw(); trkWake();
+  if (NATIVE) { trkGpsRestart(); return; }
   flashBanner("⚠️ Trace démarrée. Gardez Marwind ouvert à l'écran : un téléphone verrouillé ou une autre appli coupe le GPS. Astuce : « 🌙 Écran noir » dans le bouton + économise la batterie.");
 }
 function trkStop() {
-  if (!TRK.on) return; TRK.on = false; const c = TRK.cur; TRK.cur = null; trkUnwake(); trkDark(false);
+  if (!TRK.on) return; TRK.on = false; const c = TRK.cur; TRK.cur = null; trkUnwake(); trkDark(false); if (NATIVE && HUD.bg) trkGpsRestart();
   try { localStorage.removeItem("marwind_trk_cur"); } catch (e) {}
   if (c && c.pts.length > 1) { c.t0 = Math.min(c.t0, c.pts[0][2]); c.t1 = c.pts[c.pts.length - 1][2]; c.nm = +trkLen(c.pts).toFixed(2); TRK.list.unshift(c); trkSave(); flashBanner(`⏹ Trace enregistrée : ${c.nm.toFixed(1)} M en ${trkDur(c.t1 - c.t0)}`); }
   else flashBanner("⏹ Trace arrêtée (trop courte, non gardée)");
@@ -2659,10 +2681,11 @@ function trkDarkText() {
   o.innerHTML = `<div style="font-size:13px;color:#7a2a1e">⏺ Trace en cours</div><div style="font-size:34px;color:#4f5f69">${P.length > 1 ? trkLen(P).toFixed(1) : "0.0"} M</div><div>${trkDur(Date.now() - TRK.cur.t0)} · ${sog}</div><div style="font-size:12px;margin-top:18px;color:#2a3338">Écran gardé allumé pour le GPS.<br>Touchez pour revenir à la carte.</div>`;
 }
 setInterval(() => { if (!document.hidden) trkDarkText(); }, 30000);
-function trkGpsRestart() { if (HUD.watch !== null && navigator.geolocation) { try { navigator.geolocation.clearWatch(HUD.watch); } catch (e) {} HUD.watch = null; } hudGps(); }
+function trkGpsRestart() { hudGpsStop(); hudGps(); }
 document.addEventListener("visibilitychange", () => {
   if (!TRK.on || !TRK.cur) return;
   if (document.hidden) { TRK.hidAt = Date.now(); trkKeep(); return; }
+  if (NATIVE) { TRK.hidAt = 0; trkWake(); trkDraw(); return; }   // l'appli native a continué d'enregistrer : rien à reprendre
   trkWake(); trkGpsRestart();
   const gap = TRK.hidAt ? Date.now() - TRK.hidAt : 0; TRK.hidAt = 0;
   if (gap > 90000) flashBanner(`⚠️ Trace en pause ${trkDur(gap)} (téléphone verrouillé ou autre appli). Le GPS reprend maintenant ; la trace relie les deux points en ligne droite.`);
@@ -2724,7 +2747,7 @@ function initMap() {
   mwLayers([["uni", "Carte marine", "hors ligne", uni], ["clair", "Plan clair", "idéal profondeurs", clair], ["planign", "Plan IGN", "", planign], ["orthoign", "Photo IGN", "aérienne", orthoign], ["sat", "Satellite", "", sat], ["rues", "Plan rues", "Esri", rues], ["carto", "Plan CARTO", "", carto], ["osm", "Plan OSM", "", osm]],
     [["seamark", "Balises OpenSeaMap", "Bouées, chenaux, phares", seamark], ["fish", "Mes prises", "Mon carnet de pêche", FISH.layer]]);
   L.control.scale({ metric:true }).addTo(map);
-  setTimeout(() => { try { const c = JSON.parse(localStorage.getItem("marwind_trk_cur") || "null"); if (c && c.pts) { TRK.cur = c; TRK.on = true; hudGps(); trkDraw(); trkWake(); } } catch (e) {} }, 400);
+  setTimeout(() => { try { const c = JSON.parse(localStorage.getItem("marwind_trk_cur") || "null"); if (c && c.pts) { TRK.cur = c; TRK.on = true; trkGpsRestart(); trkDraw(); trkWake(); } } catch (e) {} }, 400);
   setTimeout(() => { hudInit(); qaInit(); ancInit(); map.on("dragstart", () => { if (NAV.on) navFollow(false); }); }, 300); favsLoad(); aisLoad(); navBuild(); aisInit(); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
   initBathy(); watchMapSize(); tilesInit(); setTimeout(() => { if (BATHY.on) bathyBuild(); bnavSync(); welcome(); }, 500); map.createPane("fish").style.zIndex = 650; FISH.layer.addTo(map); fishInit();
 
