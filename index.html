@@ -1803,7 +1803,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.15b";
+const APP_VERSION = "2026.12.15c";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -2333,6 +2333,35 @@ function hudGps() {
   if (!navigator.geolocation) return;
   HUD.watch = navigator.geolocation.watchPosition(p => hudFix(p.coords), () => { HUD.gpsErr = true; hudRender(); }, { enableHighAccuracy:true, maximumAge:5000, timeout:20000 });
 }
+// Appli native : mise à jour automatique. Au démarrage (avec réseau), on télécharge la dernière version du site
+// dans le stockage de l'appli et on la charge (même origine => traces et réglages conservés, fonctionne ensuite hors ligne).
+const NUPD = { base:["https://martan24.github.io/marwindApp/", "https://raw.githubusercontent.com/martan24/marwindApp/main/"], files:["manifest.webmanifest", "icon.svg", "logo.svg"] };
+function verNewer(a, b) { return String(a) > String(b); }   // versions "AAAA.MM.JJx" : l'ordre alphabétique suffit
+async function nativeApply(dir) {
+  const WV = window.Capacitor.registerPlugin("WebView");
+  try { localStorage.removeItem("marwind_upd"); } catch (e) {}
+  trkKeep(); await WV.setServerBasePath({ path:dir }); await WV.persistServerBasePath();
+}
+async function nativeUpdate() {
+  if (!NATIVE || !navigator.onLine) return;
+  const FS = window.Capacitor.registerPlugin("Filesystem");
+  try {
+    const pend = JSON.parse(localStorage.getItem("marwind_upd") || "null");
+    if (pend && verNewer(pend.v, APP_VERSION) && !TRK.on && !NAV.on && !ANC.on) return nativeApply(pend.dir);
+    let html = null, base = null;
+    for (const b of NUPD.base) { try { const r = await fetch(b + "index.html?t=" + Date.now(), { cache:"no-store" }); if (r.ok) { html = await r.text(); base = b; break; } } catch (e) {} }
+    const m = html && html.match(/const APP_VERSION = "([^"]+)"/); if (!m || !verNewer(m[1], APP_VERSION)) return;
+    if (pend && pend.v === m[1]) return;
+    const rel = "NoCloud/ionic_built_snapshots/marwind-" + m[1].replace(/[^0-9a-z.]/gi, "");
+    const put = (f, data) => FS.writeFile({ path:rel + "/" + f, data, directory:"LIBRARY", encoding:"utf8", recursive:true });
+    for (const f of NUPD.files) { try { const r = await fetch(base + f, { cache:"no-store" }); if (r.ok) await put(f, await r.text()); } catch (e) {} }
+    await put("index.html", html);
+    const dir = decodeURIComponent((await FS.getUri({ path:rel, directory:"LIBRARY" })).uri.replace(/^file:\/\//, ""));
+    try { localStorage.setItem("marwind_upd", JSON.stringify({ v:m[1], dir })); } catch (e) {}
+    if (!TRK.on && !NAV.on && !ANC.on) await nativeApply(dir);
+    else flashBanner("⚠️ Nouvelle version de Marwind téléchargée : elle s'installera au prochain démarrage de l'appli.");
+  } catch (e) { console.warn("maj appli", e); }
+}
 function hudGpsStop() {
   const w = HUD.watch; HUD.watch = null; if (w === null) return;
   try { if (BGGEO) { if (w !== "…") BGGEO.removeWatcher({ id:w }); } else navigator.geolocation.clearWatch(w); } catch (e) {}
@@ -2748,7 +2777,7 @@ function initMap() {
     [["seamark", "Balises OpenSeaMap", "Bouées, chenaux, phares", seamark], ["fish", "Mes prises", "Mon carnet de pêche", FISH.layer]]);
   L.control.scale({ metric:true }).addTo(map);
   setTimeout(() => { try { const c = JSON.parse(localStorage.getItem("marwind_trk_cur") || "null"); if (c && c.pts) { TRK.cur = c; TRK.on = true; trkGpsRestart(); trkDraw(); trkWake(); } } catch (e) {} }, 400);
-  setTimeout(() => { hudInit(); qaInit(); ancInit(); map.on("dragstart", () => { if (NAV.on) navFollow(false); }); }, 300); favsLoad(); aisLoad(); navBuild(); aisInit(); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
+  setTimeout(nativeUpdate, 2500); setTimeout(() => { hudInit(); qaInit(); ancInit(); map.on("dragstart", () => { if (NAV.on) navFollow(false); }); }, 300); favsLoad(); aisLoad(); navBuild(); aisInit(); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
   initBathy(); watchMapSize(); tilesInit(); setTimeout(() => { if (BATHY.on) bathyBuild(); bnavSync(); welcome(); }, 500); map.createPane("fish").style.zIndex = 650; FISH.layer.addTo(map); fishInit();
 
   spotLayer = L.layerGroup();

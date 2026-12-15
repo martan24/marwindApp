@@ -16,3 +16,12 @@ Dans Xcode : cible **App** > Signing & Capabilities > Team = votre identifiant A
 brancher l'iPhone, le choisir en haut, puis ▶.
 Sur l'iPhone : Réglages > Général > VPN et gestion de l'appareil > faire confiance au développeur,
 et Réglages > Marwind > Position > « Toujours ».
+
+## Mises à jour
+L'appli se met à jour toute seule : au démarrage, avec du réseau, elle compare son `APP_VERSION`
+à celle du site (martan24.github.io/marwindApp, sinon raw.githubusercontent.com), télécharge
+le nouvel `index.html` dans Library/NoCloud/ionic_built_snapshots et le charge (même origine :
+traces et réglages conservés). Pendant une trace, une navigation ou une alarme d'ancre, elle
+attend le démarrage suivant. Une réinstallation par Xcode n'est nécessaire que si on change
+la partie native (modules, Info.plist, icône) ou quand le compte gratuit expire (7 jours).
+Toujours augmenter `APP_VERSION` à chaque modification du site.
