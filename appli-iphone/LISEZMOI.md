@@ -25,3 +25,13 @@ traces et réglages conservés). Pendant une trace, une navigation ou une alarme
 attend le démarrage suivant. Une réinstallation par Xcode n'est nécessaire que si on change
 la partie native (modules, Info.plist, icône) ou quand le compte gratuit expire (7 jours).
 Toujours augmenter `APP_VERSION` à chaque modification du site.
+
+## Après un changement de la partie native
+```
+git pull
+cd appli-iphone
+npm install       # installe aussi le module « Préférences » (garde les comptes)
+npm run sync
+```
+puis ▶ dans Xcode. Les comptes sont gardés dans les Préférences de l'iPhone :
+ils ne disparaissent plus, sauf si on supprime l'appli de l'iPhone.

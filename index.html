@@ -521,7 +521,7 @@ const SPOTS = [
   { id:"ile-aux-moines", name:"Île-aux-Moines", kind:"port", lat:47.569, lon:-2.856, desc:"La perle du golfe, petit port et criques.", places:80, occupied:62, price:15, depth:2, amen:["Électricité","Eau"] },
   // ---- Loire-Atlantique (Bretagne historique) ----
   { id:"la-baule", name:"La Baule", kind:"port", lat:47.278, lon:-2.393, desc:"Belle station, marina au cœur de la baie.", places:200, occupied:158, price:22, depth:3, amen:["Électricité","Eau","Douche","Wi-Fi","Commerces"] },
-  { id:"pouliguen", name:"Le Pouliguen", kind:"port", lat:47.328, lon:-2.427, desc:"Petit port du fond de la baie, patrie des huîtres de la Brière.", places:180, occupied:137, price:20, depth:3, amen:["Électricité","Eau","Douche"] },
+  { id:"pouliguen", name:"Le Pouliguen", kind:"port", lat:47.2715, lon:-2.4290, desc:"Port d'échouage au fond de la baie de La Baule, chenal qui assèche : accès à partir de mi-marée selon le tirant d'eau.", places:180, occupied:137, price:20, depth:3, amen:["Électricité","Eau","Douche"] },
   { id:"croisic", name:"Le Croisic", kind:"port", lat:47.291, lon:-2.510, desc:"Port medieval du traict, Océarium et petits ports de pêche.", places:160, occupied:121, price:18, depth:3, amen:["Électricité","Eau","Douche","Carburant"] },
   { id:"piriac", name:"Piriac-sur-Mer", kind:"port", lat:47.423, lon:-2.452, desc:"Village de granit rose de la côte de Guérande.", places:120, occupied:89, price:16, depth:3, amen:["Électricité","Eau","Douche"] },
   { id:"turballe", name:"La Turballe", kind:"port", lat:47.341, lon:-2.514, desc:"Port sardinier, cale de mise à l'eau complète.", places:150, occupied:112, price:17, depth:4, amen:["Électricité","Eau","Douche","Carburant"] },
@@ -1803,7 +1803,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.15c";
+const APP_VERSION = "2026.12.15d";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -1832,7 +1832,27 @@ async function hashPwAlg(pw, salt, alg) { if (alg === "pbkdf2") { const r = awai
 // ---- stockage local des comptes (cet appareil) ----
 const AUTH = { users:[], uid:null };
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (KEEP_KEYS.includes(k)) keepSave(k, v); };
+// Comptes gardés en double : dans l'appli iPhone, iOS peut vider le stockage de la page ; on recopie donc les comptes
+// dans les « Préférences » natives (jamais effacées, sauf si on supprime l'appli). Sur le site : stockage persistant demandé.
+const KEEP_KEYS = ["marwind_users", "marwind_session", "marwind_seen", "marwind_tuto"];
+const KEEP = (() => { try { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.registerPlugin ? C.registerPlugin("Preferences") : null; } catch (e) { return null; } })();
+function keepSave(k, v) { if (KEEP) KEEP.set({ key:k, value:JSON.stringify(v) }).catch(() => {}); }
+async function authKeepRestore() {
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  if (!KEEP) return; let changed = false;
+  for (const k of KEEP_KEYS) {
+    let saved = null; try { const r = await KEEP.get({ key:k }); saved = r && r.value != null ? JSON.parse(r.value) : null; } catch (e) {}
+    const here = lsGet(k, null);
+    if (k === "marwind_users") {   // fusion des deux listes (par e-mail) : aucun compte n'est perdu
+      const all = (here || []).slice(); (saved || []).forEach(u => { if (u && u.email && !all.find(x => x.email === u.email)) { all.push(u); changed = true; } });
+      if (changed) try { localStorage.setItem(k, JSON.stringify(all)); } catch (e) {}
+      keepSave(k, all);
+    } else if (here == null && saved != null) { try { localStorage.setItem(k, JSON.stringify(saved)); } catch (e) {} changed = true; }
+    else if (here != null) keepSave(k, here);
+  }
+  if (changed) try { authLoad(); tutoLoad(); const u = authUser(); if (u) { authApplyPrefs(u); fishApplyUser(); const w = document.getElementById("welcome"); if (w) w.remove(); } authChrome(); if (TAB === "account") accountUi(); } catch (e) {}
+}
 function authLoad() { AUTH.users = lsGet("marwind_users", []); AUTH.uid = lsGet("marwind_session", null); if (AUTH.uid && !AUTH.users.find(u => u.id === AUTH.uid)) AUTH.uid = null; }
 const authUser = () => AUTH.users.find(u => u.id === AUTH.uid) || null;
 const authUid = () => AUTH.uid || "guest";
@@ -1855,7 +1875,7 @@ async function authRegister(name, email, pw, code) {
   AUTH.users.push(u); lsSet("marwind_users", AUTH.users); await authStart(u.id, true); return u;
 }
 async function authLogin(email, pw) {
-  const u = AUTH.users.find(x => x.email === (email || "").trim().toLowerCase()); if (!u) throw new Error("Compte introuvable sur cet appareil.");
+  const u = AUTH.users.find(x => x.email === (email || "").trim().toLowerCase()); if (!u) { const e = new Error("Ce compte n'est pas encore sur cet appareil (les comptes restent sur l'appareil où ils ont été créés)."); e.nouser = true; throw e; }
   const h = await hashPwAlg(pw || "", u.salt, u.alg); if (h !== u.h) throw new Error("Mot de passe incorrect."); await authStart(u.id, false);
 }
 async function authStart(uid, fresh) {
@@ -2171,7 +2191,10 @@ function accountUi() {
     $("#aLog").onclick = () => { AUTH.mode = "log"; accountUi(); }; $("#aReg").onclick = () => { AUTH.mode = "reg"; accountUi(); };
     $("#aForm").onsubmit = async (e) => { e.preventDefault(); const err = $("#aErr"), btn = e.target.querySelector("button[type=submit]"); err.textContent = ""; btn.disabled = true;
       try { if (AUTH.mode === "reg") await authRegister($("#aName").value, $("#aMail").value, $("#aPw").value, ($("#aDev") || {}).value); else await authLogin($("#aMail").value, $("#aPw").value); flashBanner("✅ Bienvenue !"); goTab("more"); }
-      catch (x) { err.textContent = x.message || String(x); btn.disabled = false; } };
+      catch (x) { err.textContent = x.message || String(x); btn.disabled = false;
+        if (x.nouser) { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.style.background = "#5E7A8C"; b.style.marginTop = "6px"; b.textContent = "Recréer ce compte ici avec ces identifiants";
+          b.onclick = async () => { const m = $("#aMail").value; try { await authRegister((m.split("@")[0] || "Marin").replace(/[._-]+/g, " "), m, $("#aPw").value); flashBanner("✅ Compte recréé sur cet appareil"); goTab("more"); } catch (y) { err.textContent = y.message || String(y); } };
+          err.appendChild(document.createElement("br")); err.appendChild(b); } } };
     return;
   }
   const pr = u.prefs || {}, ports = SPOTS.filter(s => s.kind === "port").map(s => s.name).sort();
@@ -2288,7 +2311,7 @@ function welcome() {
 }
 function navShow() { if (isMobile()) sheetSet("half"); else if ($("#left").classList.contains("hidden")) togglePanel(); }
 
-authLoad();
+authLoad(); authKeepRestore();
 // ---- sélecteur de fonds de carte moderne (remplace la petite liste Leaflet) ----
 const MWL_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 8.5 12 14l10-5.5z"/><path d="m2 13 10 5.5L22 13"/><path d="m2 17.5 10 5.5 10-5.5" opacity=".55"/></svg>';
 function mwLayers(bases, overs) {
@@ -2785,6 +2808,7 @@ function initMap() {
   refreshSpotVisibility();
   map.on("zoomend", () => { document.getElementById("map").classList.toggle("zoomed", anchVisible()); });
   map.on("click", e => {
+    if (PASS.pick) { passPick(e.latlng); return; }
     if (BATHY.sound) { bathySound(e.latlng); return; }
     if (RMODE === "manual" && MANUAL.on) {
       addManualPoint(e.latlng.lat, e.latlng.lng);
@@ -2804,18 +2828,21 @@ const EMOD = "https://ows.emodnet-bathymetry.eu/wms", EMOD_WCS = "https://ows.em
 const BATHY = { get open() { return typeof TAB !== "undefined" && (TAB === "fonds" || TAB === "data"); }, set open(v) {}, on:(() => { try { return localStorage.getItem("marwind_bathy") !== "0"; } catch (e) { return true; } })(), mode:"pale", op:0.8, iso:false, sound:false, tide:true, layer:null, isoL:null, isoG:null, navOv:null, rend:null, pseq:0, hid:null, draft:1.8, pilot:0.3, nErr:0, hNow:0, st:"", fail:false, el:null, grid:null, tok:0, msg:"", step:0 };
 try { const d = parseFloat(localStorage.getItem("marwind_draft")); if (d > 0.3 && d < 8) BATHY.draft = d; } catch (e) {}
 // marge d'eau sous la quille (m) → couleur ; le dernier palier (null) = moins que le tirant d'eau
-const NAVC = [[8, "#d6e9fb", "≥ 8 m sous la quille"], [5, "#b3d7f5", "5 à 8 m"], [3, "#a6dfa0", "3 à 5 m"], [2, "#d9ef8b", "2 à 3 m"], [1.5, "#f6ec8c", "1,5 à 2 m"], [1, "#fbd47a", "1 à 1,5 m"], [0.5, "#f9bd7d", "0,5 à 1 m"], [0.25, "#f4967d", "0,25 à 0,5 m : prudence"], [0, "#ee6b6b", "0 à 0,25 m : danger"], [null, "#b04a4a", "< 0 : échouage"]];
-const NAV_DRY = ["découvre à cette heure", "#7c2d2d"];
+function navc() {   // 4 couleurs seulement, calées sur VOTRE marge de sécurité (eau sous la quille = marée + profondeur – tirant d'eau)
+  const p = BATHY.pilot, f = (x) => x.toFixed(1).replace(".", ",");
+  return [[p + 1, "#8ECDF2", `Ça passe largement : plus de ${f(p + 1)} m sous la quille`], [p, "#3FB868", `Ça passe : ${f(p)} à ${f(p + 1)} m sous la quille`], [0, "#F5A524", `Très juste : moins de ${f(p)} m sous la quille`], [null, "#D63C3C", "Ne passe pas : vous touchez le fond"]];
+}
+const NAV_DRY = ["Découvre à cette heure (à sec)", "#6B2A2A"];
 try { const p = parseFloat(localStorage.getItem("marwind_pilot")); if (p >= 0 && p <= 3) BATHY.pilot = p; } catch (e) {}
 // carte marine : [libellé, couleur] ; terre uniforme, estran (0 m) vert, puis du bleu foncé (très peu d'eau) au blanc (≥ 50 m)
 const CARTE = [["Terre", "#ffd400"], ["0 m (estran, découvre)", "#7fcf8a"], ["< 2 m", "#0b3a82"], ["2 à 5 m", "#1f64b4"], ["5 à 10 m", "#3f8fd2"], ["10 à 20 m", "#7bb6e6"], ["20 à 30 m", "#aed3f2"], ["30 à 50 m", "#dcecfa"], ["≥ 50 m", "#ffffff"]];
 // hauteur de marée actuelle au-dessus du zéro hydrographique (≈ LAT), station la plus proche du point
-function tideNowAt(lat, lon) {
+function tideNowAt(lat, lon, ms) {
   if (typeof createTidePredictor !== "function") return null;
   const r = tideNear(lat, lon, 90); if (!r) return null;
-  try { return { h:tidePred(r.st).getWaterLevelAtTime({ time:new Date() }).level, st:r.st.n }; } catch (e) { return null; }
+  try { const t = ms || Date.now(); return { h:tidePred(r.st).getTimelinePrediction({ start:new Date(t), end:new Date(t + 6e4), timeFidelity:60 })[0].level, st:r.st.n }; } catch (e) { return null; }
 }
-function bathyTideUpdate() { const c = map.getCenter(), t = BATHY.tide ? tideNowAt(c.lat, c.lng) : null; BATHY.hNow = t ? t.h : 0; BATHY.st = t ? t.st : ""; }
+function bathyTideUpdate() { const c = map.getCenter(), t = BATHY.tide ? tideNowAt(c.lat, c.lng, Date.now() + (BATHY.off || 0) * 36e5) : null; BATHY.hNow = t ? t.h : 0; BATHY.st = t ? t.st : ""; }
 
 // ---- données brutes : WCS EMODnet (GeoTIFF flottant, profondeurs négatives) lues avec geotiff.js ----
 let GTP = null;
@@ -2997,7 +3024,7 @@ function drawIso(g) {
 // palette navigation recalculée sur la grille brute (précision = maille native quand on zoome) puis rééchantillonnée en Mercator
 function bathyImage(g) {
   const T = BATHY.draft, h0 = BATHY.tide ? BATHY.hNow : 0, cv = document.createElement("canvas"); cv.width = g.w; cv.height = g.h;
-  const ctx = cv.getContext("2d"), im = ctx.createImageData(g.w, g.h), px = im.data;
+  const ctx = cv.getContext("2d"), im = ctx.createImageData(g.w, g.h), px = im.data, NAVC = navc();
   const rgb = NAVC.map(([m, c]) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]);
   const mer = (la) => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)), inv = (y) => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
   const y0 = mer(g.N), y1 = mer(g.S);
@@ -3020,7 +3047,7 @@ function bathyPaint(g) {
   let sc = Math.min(2, window.devicePixelRatio || 1); while (pw * ph * sc * sc > 4.5e6 && sc > 0.4) sc *= 0.85;
   const Wc = Math.max(2, Math.round(pw * sc)), Hc = Math.max(2, Math.round(ph * sc)), cv = document.createElement("canvas"); cv.width = Wc; cv.height = Hc;
   const ctx = cv.getContext("2d"), im = ctx.createImageData(Wc, Hc), px = im.data, v = g.v, gw = g.w;
-  const nav = BATHY.mode === "nav", T = BATHY.draft + BATHY.pilot, h0 = BATHY.tide ? BATHY.hNow : 0;
+  const nav = BATHY.mode === "nav", T = BATHY.draft, h0 = BATHY.tide ? BATHY.hNow : 0, NAVC = navc();
   const hx = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
   const rgb = nav ? NAVC.map(c => hx(c[1])).concat([hx(NAV_DRY[1])]) : CARTE.map(c => hx(c[1]));
   const C0 = new Int32Array(Wc), C1 = new Int32Array(Wc), TX = new Float32Array(Wc);
@@ -3103,7 +3130,7 @@ function bathySldCarte() {
   return `<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld"><NamedLayer><Name>emodnet:mean</Name><UserStyle><FeatureTypeStyle><Rule><RasterSymbolizer><ColorMap type="intervals">${q.map(([v, k]) => `<ColorMapEntry color="${CARTE[k][1]}" quantity="${v}"/>`).join("")}</ColorMap></RasterSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>`;
 }
 function bathySld() {
-  const T = BATHY.draft + BATHY.pilot, h = BATHY.tide ? BATHY.hNow : 0, ent = []; let last = -1e6;
+  const T = BATHY.draft, h = BATHY.tide ? BATHY.hNow : 0, ent = [], NAVC = navc(); let last = -1e6;
   const add = (qty, col, op) => { qty = Math.max(qty, last + 0.01); last = qty; ent.push(`<ColorMapEntry color="${col}" quantity="${qty.toFixed(2)}"${op === 0 ? ' opacity="0"' : ""}/>`); };
   NAVC.forEach(([m, col]) => add(m === null ? 0 : Math.min(0, -(m + T - h)), col));
   add(99999, "#000000", 0);
@@ -3132,6 +3159,7 @@ function bathyOfflineBind(d) {
   const dl = (id, fn) => { const b = d.querySelector(id); if (b) b.onclick = fn; };
   dl("#bDlB", () => bathyDownload(...BPRE.bret)); dl("#bDlF", () => { if (confirm("Télécharger toute la façade Manche + Atlantique ? (~40 Mo, quelques minutes)")) bathyDownload(...BPRE.fac); }); dl("#bDlM", () => { if (confirm("Télécharger la Méditerranée et la Corse ? (~20 Mo, quelques minutes)")) bathyDownload(...BPRE.med); }); dl("#bDlX", () => { if (confirm("Effacer les fonds marins hors ligne ?")) bathyOfflineClear(); });
 }
+function bathyHrTxt() { const o = BATHY.off || 0, d = new Date(Date.now() + o * 36e5); return (o ? "🕒 " + passHm(d.getTime()) + (d.getDate() !== new Date().getDate() ? " demain" : "") + " (dans " + passDur(o * 60) + ")" : "🕒 Maintenant") + (BATHY.st ? " · marée " + passM(BATHY.hNow) + " m" : ""); }
 function bathyUi() {
   const c = BATHY.el;   // sur la carte : simple bouton qui ouvre l'onglet « Fonds » du volet (utilisable au doigt sur smartphone)
   if (c) { c.innerHTML = `<button class="bt" id="bOpen">🌊 Profondeurs${BATHY.on || BATHY.iso ? " ✓" : ""}</button>`; c.querySelector("#bOpen").onclick = () => { if ($("#left").classList.contains("hidden")) togglePanel(); goTab("fonds"); }; }
@@ -3142,13 +3170,14 @@ function bathyUi() {
   const legend = !BATHY.on ? "" : pale
     ? `<div style="margin-top:6px">${CARTE.map(([l, c]) => `<div class="lg"><i style="background:${c};border:1px solid #64748b"></i>${l}</div>`).join("")}</div>`
     : nav
-    ? `<div style="margin-top:6px">${NAVC.map(([m, c, l]) => `<div class="lg"><i style="background:${c}"></i>${l}</div>`).join("")}<div class="lg"><i style="background:${NAV_DRY[1]}"></i>${NAV_DRY[0]}</div><div class="muted" style="font-size:10px;margin-top:4px">Tirant d'eau ${BATHY.draft.toFixed(1)} m + marge de sécurité ${BATHY.pilot.toFixed(1)} m${BATHY.tide ? (BATHY.st ? " + marée actuelle " + (BATHY.hNow >= 0 ? "+" : "") + BATHY.hNow.toFixed(1) + " m (" + esc(BATHY.st) + ")" : " (aucune station proche : marée ignorée)") : " · à basse mer (LAT)"}.</div></div>`
+    ? `<div style="margin-top:6px">${navc().map(([m, c, l]) => `<div class="lg"><i style="background:${c}"></i>${l}</div>`).join("")}<div class="lg"><i style="background:${NAV_DRY[1]}"></i>${NAV_DRY[0]}</div><div class="muted" style="font-size:10px;margin-top:4px">Tirant d'eau ${BATHY.draft.toFixed(1)} m + marge de sécurité ${BATHY.pilot.toFixed(1)} m${BATHY.tide ? (BATHY.st ? " + marée " + (BATHY.hNow >= 0 ? "+" : "") + BATHY.hNow.toFixed(1) + " m (" + esc(BATHY.st) + (BATHY.off ? ", à " + passHm(Date.now() + BATHY.off * 36e5) : ", maintenant") + ")" : " (aucune station proche : marée ignorée)") : " · à basse mer (LAT)"}.</div></div>`
     : "";
-  d.innerHTML = `<div class="bathyctl" style="width:auto;max-height:none;overflow:visible;border:none;background:none;padding:0;box-shadow:none;font-size:13px"><b>🌊 Fonds marins</b>
+  d.innerHTML = `<div id="passWrap"></div><div class="bathyctl" style="width:auto;max-height:none;overflow:visible;border:none;background:none;padding:0;box-shadow:none;font-size:13px"><b>🌊 Carte des fonds</b>
     <label><input type="checkbox" id="bOn" ${BATHY.on ? "checked" : ""}> Code couleur des fonds</label>
     <label style="margin-left:18px"><input type="radio" name="bm" value="pale" ${pale ? "checked" : ""}> Carte marine : terre unie, fonds &lt; 50 m en détail</label>
-    <label style="margin-left:18px"><input type="radio" name="bm" value="nav" ${nav ? "checked" : ""} ${BATHY.fail ? "disabled" : ""}> Navigation : tirant d'eau + marée</label>
-    ${nav ? `<div style="margin-left:18px"><label>Tirant d'eau <input type="number" id="bDraft" min="0.3" max="8" step="0.1" value="${BATHY.draft}"> m</label><label>Marge de sécurité <input type="number" id="bPilot" min="0" max="3" step="0.1" value="${BATHY.pilot}"> m</label><label><input type="checkbox" id="bTide" ${BATHY.tide ? "checked" : ""}> avec la marée actuelle</label></div>` : ""}
+    <label style="margin-left:18px"><input type="radio" name="bm" value="nav" ${nav ? "checked" : ""} ${BATHY.fail ? "disabled" : ""}> Navigation : où ça passe (tirant d'eau + marée)</label>
+    ${nav ? `<div style="margin-left:18px"><label>Tirant d'eau <input type="number" id="bDraft" min="0.3" max="8" step="0.1" value="${BATHY.draft}"> m</label><label>Marge de sécurité <input type="number" id="bPilot" min="0" max="3" step="0.1" value="${BATHY.pilot}"> m</label><label><input type="checkbox" id="bTide" ${BATHY.tide ? "checked" : ""}> avec la marée</label>${BATHY.tide ? `<label>Heure affichée <input type="range" id="bHr" min="0" max="24" step="0.25" value="${BATHY.off || 0}"></label><div style="font-size:13px;font-weight:700;margin:-2px 0 4px" id="bHrL">${bathyHrTxt()}</div>` : ""}</div>` : ""}
+    ${legend}
     <label>Opacité <input type="range" id="bOp" min="0.2" max="1" step="0.05" value="${BATHY.op}"></label>
     <label><input type="checkbox" id="bIso" ${BATHY.iso ? "checked" : ""}> Isobathes (précision selon le zoom)</label>
     <label><input type="checkbox" id="bSnd" ${BATHY.sound ? "checked" : ""}> 📏 Sonde : cliquer = profondeur ici</label>
@@ -3161,14 +3190,15 @@ function bathyUi() {
       <button class="bt" data-base="sat" style="width:auto;padding:3px 8px;font-size:11px;background:#5E7A8C">Satellite</button></div>
     ${BATHY.msg ? `` : ""}
     ${bathyOfflineHtml()}
-    ${legend}
     </div>`;
   bathyOfflineBind(d);
+  const pw = d.querySelector("#passWrap"); try { pw.innerHTML = passHtml(); passBind(pw); } catch (e) { pw.innerHTML = ""; console.error(e); }
   d.querySelector("#bOn").onchange = e => { BATHY.on = e.target.checked; try { localStorage.setItem("marwind_bathy", BATHY.on ? "1" : "0"); } catch (x) {} bathyBuild(); bathyUi(); };
   d.querySelectorAll("input[name=bm]").forEach(r => r.onchange = e => { BATHY.mode = e.target.value; BATHY.on = true; bathyBuild(); bathyUi(); });
   const bp = d.querySelector("#bPilot"); if (bp) bp.onchange = e => { const v = parseFloat(e.target.value); if (v >= 0 && v <= 3) { BATHY.pilot = v; try { localStorage.setItem("marwind_pilot", String(v)); } catch (x) {} } bathyBuild(); bathyUi(); };
   const bd = d.querySelector("#bDraft"); if (bd) bd.onchange = e => { const v = parseFloat(e.target.value); if (v > 0.3 && v < 8) { BATHY.draft = v; try { localStorage.setItem("marwind_draft", String(v)); } catch (x) {} } bathyBuild(); bathyUi(); };
   const bt = d.querySelector("#bTide"); if (bt) bt.onchange = e => { BATHY.tide = e.target.checked; bathyBuild(); bathyUi(); };
+  const bh = d.querySelector("#bHr"); if (bh) { bh.oninput = e => { BATHY.off = +e.target.value; const l = d.querySelector("#bHrL"); if (l) l.textContent = bathyHrTxt(); }; bh.onchange = () => { if (BATHY.layer) bathyBuild(); else bathyEnsure(); }; }
   d.querySelector("#bOp").oninput = e => { BATHY.op = +e.target.value; if (BATHY.layer) BATHY.layer.setOpacity(BATHY.op); if (BATHY.navOv) BATHY.navOv.setOpacity(BATHY.op); };
   d.querySelector("#bIso").onchange = e => { BATHY.iso = e.target.checked; bathyBuild(); bathyUi(); };
   d.querySelector("#bCur").onchange = e => curSet(e.target.checked);
@@ -3422,7 +3452,7 @@ async function bathySound(ll) {
     let r; try { r = await bathyProbe(ll); } catch (e) { r = await bathyProbeWms(ll); }
     if (r.none) { pop.setContent("Pas de donnée ici (terre ou hors couverture EMODnet)."); return; }
     const t = tideNowAt(ll.lat, ll.lng), T = BATHY.draft, h = t ? t.h : 0;
-    const marge = (v) => h - v - T, col = (m) => { for (const [lim, c] of NAVC) if (lim === null || m >= lim) return c; };
+    const marge = (v) => h - v - T, col = (m) => { for (const [lim, c] of navc()) if (lim === null || m >= lim) return c; };
     const chip = (m) => `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${col(m)};margin-right:4px"></span>`;
     const dtxt = (v) => v < 0 ? `${(-v).toFixed(1)} m` : `découvre de ${v.toFixed(1)} m`;
     const mI = marge(r.v), mH = marge(r.hi);
@@ -3430,8 +3460,212 @@ async function bathySound(ll) {
       (r.coarse ? "" : `Maille la plus proche : ${dtxt(r.near)}<br>Point le plus haut à ≤ 150 m : <b>${dtxt(r.hi)}</b><br>`) +
       (t ? `Marée actuelle : ${h >= 0 ? "+" : ""}${h.toFixed(1)} m (${esc(t.st)}) → <b>${(h - r.v).toFixed(1)} m d'eau</b><br>` : `<span style="font-size:11px">Pas de station de marée proche : marée ignorée.</span><br>`) +
       `Tirant d'eau ${T.toFixed(1)} m :<br>${chip(mI)}marge ici <b>${mI.toFixed(1)} m</b><br>${chip(mH)}marge prudente (point le plus haut) <b>${mH.toFixed(1)} m</b>` +
+      `<br><a href="#" onclick="passFromSound(${ll.lat.toFixed(5)},${ll.lng.toFixed(5)},${r.hi.toFixed(2)});return false"><b>⏱️ À quelle heure ça passe ici ? →</b></a>` +
       `<br><span style="font-size:10px;color:#64748b">Modèle non vérifié : ne remplace pas la carte marine.</span>`);
   } catch (e) { pop.setContent("Sonde indisponible (réseau ou serveur EMODnet)."); }
+}
+
+// ================== FENÊTRE DE PASSAGE : à partir de quelle heure / jusqu'à quelle heure ça passe ==================
+// Hauteur de marée nécessaire = tirant d'eau + marge de sécurité – sonde (sonde au zéro des cartes : + = profondeur, – = assèche).
+// Courbe de marée harmonique (station la plus proche) à 2 min près, corrigée de la pression atmosphérique prévue (1 hPa ≈ 1 cm).
+const PASS_KNOWN = {
+  pouliguen:{ d:-1.6, src:"guide Bloc Marine : seuil à 1,6 m au-dessus du zéro des cartes, bassin accessible à mi-marée pour 1,5 m de tirant d'eau" },
+  "la-baule":{ d:-1.6, src:"même port que Le Pouliguen (guide Bloc Marine : seuil à 1,6 m au-dessus du zéro des cartes)" }
+};
+const PASS = { kind:"port", port:"", ll:null, d:null, src:"", day:0, pick:false, mk:null, busy:false, msg:"", usePres:true, pres:{},
+  user:(() => { try { return JSON.parse(localStorage.getItem("marwind_pass") || "{}"); } catch (e) { return {}; } })() };
+try { const s = JSON.parse(localStorage.getItem("marwind_pass_sel") || "null"); if (s) { PASS.kind = s.kind || "port"; PASS.port = s.port || ""; PASS.ll = s.ll || null; PASS.d = typeof s.d === "number" ? s.d : null; PASS.src = s.src || ""; PASS.usePres = s.usePres !== false; } } catch (e) {}
+function passSave() { try { localStorage.setItem("marwind_pass_sel", JSON.stringify({ kind:PASS.kind, port:PASS.port, ll:PASS.ll, d:PASS.d, src:PASS.src, usePres:PASS.usePres })); localStorage.setItem("marwind_pass", JSON.stringify(PASS.user)); } catch (e) {} }
+const passHm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0"); };
+const passM = (x) => (Math.round(x * 10) / 10).toFixed(1).replace(".", ",");
+const passDur = (min) => { min = Math.max(0, Math.round(min)); const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h ${String(m).padStart(2, "0")}` : `${m} min`; };
+function passKey() { return PASS.kind === "port" ? (PASS.port ? "p:" + PASS.port : "") : PASS.kind === "point" && PASS.ll ? "t:" + PASS.ll[0].toFixed(4) + "," + PASS.ll[1].toFixed(4) : PASS.kind === "route" && PASS.ll ? "r:" + PASS.ll[0].toFixed(4) + "," + PASS.ll[1].toFixed(4) : ""; }
+function passPlace() {
+  if (PASS.kind === "port") { const s = SPOTS.find(x => x.id === PASS.port); return s ? { lat:s.lat, lon:s.lon, name:s.name } : null; }
+  return PASS.ll ? { lat:PASS.ll[0], lon:PASS.ll[1], name:PASS.kind === "route" ? "Point le moins profond de la route" : "Point choisi sur la carte" } : null;
+}
+// sonde retenue : la vôtre d'abord, sinon la valeur connue du port, sinon la valeur lue dans EMODnet
+function passDepth() {
+  const k = passKey(); if (k && typeof PASS.user[k] === "number") return { d:PASS.user[k], src:"votre valeur (lue sur votre carte ou votre guide)", mine:true };
+  if (PASS.kind === "port") { const kn = PASS_KNOWN[PASS.port]; return kn ? { d:kn.d, src:kn.src, known:true } : null; }
+  return typeof PASS.d === "number" ? { d:PASS.d, src:PASS.src } : null;
+}
+async function passPres(lat, lon) {
+  const k = lat.toFixed(2) + "," + lon.toFixed(2), c = PASS.pres[k]; if (c && (c.p || c.err) && Date.now() - c.at < 3 * 36e5) return c; if (c && c.p0) return c.p0;
+  const o = PASS.pres[k] = { at:Date.now() };
+  o.p0 = (async () => { try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&hourly=pressure_msl&timeformat=unixtime&past_days=1&forecast_days=4`);
+    const j = await r.json(); if (!j.hourly || !j.hourly.time) throw new Error("nodata");
+    o.t = j.hourly.time.map(x => x * 1000); o.p = j.hourly.pressure_msl;
+  } catch (e) { o.err = true; } delete o.p0; return o; })();
+  return o.p0;
+}
+function passPresAt(pr, ms) {   // correction de hauteur (m) : pression basse = mer plus haute
+  if (!pr || !pr.p) return 0; const t = pr.t; if (ms <= t[0] || ms >= t[t.length - 1]) return null;
+  let i = Math.floor((ms - t[0]) / 36e5); i = Math.max(0, Math.min(t.length - 2, i)); const a = pr.p[i], b = pr.p[i + 1]; if (a == null || b == null) return null;
+  const p = a + (b - a) * (ms - t[i]) / (t[i + 1] - t[i]); return (1013.25 - p) / 100;
+}
+// calcul : niveau toutes les 2 min sur 3 jours, fenêtres où le niveau ≥ hauteur nécessaire (bords interpolés à la seconde, arrondis du côté prudent)
+function passCompute(pl, dep, pr) {
+  const r = tideNear(pl.lat, pl.lon, 90); if (!r) return { err:"Aucune station de marée à moins de 90 milles : calcul impossible ici." };
+  const tp = tidePred(r.st), t0 = new Date(); t0.setHours(0, 0, 0, 0); const b0 = t0.getTime() - 8 * 36e5, b1 = t0.getTime() + 80 * 36e5, st = 2 * 6e4;
+  const H = BATHY.draft + BATHY.pilot - dep.d, ts = [], lv = []; let corrUsed = null;
+  const TL = tp.getTimelinePrediction({ start:new Date(b0), end:new Date(b1), timeFidelity:st / 1000 });   // (getWaterLevelAtTime arrondit à 10 min : on lit la courbe complète)
+  for (const p of TL) {
+    const ms = p.time.getTime(); let v = p.level;
+    if (PASS.usePres && pr) { const c = passPresAt(pr, ms); if (c !== null) { v += c; if (corrUsed === null && ms >= Date.now()) corrUsed = c; } }
+    ts.push(ms); lv.push(v);
+  }
+  const win = []; let open = null;
+  const cross = (i) => ts[i - 1] + st * (H - lv[i - 1]) / (lv[i] - lv[i - 1]);
+  for (let i = 0; i < lv.length; i++) {
+    const ok = lv[i] >= H;
+    if (ok && !open) open = { a:i === 0 ? null : Math.ceil(cross(i) / 6e4) * 6e4, top:i };
+    if (ok && open && lv[i] > lv[open.top]) open.top = i;
+    if (!ok && open) { open.b = Math.floor(cross(i) / 6e4) * 6e4; win.push(open); open = null; }
+  }
+  if (open) { open.b = null; win.push(open); }
+  win.forEach(w => { w.pm = ts[w.top]; w.hpm = lv[w.top]; });
+  const ex = tp.getExtremesPrediction({ start:new Date(b0), end:new Date(b1) }).map(e => ({ ms:e.time.getTime(), v:e.level, hi:e.high }));
+  return { H, ts, lv, win, ex, st:r.st, dist:r.d, corr:corrUsed, day0:t0.getTime(), lvAt:(ms) => { const i = Math.round((ms - b0) / st); return lv[Math.max(0, Math.min(lv.length - 1, i))]; } };
+}
+function passNowHtml(R) {
+  const now = Date.now(), h = R.lvAt(now), w = R.win.find(x => (x.a === null || x.a <= now) && (x.b === null || x.b > now)), nx = R.win.find(x => x.a !== null && x.a > now);
+  const box = (bg, bd, t) => `<div style="background:${bg};border:2px solid ${bd};border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px;line-height:1.35">${t}</div>`;
+  if (w) return box("#E3F6E8", "#2E9E5B", `✅ <b>Ça passe maintenant</b>${w.b ? `<br>jusqu'à <b style="font-size:20px">${passHm(w.b)}</b> <span class="muted" style="font-size:12px">(encore ${passDur((w.b - now) / 6e4)})</span>` : "<br>assez d'eau sur toute la période calculée"}<div style="font-size:12px;margin-top:3px">${passM(h - R.H)} m d'eau en plus du nécessaire en ce moment.</div>`);
+  if (nx) return box("#FDECEA", "#C0392B", `⛔ <b>Pas assez d'eau maintenant</b> (il manque ${passM(R.H - h)} m)<br>ça passe à partir de <b style="font-size:20px">${passHm(nx.a)}</b> <span class="muted" style="font-size:12px">(dans ${passDur((nx.a - now) / 6e4)}${new Date(nx.a).toDateString() !== new Date().toDateString() ? ", " + (new Date(nx.a).getDate() === new Date(now + 864e5).getDate() ? "demain" : "le " + new Date(nx.a).getDate()) : ""})</span>`);
+  return box("#FDECEA", "#C0392B", `⛔ <b>Jamais assez d'eau dans les 3 prochains jours</b><br><span style="font-size:13px">Il faudrait ${passM(R.H)} m de marée ; la plus haute pleine mer n'atteint que ${passM(Math.max(...R.lv))} m.</span>`);
+}
+function passChart(R, d0) {
+  const d1 = d0 + 864e5, W = 340, Hh = 182, L0 = 26, R0 = 330, T0 = 10, B0 = 140;
+  const idx = R.ts.map((t, i) => i).filter(i => R.ts[i] >= d0 - 6e5 && R.ts[i] <= d1 + 6e5 && i % 3 === 0);
+  const vals = idx.map(i => R.lv[i]), lo = Math.min(0, ...vals, R.H) - 0.2, hi = Math.max(...vals, R.H) + 0.3;
+  const X = (t) => L0 + (t - d0) / 864e5 * (R0 - L0), Y = (v) => B0 - (v - lo) / (hi - lo) * (B0 - T0);
+  const line = idx.map((i, k) => `${k ? "L" : "M"}${X(R.ts[i]).toFixed(1)},${Y(R.lv[i]).toFixed(1)}`).join(""), area = line + `L${X(R.ts[idx[idx.length - 1]]).toFixed(1)},${B0}L${X(R.ts[idx[0]]).toFixed(1)},${B0}Z`;
+  const yH = Y(R.H), now = Date.now();
+  let s = `<svg viewBox="0 0 ${W} ${Hh}" style="width:100%;height:auto;display:block;background:#fff;border:1px solid #DCE9E8;border-radius:10px" font-family="Inter,system-ui,sans-serif"><defs><clipPath id="pcl"><rect x="${L0}" y="${T0}" width="${R0 - L0}" height="${B0 - T0}"/></clipPath><clipPath id="pab"><rect x="0" y="0" width="${W}" height="${Math.max(0, yH)}"/></clipPath></defs><g clip-path="url(#pcl)">`;
+  R.win.forEach(w => { const a = X(w.a === null ? d0 - 864e5 : w.a), b = X(w.b === null ? d1 + 864e5 : w.b); if (b > L0 && a < R0) s += `<rect x="${a.toFixed(1)}" y="${T0}" width="${(b - a).toFixed(1)}" height="${B0 - T0}" fill="#2E9E5B" opacity=".13"/>`; });
+  s += `<path d="${area}" fill="#9CCBEA" opacity=".55"/><path d="${area}" fill="#2E9E5B" opacity=".85" clip-path="url(#pab)"/><path d="${line}" fill="none" stroke="#173C56" stroke-width="1.6"/>`;
+  s += `<line x1="${L0}" x2="${R0}" y1="${yH.toFixed(1)}" y2="${yH.toFixed(1)}" stroke="#C0392B" stroke-width="1.6" stroke-dasharray="5 3"/>`;
+  if (now > d0 && now < d1) s += `<line x1="${X(now).toFixed(1)}" x2="${X(now).toFixed(1)}" y1="${T0}" y2="${B0}" stroke="#E07A1F" stroke-width="2"/><text x="${(X(now) + 3).toFixed(1)}" y="${T0 + 9}" font-size="9" fill="#E07A1F" font-weight="700">maintenant</text>`;
+  s += `</g>`;
+  for (let h = 0; h <= 24; h += 3) { const x = X(d0 + h * 36e5); s += `<line x1="${x}" x2="${x}" y1="${B0}" y2="${B0 + 3}" stroke="#64748b"/><text x="${x}" y="${B0 + 13}" font-size="9" text-anchor="middle" fill="#64748b">${h}h</text>`; }
+  for (let v = Math.ceil(lo); v <= hi; v++) s += `<text x="${L0 - 3}" y="${Y(v) + 3}" font-size="8" text-anchor="end" fill="#94a3b8">${v}</text><line x1="${L0}" x2="${R0}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e8f0" stroke-width=".5"/>`;
+  s += `<text x="${L0 + 3}" y="${Math.max(T0 + 8, yH - 4).toFixed(1)}" font-size="10" fill="#C0392B" font-weight="800" stroke="#fff" stroke-width="3" paint-order="stroke">il faut ${passM(R.H)} m</text>`;
+  R.win.forEach(w => [[w.a, "↗"], [w.b, "↘"]].forEach(([t, ar]) => { if (t !== null && t >= d0 && t <= d1) s += `<text x="${X(t).toFixed(1)}" y="${B0 + 26}" font-size="10" text-anchor="${X(t) > R0 - 28 ? "end" : X(t) < L0 + 28 ? "start" : "middle"}" fill="#1d6b3d" font-weight="700">${ar}${passHm(t)}</text>`; }));
+  return s + `<text x="${L0}" y="${Hh - 3}" font-size="8" fill="#94a3b8">hauteur de marée (m au-dessus du zéro des cartes) · heures locales</text></svg>`;
+}
+function passRowsHtml(R, d0) {
+  const d1 = d0 + 864e5, ws = R.win.filter(w => w.pm >= d0 && w.pm < d1), same = (t) => t >= d0 && t < d1;
+  const dt = (t) => t === null ? "—" : passHm(t) + (same(t) ? "" : t < d0 ? " (veille)" : " (lendemain)");
+  if (!ws.length) {
+    const pm = R.ex.filter(e => e.hi && e.ms >= d0 && e.ms < d1); return `<div style="padding:8px;border-radius:10px;background:#FDECEA;font-size:13px">⛔ <b>Aucun passage possible ce jour-là</b> avec ${passM(BATHY.draft)} m de tirant d'eau.${pm.length ? `<br>Pleine mer la plus haute : ${passM(Math.max(...pm.map(e => e.v)))} m, il faudrait ${passM(R.H)} m.` : ""}</div>`;
+  }
+  return ws.map(w => `<div style="border:1px solid #BFE3CC;background:#F3FBF6;border-radius:10px;padding:8px 10px;margin:6px 0">
+    <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#486173"><span>🌕 Pleine mer ${passHm(w.pm)} · ${passM(w.hpm)} m</span><span>${w.a !== null && w.b !== null ? "fenêtre de " + passDur((w.b - w.a) / 6e4) : ""}</span></div>
+    <div style="display:flex;gap:6px;margin-top:5px">
+      <div style="flex:1;background:#fff;border-radius:8px;padding:6px;text-align:center"><div style="font-size:11px;color:#486173">↗ Marée montante<br>entrer / passer dès</div><div style="font-size:22px;font-weight:800;color:#1d6b3d">${dt(w.a)}</div></div>
+      <div style="flex:1;background:#fff;border-radius:8px;padding:6px;text-align:center"><div style="font-size:11px;color:#486173">↘ Marée descendante<br>sortir / passer avant</div><div style="font-size:22px;font-weight:800;color:#B3412F">${dt(w.b)}</div></div>
+    </div></div>`).join("");
+}
+async function passRouteScan() {
+  const pts = routePts(); if (!pts) { PASS.msg = "Tracez d'abord une route dans l'onglet Route."; passUi(); return; }
+  PASS.busy = true; PASS.msg = "⏳ Lecture des profondeurs le long de la route…"; passUi();
+  try {
+    const P = (p) => Array.isArray(p) ? p : [p.lat, p.lng !== undefined ? p.lng : p.lon], samp = [];
+    for (let i = 1; i < pts.length; i++) { const a = P(pts[i - 1]), b = P(pts[i]), n = Math.max(1, Math.ceil(distNM(a, b) * 1852 / 40)); for (let k = 0; k <= n; k++) samp.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
+    let tot = 0; const cum = samp.map((p, i) => (tot += i ? distNM(samp[i - 1], p) * 1852 : 0));
+    const cells = new Map(), cell = (p) => Math.floor(p[0] * 10) + "," + Math.floor(p[1] * 10);
+    let best = null;
+    for (let i = 0; i < samp.length; i++) {
+      if (cum[i] < 200 || tot - cum[i] < 200) continue;   // on ignore les 200 premiers et derniers mètres (dans le port, la grille voit la terre)
+      const k = cell(samp[i]); if (!cells.has(k)) { const la = Math.floor(samp[i][0] * 10) / 10, lo = Math.floor(samp[i][1] * 10) / 10; cells.set(k, await bathyFetchGrid(la - 0.005, lo - 0.005, la + 0.105, lo + 0.105, 400).catch(() => null)); }
+      const g = cells.get(k); if (!g) continue; const v = gSample(g, samp[i][0], samp[i][1]); if (v === null || v > 3) continue;
+      if (!best || v > best.v) best = { v, p:samp[i] };
+    }
+    if (!best) throw new Error("aucune profondeur lue");
+    PASS.ll = [+best.p[0].toFixed(5), +best.p[1].toFixed(5)]; PASS.d = +(-best.v).toFixed(1); PASS.src = "EMODnet (maille ~115 m) : point le moins profond le long de la route"; PASS.msg = ""; passSave();
+  } catch (e) { PASS.msg = "⚠️ Profondeurs de la route indisponibles (" + (e.message || e) + "). Entrez la sonde vous-même."; }
+  PASS.busy = false; passUi();
+}
+async function passPick(ll) {
+  PASS.pick = false; document.querySelector("#map").classList.remove("soundmode");
+  PASS.kind = "point"; PASS.ll = [+ll.lat.toFixed(5), +ll.lng.toFixed(5)]; PASS.d = null; PASS.src = ""; PASS.msg = "⏳ Profondeur du point…"; passSave();
+  if ($("#left").classList.contains("hidden")) togglePanel(); if (TAB !== "fonds") goTab("fonds"); else passUi();
+  try { let r; try { r = await bathyProbe(ll); } catch (e) { r = await bathyProbeWms(ll); }
+    if (r.none) PASS.msg = "Pas de profondeur connue ici : entrez la sonde lue sur votre carte."; else { PASS.d = +(-r.hi).toFixed(1); PASS.src = "EMODnet (maille ~" + r.res + " m) : point le plus haut à moins de 150 m"; PASS.msg = ""; }
+  } catch (e) { PASS.msg = "Profondeur indisponible (réseau) : entrez la sonde lue sur votre carte."; }
+  passSave(); passUi();
+}
+function passFromSound(lat, lon, hi) { map.closePopup(); PASS.kind = "point"; PASS.ll = [lat, lon]; PASS.d = +(-hi).toFixed(1); PASS.src = "EMODnet : point le plus haut à moins de 150 m"; PASS.msg = ""; passSave(); if (TAB !== "fonds") goTab("fonds"); else passUi(); }
+function passOpenPort(id) { PASS.kind = "port"; PASS.port = id; PASS.msg = ""; passSave(); SEL = null; renderDrawer(); if ($("#left").classList.contains("hidden")) togglePanel(); goTab("fonds"); setTimeout(() => { const c = document.getElementById("passCard"); if (c) c.scrollIntoView({ block:"start" }); }, 50); }
+function passMarker(pl) {
+  if (PASS.mk) { map.removeLayer(PASS.mk); PASS.mk = null; }
+  if (!pl || TAB !== "fonds" || PASS.kind === "port") return;
+  PASS.mk = L.circleMarker([pl.lat, pl.lon], { radius:9, color:"#B3412F", weight:3, fillColor:"#fff", fillOpacity:0.6 }).bindTooltip("Point de passage calculé", { direction:"top" }).addTo(map);
+}
+function passHtml() {
+  const pl = passPlace(), dep = pl ? passDepth() : null, k = passKey();
+  const ports = SPOTS.filter(s => s.kind === "port" && !s.osm).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  const BON = "background:var(--navy);color:#fff;border:1px solid var(--navy)", BOFF = "background:#fff;color:var(--navy);border:1px solid #C9DCDB", BB = "border-radius:9px;font-weight:600;cursor:pointer;margin:0;";
+  const tabB = (v, l) => `<button data-pk="${v}" style="${BB}flex:1;padding:7px 4px;font-size:12px;${PASS.kind === v ? BON : BOFF}">${l}</button>`;
+  let h = `<div id="passCard" style="border:2px solid var(--turqd);border-radius:12px;padding:10px;margin:4px 0 10px"><b style="font-size:15px">⏱️ À quelle heure ça passe ?</b>
+    <div class="muted" style="font-size:11px;margin:2px 0 6px">Heures exactes d'entrée et de sortie selon votre tirant d'eau et la marée.</div>
+    <div style="display:flex;gap:4px">${tabB("port", "⚓ Un port")}${tabB("point", "📍 Un point")}${tabB("route", "🧭 Ma route")}</div><div style="margin:8px 0">`;
+  if (PASS.kind === "port") h += `<select id="passPort" style="width:100%;padding:6px;font-size:14px"><option value="">— Choisissez un port —</option>${ports.map(s => `<option value="${s.id}" ${s.id === PASS.port ? "selected" : ""}>${esc(s.name)}${PASS_KNOWN[s.id] || PASS.user["p:" + s.id] !== undefined ? " ✓" : ""}</option>`).join("")}</select>`;
+  else if (PASS.kind === "point") h += `<button id="passPickB" style="${BB}width:100%;padding:8px;${BON}">${PASS.pick ? "👆 Touchez maintenant le passage délicat sur la carte…" : "📍 Choisir le passage délicat sur la carte"}</button>${pl ? `<div class="muted" style="font-size:11px;margin-top:3px">Point : ${pl.lat.toFixed(4)}°N ${Math.abs(pl.lon).toFixed(4)}°${pl.lon < 0 ? "W" : "E"} (cercle rouge sur la carte)</div>` : ""}`;
+  else h += `<button id="passRouteB" ${PASS.busy ? "disabled" : ""} style="${BB}width:100%;padding:8px;${BON}">🧭 Chercher le point le moins profond de ma route</button>${pl ? `<div class="muted" style="font-size:11px;margin-top:3px">Point le moins profond : cercle rouge sur la carte</div>` : ""}`;
+  h += `</div>${PASS.msg ? `<div style="font-size:12px;margin:4px 0">${esc(PASS.msg)}</div>` : ""}`;
+  // réglages : tirant d'eau, marge, sonde du passage
+  const dv = dep ? dep.d : null, dry = dv !== null && dv < 0;
+  let set = `<div style="font-size:12px;font-weight:700;margin:10px 0 2px">⚙️ Réglages du calcul</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;margin:6px 0">
+      <label style="display:block;margin:0">Tirant d'eau<br><input type="number" id="passDraft" min="0.3" max="8" step="0.1" value="${BATHY.draft}" style="width:70px"> m</label>
+      <label style="display:block;margin:0">Marge sous la quille<br><input type="number" id="passPilot" min="0" max="3" step="0.1" value="${BATHY.pilot}" style="width:70px"> m</label></div>`;
+  if (pl) set += `<div style="font-size:12px;background:#F4F8F8;border-radius:8px;padding:6px 8px">Au passage, sur la carte marine, le fond
+      <select id="passSign" style="font-size:12px;padding:2px"><option value="dep" ${!dry ? "selected" : ""}>est à une profondeur de</option><option value="dry" ${dry ? "selected" : ""}>découvre (assèche) de</option></select>
+      <input type="number" id="passDep" step="0.1" min="0" max="30" value="${dv === null ? "" : Math.abs(dv).toFixed(1)}" placeholder="?" style="width:58px"> m
+      <div class="muted" style="font-size:10px;margin-top:3px">${dep ? "Source : " + esc(dep.src) + "." : "Aucune valeur connue : lisez la sonde (chiffre souligné = assèche) sur votre carte marine ou dans votre guide."}${dep && !dep.mine ? " Corrigez-la si votre carte dit autre chose : votre valeur sera mémorisée." : ""}${dep && dep.mine ? ` <a href="#" id="passReset">Revenir à la valeur par défaut</a>` : ""}</div></div>`;
+  if (!pl) return h + set + `</div>`;
+  if (!dep) return h + `<div style="background:#FFF6E5;border:2px solid #F5A524;border-radius:12px;padding:10px;margin:8px 0;font-size:13px">👉 Il manque la profondeur du passage : entrez-la ci-dessous (lue sur votre carte marine ou votre guide).</div>` + set + `</div>`;
+  const pr = PASS.usePres ? PASS.pres[pl.lat.toFixed(2) + "," + pl.lon.toFixed(2)] : null;
+  if (PASS.usePres && (!pr || (!pr.p && !pr.err))) passPres(pl.lat, pl.lon).then(() => { if (TAB === "fonds") passUi(); });
+  const R = passCompute(pl, dep, pr && pr.p ? pr : null); if (R.err) return h + `<div style="color:#C0392B;font-size:13px;margin-top:6px">${R.err}</div>` + set + `</div>`;
+  passMarker(pl);
+  const days = [0, 1, 2].map(i => { const d = new Date(R.day0 + i * 864e5 + 2 * 36e5); return i === 0 ? "Aujourd'hui" : i === 1 ? "Demain" : d.toLocaleDateString("fr-FR", { weekday:"short", day:"numeric" }); });
+  const d0 = new Date(R.day0); d0.setDate(d0.getDate() + PASS.day); const D0 = d0.getTime();
+  h += passNowHtml(R)
+    + `<div style="display:flex;gap:4px;margin:6px 0">${days.map((l, i) => `<button data-pd="${i}" style="${BB}flex:1;padding:6px;font-size:12px;${PASS.day === i ? BON : BOFF}">${l}</button>`).join("")}</div>`
+    + passChart(R, D0)
+    + `<div style="font-size:11px;margin:3px 0 4px;display:flex;gap:10px;flex-wrap:wrap"><span><i style="display:inline-block;width:12px;height:8px;background:#2E9E5B;opacity:.85"></i> assez d'eau</span><span><i style="display:inline-block;width:12px;height:8px;background:#9CCBEA"></i> pas assez</span><span style="color:#C0392B">- - - hauteur nécessaire</span></div>`
+    + passRowsHtml(R, D0)
+    + set
+    + `<details style="font-size:11px;margin-top:6px"><summary style="cursor:pointer">🧮 Détail du calcul</summary><div style="padding:4px 2px;line-height:1.45">
+        Hauteur de marée nécessaire = tirant d'eau ${passM(BATHY.draft)} m + marge ${passM(BATHY.pilot)} m ${dep.d < 0 ? "+ assèchement " + passM(-dep.d) : "− profondeur " + passM(dep.d)} m = <b>${passM(R.H)} m</b> au-dessus du zéro des cartes.<br>
+        Marée calculée à la minute pour la station de <b>${esc(R.st.n)}</b> (à ${R.dist.toFixed(0)} milles).<br>
+        <label style="display:flex;gap:6px;align-items:center;margin:3px 0"><input type="checkbox" id="passPres" ${PASS.usePres ? "checked" : ""}> Corriger avec la pression prévue (1 hPa ≈ 1 cm)</label>
+        ${PASS.usePres ? (pr && pr.p ? `Correction en ce moment : ${R.corr === null ? "—" : (R.corr >= 0 ? "+" : "−") + Math.abs(Math.round(R.corr * 100)) + " cm"}.` : pr && pr.err ? "Pression indisponible (pas de réseau) : sans correction." : "⏳ Pression en cours de chargement…") : ""}<br>
+        Heures arrondies du côté prudent (entrée à la minute suivante, sortie à la minute précédente). La houle, le vent et un chenal qui bouge (sable) peuvent réduire l'eau disponible.</div></details>`
+    + `<div class="muted" style="font-size:10px;margin-top:6px">Aide au calcul : ne remplace pas les cartes marines officielles ni l'annuaire des marées du Shom.</div>`;
+  return h + `</div>`;
+}
+function passBind(d) {
+  const q = (s) => d.querySelector(s);
+  d.querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { PASS.kind = b.dataset.pk; PASS.msg = ""; if (PASS.kind !== "port") { PASS.ll = null; PASS.d = null; } passSave(); passMarker(null); passUi(); if (PASS.kind === "route" && routePts()) passRouteScan(); });
+  d.querySelectorAll("[data-pd]").forEach(b => b.onclick = () => { PASS.day = +b.dataset.pd; passUi(); });
+  if (q("#passPort")) q("#passPort").onchange = e => { PASS.port = e.target.value; passSave(); passUi(); const s = SPOTS.find(x => x.id === PASS.port); if (s) map.setView([s.lat, s.lon], Math.max(map.getZoom(), 13)); };
+  if (q("#passPickB")) q("#passPickB").onclick = () => { PASS.pick = !PASS.pick; BATHY.sound = false; document.querySelector("#map").classList.toggle("soundmode", PASS.pick); passUi(); if (PASS.pick && window.innerWidth < 700 && !$("#left").classList.contains("hidden")) togglePanel(); };
+  if (q("#passRouteB")) q("#passRouteB").onclick = () => passRouteScan();
+  const num = (id, lo, hi, fn) => { const el = q(id); if (el) el.onchange = e => { const v = parseFloat(String(e.target.value).replace(",", ".")); if (v >= lo && v <= hi) fn(v); passUi(); }; };
+  num("#passDraft", 0.3, 8, v => { BATHY.draft = v; try { localStorage.setItem("marwind_draft", String(v)); } catch (x) {} if (BATHY.on) bathyEnsure(); });
+  num("#passPilot", 0, 3, v => { BATHY.pilot = v; try { localStorage.setItem("marwind_pilot", String(v)); } catch (x) {} if (BATHY.on) bathyEnsure(); });
+  const setDep = () => { const v = parseFloat(String(q("#passDep").value).replace(",", ".")); if (!(v >= 0 && v <= 30)) return; const k = passKey(); if (!k) return; PASS.user[k] = q("#passSign").value === "dry" ? -v : v; passSave(); passUi(); };
+  if (q("#passDep")) { q("#passDep").onchange = setDep; q("#passSign").onchange = setDep; }
+  if (q("#passReset")) q("#passReset").onclick = (e) => { e.preventDefault(); delete PASS.user[passKey()]; passSave(); passUi(); };
+  if (q("#passPres")) q("#passPres").onchange = e => { PASS.usePres = e.target.checked; passSave(); passUi(); };
+}
+function passUi() {   // ne redessine que la carte « À quelle heure ça passe ? » (le reste de l'onglet garde son état)
+  if (TAB !== "fonds") return; const c = document.getElementById("passWrap"); if (!c) return bathyUi();
+  c.innerHTML = passHtml(); passBind(c);
 }
 
 function addSpotMarker(s) {
@@ -4164,7 +4398,7 @@ async function dlRestore() {
   } catch (e) {}
 }
 // ---- actions depuis la fiche d'un lieu OpenStreetMap ----
-function goTab(t) { const was = TAB; TAB = t; document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x.dataset.tab === t)); const st = document.getElementById("sheetT"); if (st) st.textContent = TABNAMES[t] || ""; renderPanel(); bnavSync(); zoneTab(was, t); }
+function goTab(t) { const was = TAB; TAB = t; if (t !== "fonds") { passMarker(null); if (PASS.pick) { PASS.pick = false; document.querySelector("#map").classList.remove("soundmode"); } } document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x.dataset.tab === t)); const st = document.getElementById("sheetT"); if (st) st.textContent = TABNAMES[t] || ""; renderPanel(); bnavSync(); zoneTab(was, t); }
 function useSpotAs(which, id) { ROUTE[which] = id; ROUTE.shown = false; ROUTE_INFO.dist = null; clearAutoRoute(); RMODE = "auto"; goTab("routage"); }
 function spotWeather(id) { const s = SPOTS.find(x => x.id === id); if (!s) return; setMeteoPoint(s.lat, s.lon, s.name, "spot"); goTab("meteo"); }
 function osmInfoHtml(s) {
@@ -4704,6 +4938,7 @@ function renderDrawer() {
       <p style="font-size:13px">${esc(s.desc)}</p>
       <p style="font-size:11px;color:#C98400;border:1px dashed #b45309;border-radius:8px;padding:4px 8px;margin:6px 0">🧪 Mode démo : places, tarifs, profondeur et paiement sont fictifs.${s.approx?' Position approximative : ne pas utiliser pour naviguer.':''}</p>
       ${portTideHtml(s)}
+      ${s.kind === "port" ? `<button class="btn" style="width:100%;margin-top:8px;font-size:14px" onclick="passOpenPort('${s.id}')">⏱️ À quelle heure puis-je entrer / sortir ?</button>` : ""}
       ${s.osm ? osmInfoHtml(s) : ""}
       <div class="card" style="margin-top:10px">
         <h3>🌬️ Fiabilité de l'abri <span class="chip ${a.ok?"free":"prem"}" style="margin-left:4px">${a.txt}</span></h3>${a.det?`<div class="muted" style="font-size:12px;margin:4px 0">${a.det}</div>`:""}
@@ -4795,6 +5030,7 @@ const AI_QUICK = {
   meteo: ["Résume la météo du point sélectionné", "Quels ports sont abrités de ce vent ?"],
   routage: ["Analyse ma route et le meilleur fichier météo", "Quelle fenêtre de départ conseilles-tu ?"],
   social: ["Quels groupes me conseilles-tu ?", "Aide-moi à rédiger la description d'un groupe"],
+  fonds: ["Puis-je rentrer au port maintenant avec mon tirant d'eau ?", "Jusqu'à quelle heure puis-je sortir du port ?"],
   ia: ["Que peux-tu faire pour moi ?"]
 };
 function aiKey() { try { return localStorage.getItem("marwind_key") || ""; } catch (e) { return ""; } }
@@ -4882,18 +5118,66 @@ function aiLocal(q) {
   if (/groupe|communaut/.test(q)) return "Groupes existants : " + GROUPS.map(g => g.name).join(", ") + ".";
   return "Mode hors-ligne : je réponds seulement sur les ports, la météo, la route et les groupes. Pour une vraie réponse IA, ajoute ta clé API ci-dessous.";
 }
+// ---- passage au port selon la marée et le tirant d'eau : l'assistant reprend le calcul de « À quelle heure ça passe ? » ----
+const PASS_RX = /rentrer|entrer|sortir|passage|ça passe|ca passe|tirant|[ée]chou|seuil|chenal|assez d'eau|hauteur d'eau/i;
+const foldTxt = (t) => String(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’']/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+function aiFindPort(text) {   // port nommé dans la question (nom le plus long qui correspond), sinon port choisi / sélectionné / le plus proche
+  const q = " " + foldTxt(text) + " "; let best = null, bl = 0;
+  for (const s of SPOTS) {
+    if (s.kind !== "port" && !s.osm) continue;
+    const base = foldTxt(s.name.split(/[(\/—-]/)[0]).replace(/^(le|la|les|l) /, "");
+    if (base.length >= 4 && q.includes(" " + base + " ") && base.length > bl) { best = s; bl = base.length; }
+  }
+  return best;
+}
+function aiPortDepth(id) {
+  const u = PASS.user["p:" + id]; if (typeof u === "number") return { d:u, src:"valeur saisie par l'utilisateur" };
+  const k = PASS_KNOWN[id]; return k ? { d:k.d, src:k.src } : null;
+}
+function aiParseTime(text) {   // « à 18h », « 18h30 », « 7:45 », « demain »… → ms (heure locale), sinon null
+  const q = foldTxt(text).replace(/(\d{1,2}) h (\d{2})/g, "$1h$2").replace(/(\d{1,2}) h\b/g, "$1h"), dem = /\bdemain\b/.test(q), apd = /apres demain/.test(q);
+  const m = q.match(/\b(\d{1,2})(?:h|:| heures?)(\d{2})?\b/) || text.match(/\b(\d{1,2}):(\d{2})\b/); if (!m) return null;
+  const h = +m[1], mi = m[2] ? +m[2] : 0; if (h > 23 || mi > 59) return null;
+  const d = new Date(); d.setHours(h, mi, 0, 0); d.setDate(d.getDate() + (apd ? 2 : dem ? 1 : 0)); return d.getTime();
+}
+async function preparePassage(text) {
+  let s = aiFindPort(text), how = "nommé dans la question";
+  if (!s && SEL) { const x = SPOTS.find(z => z.id === SEL); if (x && x.kind === "port") { s = x; how = "port ouvert dans l'appli"; } }
+  if (!s && PASS.kind === "port" && PASS.port) { s = SPOTS.find(z => z.id === PASS.port); how = "dernier port choisi dans « À quelle heure ça passe ? »"; }
+  if (!s) { const pos = await getUserPos(); if (pos) { s = SPOTS.filter(z => z.kind === "port").map(z => ({ z, d:distNM([pos.lat, pos.lon], [z.lat, z.lon]) })).sort((a, b) => a.d - b.d)[0].z; how = "port le plus proche de ta position GPS"; } }
+  if (!s) return AI.pass = { txt:"Aucun port identifié : demande à l'utilisateur de quel port il parle.", local:"De quel port parles-tu ? Écris son nom (par exemple « Puis-je rentrer au Pouliguen à 18h ? »)." };
+  const dep = aiPortDepth(s.id), T = aiParseTime(text), fmtD = (ms) => { const d = new Date(ms), t = new Date(); t.setHours(0, 0, 0, 0); const k = Math.floor((ms - t.getTime()) / 864e5); return (k === 0 ? "aujourd'hui" : k === 1 ? "demain" : k === -1 ? "hier" : d.toLocaleDateString("fr-FR", { weekday:"long", day:"numeric" })) + " " + passHm(ms); };
+  const head = "Port : " + s.name + " (" + how + "). Tirant d'eau " + passM(BATHY.draft) + " m, marge sous la quille " + passM(BATHY.pilot) + " m.";
+  if (!dep) return AI.pass = { txt:head + "\nProfondeur / seuil du chenal d'accès INCONNU pour ce port : le calcul est impossible. Demande à l'utilisateur de lire la sonde du chenal sur sa carte marine et de la saisir dans Fonds > « À quelle heure ça passe ? » (bouton aussi dans la fiche du port). Ne donne pas d'heure inventée.",
+    local:"Je ne connais pas encore la profondeur du chenal de " + s.name + ".\nLis la sonde du passage sur ta carte marine (chiffre souligné = le fond découvre), puis entre-la dans Fonds → « ⏱️ À quelle heure ça passe ? ». Ensuite je pourrai te répondre à la minute près." };
+  let pr = null; try { pr = await Promise.race([passPres(s.lat, s.lon), new Promise(r => setTimeout(() => r(null), 4000))]); } catch (e) {}
+  const R = passCompute({ lat:s.lat, lon:s.lon }, dep, pr && pr.p ? pr : null);
+  if (R.err) return AI.pass = { txt:head + "\n" + R.err, local:R.err };
+  const now = Date.now(), inWin = (t) => R.win.find(w => (w.a === null || w.a <= t) && (w.b === null || w.b > t)), nextWin = (t) => R.win.find(w => w.a !== null && w.a > t);
+  const sonde = dep.d < 0 ? "le fond découvre de " + passM(-dep.d) + " m" : "profondeur " + passM(dep.d) + " m";
+  const wins = R.win.filter(w => (w.b === null || w.b > now - 6 * 36e5)).slice(0, 6).map(w => "• " + (w.a === null ? "déjà assez d'eau" : "entrée possible dès " + fmtD(w.a)) + " → " + (w.b === null ? "toujours assez d'eau ensuite" : "sortie avant " + fmtD(w.b)) + " (pleine mer " + passHm(w.pm) + ", " + passM(w.hpm) + " m)");
+  const verdict = (t) => { const w = inWin(t), h = R.lvAt(t), lbl = fmtD(t);
+    if (w) return "✅ Oui, " + lbl + " ça passe : " + passM(h - R.H) + " m d'eau de plus que nécessaire" + (w.b ? ", et ça reste possible jusqu'à " + passHm(w.b) + (t > w.pm ? " (la marée descend : ne traîne pas)" : "") : "") + ".";
+    const n = nextWin(t); return "⛔ Non, " + lbl + " il manque " + passM(R.H - h) + " m d'eau." + (n ? " Ça passe à partir de " + fmtD(n.a) + "." : " Pas de passage possible dans les 3 prochains jours."); };
+  const asked = T && T >= R.ts[0] && T <= R.ts[R.ts.length - 1] ? T : null;
+  const txt = head + "\nSonde du passage : " + sonde + " (source : " + dep.src + "). Hauteur de marée nécessaire : " + passM(R.H) + " m au-dessus du zéro des cartes. Station de marée : " + R.st.n + " (" + R.dist.toFixed(0) + " milles)" + (R.corr !== null ? ", corrigée de la pression (" + (R.corr >= 0 ? "+" : "−") + Math.abs(Math.round(R.corr * 100)) + " cm)" : "") + ".\nMaintenant (" + passHm(now) + ") : " + verdict(now) + (asked ? "\nHeure demandée : " + verdict(asked) : "") + "\nFenêtres de passage (heure locale) :\n" + wins.join("\n") + "\nPrécision : environ ±15 min ; garder une marge, la houle et le vent peuvent réduire l'eau disponible.";
+  const local = "🌊 " + s.name + " · tirant d'eau " + passM(BATHY.draft) + " m + marge " + passM(BATHY.pilot) + " m · " + sonde + "\n" + (asked ? verdict(asked) : "Maintenant : " + verdict(now)) + "\n\nProchaines fenêtres :\n" + wins.slice(0, 4).join("\n") + "\n\nCalcul à ±15 min environ : garde une marge. Détail et courbe dans Fonds → « ⏱️ À quelle heure ça passe ? ».";
+  const fix = (x) => x.replace(/ de aujourd'hui/g, " d'aujourd'hui");
+  return AI.pass = { txt:fix(txt), local:fix(local) };
+}
 async function aiSend(text) {
   text = (text || "").trim(); if (!text || AI.busy) return;
   AI.msgs.push({ role: "user", content: text }); AI.busy = true; aiLog();
-  let out; AI.shelter = null;
+  let out; AI.shelter = null; AI.pass = null;
   const key = aiKey();
+  const ps = PASS_RX.test(text) ? await preparePassage(text).catch(() => null) : null;
   const sh = SHELTER_RX.test(text) ? await prepareShelter() : null;
-  if (!key) out = sh || aiLocal(text);
+  if (!key) out = (ps && ps.local) || sh || aiLocal(text);
   else {
     try {
       const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
         headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
-        body: JSON.stringify({ model: AI_MODEL, max_tokens: 800, system: AI_SYS + "\n\nContexte de l'appli :\n" + aiContext() + (AI.shelter ? "\n\nClassement d'abris calculé par l'appli à la position de l'utilisateur (à utiliser pour répondre) :\n" + AI.shelter : ""), messages: AI.msgs.slice(-12) }) });
+        body: JSON.stringify({ model: AI_MODEL, max_tokens: 800, system: AI_SYS + "\n\nContexte de l'appli :\n" + aiContext() + (AI.shelter ? "\n\nClassement d'abris calculé par l'appli à la position de l'utilisateur (à utiliser pour répondre) :\n" + AI.shelter : "") + (AI.pass ? "\n\nCalcul de passage de l'appli (marée à la minute + tirant d'eau) : réponds à la question d'entrée/sortie avec CES heures exactes, oui/non d'abord, sans recalculer ni inventer ; rappelle de garder une marge.\n" + AI.pass.txt : ""), messages: AI.msgs.slice(-12) }) });
       const j = await r.json();
       out = r.ok ? (j.content || []).map(c => c.text || "").join("") : "Erreur API : " + ((j.error && j.error.message) || r.status);
     } catch (e) { out = "Impossible de joindre l'API (réseau ou clé)."; }
@@ -4954,7 +5238,8 @@ const TUTO_STEPS = {
   ],
   social:[["👥 Communauté", "Créez ou rejoignez un groupe de bateaux (même port d'attache, bateaux similaires…) pour partager vos sorties avec d'autres plaisanciers."]],
   fonds:[
-    ["🌊 Fonds marins", "La carte colore les profondeurs : plus c'est foncé, plus c'est profond. Le mode <b>Navigation</b> tient compte de votre tirant d'eau et de la marée pour montrer où ça passe."],
+    ["⏱️ À quelle heure ça passe ?", "Choisissez un port, un point délicat ou votre route : l'appli donne l'heure exacte à partir de laquelle vous pouvez entrer à la marée montante, et jusqu'à quelle heure sortir à la marée descendante, avec votre tirant d'eau."],
+    ["🌊 Carte des fonds", "Le mode <b>Navigation</b> colore la carte en 4 couleurs : bleu = large, vert = ça passe, orange = très juste, rouge = ne passe pas. Le curseur <b>Heure affichée</b> montre la carte dans 1 h, 2 h…"],
     ["📏 Outils", "<b>Sonde</b> : touchez la carte pour connaître la profondeur à cet endroit.<br><b>Isobathes</b> : lignes de même profondeur.<br><b>➶ Flèches de courant</b> : sens et force du courant."]
   ],
   data:[["📥 Hors ligne", "En mer, le réseau est rare. Téléchargez à l'avance la carte (et les fonds) de votre zone de navigation : elle restera disponible sans connexion.<br>Vous voyez ici la place utilisée et pouvez supprimer les anciennes cartes."]],
@@ -4970,7 +5255,7 @@ const TUTO_STEPS = {
 };
 const TUTO = { seen:{}, off:false, q:null, i:0, el:null, hl:null };
 function tutoLoad() { try { const o = JSON.parse(localStorage.getItem("marwind_tuto") || "{}"); TUTO.seen = o.seen || {}; TUTO.off = !!o.off; } catch (e) {} }
-function tutoSave() { try { localStorage.setItem("marwind_tuto", JSON.stringify({ seen:TUTO.seen, off:TUTO.off })); } catch (e) {} }
+function tutoSave() { lsSet("marwind_tuto", { seen:TUTO.seen, off:TUTO.off }); }
 function tutoShow(key, force) {
   if (!TUTO_STEPS[key] || (!force && (TUTO.off || TUTO.seen[key]))) return false;
   if (TUTO.q && TUTO.q !== key) return false;          // un guide est déjà affiché
