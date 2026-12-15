@@ -1803,7 +1803,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.08h";
+const APP_VERSION = "2026.12.15a";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -2410,6 +2410,7 @@ function qaItems() {
     MOB.pt ? ["mob", "✅", "Fin de l'homme à la mer", "mobOff()"] : ["mob", "🆘", "Homme à la mer", "mobOn()"],
     NAV.on ? ["", "🗺️", "Quitter la navigation", "navMode(false)"] : ["", "⛵", "Mode navigation", "navMode(true)"],
     TRK.on ? ["", "⏹", "Arrêter la trace", "trkStop()"] : ["", "⏺", "Enregistrer ma trace", "trkStart()"],
+    ...(TRK.on ? [["", "🌙", "Écran noir (économie batterie)", "trkDark(true)"]] : []),
     ANC.pt ? ["", "⚓", "Alarme de mouillage", "goTab('anc');navShow()"] : ["", "⚓", "Ancre mouillée ici", "ancDropHere();goTab('anc')"],
     ["", "⚠️", "Signaler un danger ici", "rockHere()"],
     ["", "📸", "Noter une prise", "fishPickFile(true)"],
@@ -2611,7 +2612,7 @@ function ancInit() {
   }
 }
 // ================== enregistrement de la trace GPS (sorties) ==================
-const TRK = { on:false, cur:null, line:null, view:null, list:[] };
+const TRK = { on:false, cur:null, line:null, view:null, list:[], lock:null, hidAt:0 };
 try { TRK.list = JSON.parse(localStorage.getItem("marwind_tracks") || "[]"); } catch (e) { TRK.list = []; }
 function trkSave() { try { localStorage.setItem("marwind_tracks", JSON.stringify(TRK.list.slice(0, 30))); } catch (e) { flashBanner("⚠️ Mémoire pleine : supprimez d'anciennes traces"); } }
 function trkLen(pts) { let d = 0; for (let i = 1; i < pts.length; i++) d += distNM(pts[i - 1], pts[i]); return d; }
@@ -2620,10 +2621,11 @@ function trkStart(name) {
   if (TRK.on) return; hudGps();
   TRK.on = true; TRK.cur = { id:Date.now().toString(36), t0:Date.now(), name:name || "Sortie du " + new Date().toLocaleDateString("fr-FR", { day:"numeric", month:"long" }), pts:[] };
   try { localStorage.setItem("marwind_trk_cur", JSON.stringify(TRK.cur)); } catch (e) {}
-  trkDraw(); flashBanner("⏺ Enregistrement de la trace démarré");
+  trkDraw(); trkWake();
+  flashBanner("⚠️ Trace démarrée. Gardez Marwind ouvert à l'écran : un téléphone verrouillé ou une autre appli coupe le GPS. Astuce : « 🌙 Écran noir » dans le bouton + économise la batterie.");
 }
 function trkStop() {
-  if (!TRK.on) return; TRK.on = false; const c = TRK.cur; TRK.cur = null;
+  if (!TRK.on) return; TRK.on = false; const c = TRK.cur; TRK.cur = null; trkUnwake(); trkDark(false);
   try { localStorage.removeItem("marwind_trk_cur"); } catch (e) {}
   if (c && c.pts.length > 1) { c.t0 = Math.min(c.t0, c.pts[0][2]); c.t1 = c.pts[c.pts.length - 1][2]; c.nm = +trkLen(c.pts).toFixed(2); TRK.list.unshift(c); trkSave(); flashBanner(`⏹ Trace enregistrée : ${c.nm.toFixed(1)} M en ${trkDur(c.t1 - c.t0)}`); }
   else flashBanner("⏹ Trace arrêtée (trop courte, non gardée)");
@@ -2634,8 +2636,38 @@ function trkPoint(g) {   // un point tous les ~15 m, ou toutes les 30 s
   if (l && distNM(l, [g.lat, g.lon]) < 0.008 && g.t - l[2] < 30000) return;
   P.push([+g.lat.toFixed(5), +g.lon.toFixed(5), g.t, g.sog !== null && !isNaN(g.sog) ? +(g.sog * 1.94384).toFixed(1) : null]);
   if (P.length % 10 === 0) { try { localStorage.setItem("marwind_trk_cur", JSON.stringify(TRK.cur)); } catch (e) {} }
-  trkDraw();
+  trkDraw(); trkDarkText();
 }
+// --- trace : écran gardé allumé, écran noir économe, reprise propre après un passage en arrière-plan ---
+// Une page web ne reçoit plus le GPS quand le téléphone est verrouillé ou l'appli en arrière-plan (iPhone comme Android) :
+// on empêche la mise en veille, on sauvegarde au moment de quitter et on relance le GPS au retour.
+async function trkWake() { if (!TRK.on || document.hidden || TRK.lock) return; try { if ("wakeLock" in navigator) { TRK.lock = await navigator.wakeLock.request("screen"); TRK.lock.addEventListener("release", () => { TRK.lock = null; }); } } catch (e) {} }
+function trkUnwake() { try { if (TRK.lock) TRK.lock.release(); } catch (e) {} TRK.lock = null; }
+function trkKeep() { if (TRK.on && TRK.cur) { try { localStorage.setItem("marwind_trk_cur", JSON.stringify(TRK.cur)); } catch (e) {} } }
+function trkDark(on) {
+  let o = document.getElementById("trkDark");
+  if (!on) { if (o) o.remove(); return; }
+  if (!TRK.on) return; qaOpen(false); trkWake();
+  if (!o) { o = document.createElement("div"); o.id = "trkDark"; o.setAttribute("role", "button"); o.setAttribute("aria-label", "Rallumer l'écran");
+    o.style.cssText = "position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#3d4a52;font:600 15px Inter,system-ui,sans-serif;text-align:center;padding:24px;cursor:pointer;user-select:none";
+    o.onclick = () => trkDark(false); document.body.appendChild(o); }
+  trkDarkText();
+}
+function trkDarkText() {
+  const o = document.getElementById("trkDark"); if (!o || !TRK.cur) return; const P = TRK.cur.pts, g = HUD.gps;
+  const sog = g && g.sog !== null && !isNaN(g.sog) && Date.now() - g.t < 60000 ? (g.sog * 1.94384).toFixed(1) + " nd" : "— nd";
+  o.innerHTML = `<div style="font-size:13px;color:#7a2a1e">⏺ Trace en cours</div><div style="font-size:34px;color:#4f5f69">${P.length > 1 ? trkLen(P).toFixed(1) : "0.0"} M</div><div>${trkDur(Date.now() - TRK.cur.t0)} · ${sog}</div><div style="font-size:12px;margin-top:18px;color:#2a3338">Écran gardé allumé pour le GPS.<br>Touchez pour revenir à la carte.</div>`;
+}
+setInterval(() => { if (!document.hidden) trkDarkText(); }, 30000);
+function trkGpsRestart() { if (HUD.watch !== null && navigator.geolocation) { try { navigator.geolocation.clearWatch(HUD.watch); } catch (e) {} HUD.watch = null; } hudGps(); }
+document.addEventListener("visibilitychange", () => {
+  if (!TRK.on || !TRK.cur) return;
+  if (document.hidden) { TRK.hidAt = Date.now(); trkKeep(); return; }
+  trkWake(); trkGpsRestart();
+  const gap = TRK.hidAt ? Date.now() - TRK.hidAt : 0; TRK.hidAt = 0;
+  if (gap > 90000) flashBanner(`⚠️ Trace en pause ${trkDur(gap)} (téléphone verrouillé ou autre appli). Le GPS reprend maintenant ; la trace relie les deux points en ligne droite.`);
+});
+window.addEventListener("pagehide", trkKeep);
 function trkDraw() {
   const P = TRK.cur ? TRK.cur.pts : null;
   if (!P || P.length < 1) { if (TRK.line) { map.removeLayer(TRK.line); TRK.line = null; } return; }
@@ -2660,10 +2692,10 @@ function trkGpx(id) {
   download("marwind-" + new Date(t.t0).toISOString().slice(0, 10) + "-" + t.id + ".gpx", g, "application/gpx+xml");
 }
 function trkCard() {
-  const cur = TRK.on && TRK.cur ? `<div class="row" style="background:#FBEDE9;border-radius:10px;padding:8px 10px;margin:6px 0"><span><b style="color:#B3412F">⏺ Enregistrement en cours</b><br><span class="muted">${TRK.cur.pts.length > 1 ? trkLen(TRK.cur.pts).toFixed(1) + " M · " : ""}${trkDur(Date.now() - TRK.cur.t0)}</span></span><button class="mini" onclick="trkStop()">⏹ Arrêter</button></div>`
+  const cur = TRK.on && TRK.cur ? `<div class="row" style="background:#FBEDE9;border-radius:10px;padding:8px 10px;margin:6px 0"><span><b style="color:#B3412F">⏺ Enregistrement en cours</b><br><span class="muted">${TRK.cur.pts.length > 1 ? trkLen(TRK.cur.pts).toFixed(1) + " M · " : ""}${trkDur(Date.now() - TRK.cur.t0)}</span></span><span style="display:flex;gap:6px"><button class="mini" onclick="trkDark(true)" aria-label="Écran noir">🌙</button><button class="mini" onclick="trkStop()">⏹ Arrêter</button></span></div>`
     : `<button class="btn" style="background:#5E7A8C" onclick="trkStart();renderPanel()">⏺ Enregistrer ma trace sans route</button>`;
   const rows = TRK.list.map(t => `<div class="urow"><span style="flex:1;min-width:0"><b>${esc(t.name)}</b><br><span class="muted">${new Date(t.t0).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" })} · ${t.nm.toFixed(1)} M · ${trkDur(t.t1 - t.t0)}</span></span><button class="mini" onclick="trkShow('${t.id}')">Voir</button><button class="mini" onclick="trkGpx('${t.id}')">GPX</button><button class="mini" style="color:#C0392B" onclick="trkDel('${t.id}')" aria-label="Supprimer">🗑</button></div>`).join("");
-  return `<div class="card"><h3>🛰️ Mes traces</h3><p class="muted" style="margin:4px 0">La trace GPS s'enregistre toute seule quand vous suivez une route.</p>${cur}${rows || `<p class="muted" style="margin-top:8px">Aucune sortie enregistrée pour l'instant.</p>`}${TRK.view ? `<button class="btn" style="background:#5E7A8C" onclick="trkHide()">Masquer la trace affichée</button>` : ""}</div>`;
+  return `<div class="card"><h3>🛰️ Mes traces</h3><p class="muted" style="margin:4px 0">La trace GPS s'enregistre toute seule quand vous suivez une route. Gardez Marwind ouvert pendant l'enregistrement : téléphone verrouillé ou autre appli = GPS en pause.</p>${cur}${rows || `<p class="muted" style="margin-top:8px">Aucune sortie enregistrée pour l'instant.</p>`}${TRK.view ? `<button class="btn" style="background:#5E7A8C" onclick="trkHide()">Masquer la trace affichée</button>` : ""}</div>`;
 }
 function initMap() {
   map = L.map("map", { center:[48.3,-3.2], zoom:8, zoomControl:true });
@@ -2692,7 +2724,7 @@ function initMap() {
   mwLayers([["uni", "Carte marine", "hors ligne", uni], ["clair", "Plan clair", "idéal profondeurs", clair], ["planign", "Plan IGN", "", planign], ["orthoign", "Photo IGN", "aérienne", orthoign], ["sat", "Satellite", "", sat], ["rues", "Plan rues", "Esri", rues], ["carto", "Plan CARTO", "", carto], ["osm", "Plan OSM", "", osm]],
     [["seamark", "Balises OpenSeaMap", "Bouées, chenaux, phares", seamark], ["fish", "Mes prises", "Mon carnet de pêche", FISH.layer]]);
   L.control.scale({ metric:true }).addTo(map);
-  setTimeout(() => { try { const c = JSON.parse(localStorage.getItem("marwind_trk_cur") || "null"); if (c && c.pts) { TRK.cur = c; TRK.on = true; hudGps(); trkDraw(); } } catch (e) {} }, 400);
+  setTimeout(() => { try { const c = JSON.parse(localStorage.getItem("marwind_trk_cur") || "null"); if (c && c.pts) { TRK.cur = c; TRK.on = true; hudGps(); trkDraw(); trkWake(); } } catch (e) {} }, 400);
   setTimeout(() => { hudInit(); qaInit(); ancInit(); map.on("dragstart", () => { if (NAV.on) navFollow(false); }); }, 300); favsLoad(); aisLoad(); navBuild(); aisInit(); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
   initBathy(); watchMapSize(); tilesInit(); setTimeout(() => { if (BATHY.on) bathyBuild(); bnavSync(); welcome(); }, 500); map.createPane("fish").style.zIndex = 650; FISH.layer.addTo(map); fishInit();
 
