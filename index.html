@@ -1803,7 +1803,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.15b";
+const APP_VERSION = "2026.12.15c";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -4978,6 +4978,7 @@ const AI_QUICK = {
   meteo: ["Résume la météo du point sélectionné", "Quels ports sont abrités de ce vent ?"],
   routage: ["Analyse ma route et le meilleur fichier météo", "Quelle fenêtre de départ conseilles-tu ?"],
   social: ["Quels groupes me conseilles-tu ?", "Aide-moi à rédiger la description d'un groupe"],
+  fonds: ["Puis-je rentrer au port maintenant avec mon tirant d'eau ?", "Jusqu'à quelle heure puis-je sortir du port ?"],
   ia: ["Que peux-tu faire pour moi ?"]
 };
 function aiKey() { try { return localStorage.getItem("marwind_key") || ""; } catch (e) { return ""; } }
@@ -5065,18 +5066,66 @@ function aiLocal(q) {
   if (/groupe|communaut/.test(q)) return "Groupes existants : " + GROUPS.map(g => g.name).join(", ") + ".";
   return "Mode hors-ligne : je réponds seulement sur les ports, la météo, la route et les groupes. Pour une vraie réponse IA, ajoute ta clé API ci-dessous.";
 }
+// ---- passage au port selon la marée et le tirant d'eau : l'assistant reprend le calcul de « À quelle heure ça passe ? » ----
+const PASS_RX = /rentrer|entrer|sortir|passage|ça passe|ca passe|tirant|[ée]chou|seuil|chenal|assez d'eau|hauteur d'eau/i;
+const foldTxt = (t) => String(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’']/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+function aiFindPort(text) {   // port nommé dans la question (nom le plus long qui correspond), sinon port choisi / sélectionné / le plus proche
+  const q = " " + foldTxt(text) + " "; let best = null, bl = 0;
+  for (const s of SPOTS) {
+    if (s.kind !== "port" && !s.osm) continue;
+    const base = foldTxt(s.name.split(/[(\/—-]/)[0]).replace(/^(le|la|les|l) /, "");
+    if (base.length >= 4 && q.includes(" " + base + " ") && base.length > bl) { best = s; bl = base.length; }
+  }
+  return best;
+}
+function aiPortDepth(id) {
+  const u = PASS.user["p:" + id]; if (typeof u === "number") return { d:u, src:"valeur saisie par l'utilisateur" };
+  const k = PASS_KNOWN[id]; return k ? { d:k.d, src:k.src } : null;
+}
+function aiParseTime(text) {   // « à 18h », « 18h30 », « 7:45 », « demain »… → ms (heure locale), sinon null
+  const q = foldTxt(text).replace(/(\d{1,2}) h (\d{2})/g, "$1h$2").replace(/(\d{1,2}) h\b/g, "$1h"), dem = /\bdemain\b/.test(q), apd = /apres demain/.test(q);
+  const m = q.match(/\b(\d{1,2})(?:h|:| heures?)(\d{2})?\b/) || text.match(/\b(\d{1,2}):(\d{2})\b/); if (!m) return null;
+  const h = +m[1], mi = m[2] ? +m[2] : 0; if (h > 23 || mi > 59) return null;
+  const d = new Date(); d.setHours(h, mi, 0, 0); d.setDate(d.getDate() + (apd ? 2 : dem ? 1 : 0)); return d.getTime();
+}
+async function preparePassage(text) {
+  let s = aiFindPort(text), how = "nommé dans la question";
+  if (!s && SEL) { const x = SPOTS.find(z => z.id === SEL); if (x && x.kind === "port") { s = x; how = "port ouvert dans l'appli"; } }
+  if (!s && PASS.kind === "port" && PASS.port) { s = SPOTS.find(z => z.id === PASS.port); how = "dernier port choisi dans « À quelle heure ça passe ? »"; }
+  if (!s) { const pos = await getUserPos(); if (pos) { s = SPOTS.filter(z => z.kind === "port").map(z => ({ z, d:distNM([pos.lat, pos.lon], [z.lat, z.lon]) })).sort((a, b) => a.d - b.d)[0].z; how = "port le plus proche de ta position GPS"; } }
+  if (!s) return AI.pass = { txt:"Aucun port identifié : demande à l'utilisateur de quel port il parle.", local:"De quel port parles-tu ? Écris son nom (par exemple « Puis-je rentrer au Pouliguen à 18h ? »)." };
+  const dep = aiPortDepth(s.id), T = aiParseTime(text), fmtD = (ms) => { const d = new Date(ms), t = new Date(); t.setHours(0, 0, 0, 0); const k = Math.floor((ms - t.getTime()) / 864e5); return (k === 0 ? "aujourd'hui" : k === 1 ? "demain" : k === -1 ? "hier" : d.toLocaleDateString("fr-FR", { weekday:"long", day:"numeric" })) + " " + passHm(ms); };
+  const head = "Port : " + s.name + " (" + how + "). Tirant d'eau " + passM(BATHY.draft) + " m, marge sous la quille " + passM(BATHY.pilot) + " m.";
+  if (!dep) return AI.pass = { txt:head + "\nProfondeur / seuil du chenal d'accès INCONNU pour ce port : le calcul est impossible. Demande à l'utilisateur de lire la sonde du chenal sur sa carte marine et de la saisir dans Fonds > « À quelle heure ça passe ? » (bouton aussi dans la fiche du port). Ne donne pas d'heure inventée.",
+    local:"Je ne connais pas encore la profondeur du chenal de " + s.name + ".\nLis la sonde du passage sur ta carte marine (chiffre souligné = le fond découvre), puis entre-la dans Fonds → « ⏱️ À quelle heure ça passe ? ». Ensuite je pourrai te répondre à la minute près." };
+  let pr = null; try { pr = await Promise.race([passPres(s.lat, s.lon), new Promise(r => setTimeout(() => r(null), 4000))]); } catch (e) {}
+  const R = passCompute({ lat:s.lat, lon:s.lon }, dep, pr && pr.p ? pr : null);
+  if (R.err) return AI.pass = { txt:head + "\n" + R.err, local:R.err };
+  const now = Date.now(), inWin = (t) => R.win.find(w => (w.a === null || w.a <= t) && (w.b === null || w.b > t)), nextWin = (t) => R.win.find(w => w.a !== null && w.a > t);
+  const sonde = dep.d < 0 ? "le fond découvre de " + passM(-dep.d) + " m" : "profondeur " + passM(dep.d) + " m";
+  const wins = R.win.filter(w => (w.b === null || w.b > now - 6 * 36e5)).slice(0, 6).map(w => "• " + (w.a === null ? "déjà assez d'eau" : "entrée possible dès " + fmtD(w.a)) + " → " + (w.b === null ? "toujours assez d'eau ensuite" : "sortie avant " + fmtD(w.b)) + " (pleine mer " + passHm(w.pm) + ", " + passM(w.hpm) + " m)");
+  const verdict = (t) => { const w = inWin(t), h = R.lvAt(t), lbl = fmtD(t);
+    if (w) return "✅ Oui, " + lbl + " ça passe : " + passM(h - R.H) + " m d'eau de plus que nécessaire" + (w.b ? ", et ça reste possible jusqu'à " + passHm(w.b) + (t > w.pm ? " (la marée descend : ne traîne pas)" : "") : "") + ".";
+    const n = nextWin(t); return "⛔ Non, " + lbl + " il manque " + passM(R.H - h) + " m d'eau." + (n ? " Ça passe à partir de " + fmtD(n.a) + "." : " Pas de passage possible dans les 3 prochains jours."); };
+  const asked = T && T >= R.ts[0] && T <= R.ts[R.ts.length - 1] ? T : null;
+  const txt = head + "\nSonde du passage : " + sonde + " (source : " + dep.src + "). Hauteur de marée nécessaire : " + passM(R.H) + " m au-dessus du zéro des cartes. Station de marée : " + R.st.n + " (" + R.dist.toFixed(0) + " milles)" + (R.corr !== null ? ", corrigée de la pression (" + (R.corr >= 0 ? "+" : "−") + Math.abs(Math.round(R.corr * 100)) + " cm)" : "") + ".\nMaintenant (" + passHm(now) + ") : " + verdict(now) + (asked ? "\nHeure demandée : " + verdict(asked) : "") + "\nFenêtres de passage (heure locale) :\n" + wins.join("\n") + "\nPrécision : environ ±15 min ; garder une marge, la houle et le vent peuvent réduire l'eau disponible.";
+  const local = "🌊 " + s.name + " · tirant d'eau " + passM(BATHY.draft) + " m + marge " + passM(BATHY.pilot) + " m · " + sonde + "\n" + (asked ? verdict(asked) : "Maintenant : " + verdict(now)) + "\n\nProchaines fenêtres :\n" + wins.slice(0, 4).join("\n") + "\n\nCalcul à ±15 min environ : garde une marge. Détail et courbe dans Fonds → « ⏱️ À quelle heure ça passe ? ».";
+  const fix = (x) => x.replace(/ de aujourd'hui/g, " d'aujourd'hui");
+  return AI.pass = { txt:fix(txt), local:fix(local) };
+}
 async function aiSend(text) {
   text = (text || "").trim(); if (!text || AI.busy) return;
   AI.msgs.push({ role: "user", content: text }); AI.busy = true; aiLog();
-  let out; AI.shelter = null;
+  let out; AI.shelter = null; AI.pass = null;
   const key = aiKey();
+  const ps = PASS_RX.test(text) ? await preparePassage(text).catch(() => null) : null;
   const sh = SHELTER_RX.test(text) ? await prepareShelter() : null;
-  if (!key) out = sh || aiLocal(text);
+  if (!key) out = (ps && ps.local) || sh || aiLocal(text);
   else {
     try {
       const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
         headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
-        body: JSON.stringify({ model: AI_MODEL, max_tokens: 800, system: AI_SYS + "\n\nContexte de l'appli :\n" + aiContext() + (AI.shelter ? "\n\nClassement d'abris calculé par l'appli à la position de l'utilisateur (à utiliser pour répondre) :\n" + AI.shelter : ""), messages: AI.msgs.slice(-12) }) });
+        body: JSON.stringify({ model: AI_MODEL, max_tokens: 800, system: AI_SYS + "\n\nContexte de l'appli :\n" + aiContext() + (AI.shelter ? "\n\nClassement d'abris calculé par l'appli à la position de l'utilisateur (à utiliser pour répondre) :\n" + AI.shelter : "") + (AI.pass ? "\n\nCalcul de passage de l'appli (marée à la minute + tirant d'eau) : réponds à la question d'entrée/sortie avec CES heures exactes, oui/non d'abord, sans recalculer ni inventer ; rappelle de garder une marge.\n" + AI.pass.txt : ""), messages: AI.msgs.slice(-12) }) });
       const j = await r.json();
       out = r.ok ? (j.content || []).map(c => c.text || "").join("") : "Erreur API : " + ((j.error && j.error.message) || r.status);
     } catch (e) { out = "Impossible de joindre l'API (réseau ou clé)."; }
