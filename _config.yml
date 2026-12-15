@@ -1,0 +1,5 @@
+# GitHub Pages : on ne publie que le site web. Le dossier de l'appli iPhone contient un lien symbolique
+# (Capacitor) qui fait échouer la construction du site : il est donc exclu.
+exclude:
+  - appli-iphone
+  - supabase-dangers.sql
