@@ -4910,21 +4910,27 @@ function routePickAt(ll, spotId) {   // un clic sur un port choisit ce port, un 
 // Chaque <select data-search="…"> reste dans la page (caché) : on lui ajoute un champ de recherche qui le pilote.
 const psxNorm = t => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’'`-]/g, " ").replace(/\s+/g, " ").trim();
 function psxEnhance(sel) {
-  sel.dataset.sx = "1"; sel.style.display = "none";
+  const st = sel.style, mw = sel.offsetWidth, ph = [...sel.options].find(o => !o.value);
   const w = document.createElement("div"); w.className = "psx";
-  const inp = document.createElement("input"); inp.type = "search"; inp.autocomplete = "off"; inp.placeholder = sel.dataset.search || "Rechercher…";
-  inp.setAttribute("enterkeyhint", "search"); inp.style.cssText = sel.style.cssText.replace(/display\s*:\s*none;?/, "") + ";width:100%";
+  if (st.flex) w.style.flex = st.flex; if (st.minWidth) w.style.minWidth = st.minWidth; if (st.margin) w.style.margin = st.margin;
+  if ((st.width && st.width !== "100%") || sel.closest(".dsel")) w.style.width = Math.max(mw || 0, 150) + "px";
+  else w.style.width = "100%";
+  if (getComputedStyle(sel.parentNode).display === "flex" && !st.flex && w.style.width === "100%") w.style.flex = "1";
+  const inp = document.createElement("input"); inp.type = "text"; inp.autocomplete = "off"; inp.placeholder = sel.dataset.search || (ph && ph.textContent) || "Rechercher…";
+  inp.setAttribute("enterkeyhint", "search"); inp.style.width = "100%"; if (st.fontSize) inp.style.fontSize = st.fontSize; if (st.padding) inp.style.padding = st.padding;
+  sel.dataset.sx = "1"; sel.style.display = "none";
   const x = document.createElement("button"); x.type = "button"; x.className = "psxx"; x.textContent = "✕"; x.title = "Effacer";
   const box = document.createElement("div"); box.className = "psxl"; box.style.display = "none";
   w.append(inp, x, box); sel.parentNode.insertBefore(w, sel);
   const label = () => { const o = sel.options[sel.selectedIndex]; return o && o.value ? o.textContent : ""; };
   inp.value = label(); let act = 0, items = [];
+  sel.addEventListener("change", () => { if (document.activeElement !== inp) inp.value = label(); });
   const show = () => {
     const q = psxNorm(inp.value === label() ? "" : inp.value);
     const all = [...sel.options].filter(o => o.value);
     let r = q ? all.map(o => { const n = psxNorm(o.textContent), i = n.indexOf(q); return i < 0 ? null : [o, i === 0 ? 0 : n.includes(" " + q) ? 1 : 2]; }).filter(Boolean).sort((a, b) => a[1] - b[1]).map(a => a[0]) : all;
     items = r.slice(0, 40); act = 0;
-    box.innerHTML = items.length ? items.map((o, i) => `<div data-i="${i}" class="${i === act ? "on" : ""}">${esc(o.textContent)}</div>`).join("") + (r.length > 40 ? `<div class="none">… ${r.length - 40} autres : continuez à taper</div>` : "") : `<div class="none">Aucun port ne correspond</div>`;
+    box.innerHTML = items.length ? items.map((o, i) => `<div data-i="${i}" class="${i === act ? "on" : ""}">${esc(o.textContent)}</div>`).join("") + (r.length > 40 ? `<div class="none">… ${r.length - 40} autres : continuez à taper</div>` : "") : `<div class="none">Aucun résultat</div>`;
     box.style.display = "block";
   };
   const pick = o => { if (!o) return; sel.value = o.value; inp.value = o.textContent; box.style.display = "none"; inp.blur(); sel.dispatchEvent(new Event("change", { bubbles:true })); };
@@ -4941,7 +4947,8 @@ function psxEnhance(sel) {
   x.addEventListener("mousedown", e => e.preventDefault());
   x.addEventListener("click", () => { inp.value = ""; inp.focus(); show(); });
 }
-function psxScan(root) { (root || document).querySelectorAll("select[data-search]:not([data-sx])").forEach(psxEnhance); }
+// toutes les listes de choix de l'appli (ports, destinations, modèles, zones…) deviennent des barres de recherche
+function psxScan(root) { (root || document).querySelectorAll("select:not([data-sx])").forEach(psxEnhance); }
 new MutationObserver(() => { clearTimeout(psxScan.t); psxScan.t = setTimeout(psxScan, 0); }).observe(document.documentElement, { childList:true, subtree:true });
 function flashBanner(msg) {
   const b = document.getElementById("manBanner"); if (!b) return;
