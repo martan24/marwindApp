@@ -1803,7 +1803,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.15b";
+const APP_VERSION = "2026.12.15c";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -1832,7 +1832,27 @@ async function hashPwAlg(pw, salt, alg) { if (alg === "pbkdf2") { const r = awai
 // ---- stockage local des comptes (cet appareil) ----
 const AUTH = { users:[], uid:null };
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (KEEP_KEYS.includes(k)) keepSave(k, v); };
+// Comptes gardés en double : dans l'appli iPhone, iOS peut vider le stockage de la page ; on recopie donc les comptes
+// dans les « Préférences » natives (jamais effacées, sauf si on supprime l'appli). Sur le site : stockage persistant demandé.
+const KEEP_KEYS = ["marwind_users", "marwind_session", "marwind_seen", "marwind_tuto"];
+const KEEP = (() => { try { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.registerPlugin ? C.registerPlugin("Preferences") : null; } catch (e) { return null; } })();
+function keepSave(k, v) { if (KEEP) KEEP.set({ key:k, value:JSON.stringify(v) }).catch(() => {}); }
+async function authKeepRestore() {
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  if (!KEEP) return; let changed = false;
+  for (const k of KEEP_KEYS) {
+    let saved = null; try { const r = await KEEP.get({ key:k }); saved = r && r.value != null ? JSON.parse(r.value) : null; } catch (e) {}
+    const here = lsGet(k, null);
+    if (k === "marwind_users") {   // fusion des deux listes (par e-mail) : aucun compte n'est perdu
+      const all = (here || []).slice(); (saved || []).forEach(u => { if (u && u.email && !all.find(x => x.email === u.email)) { all.push(u); changed = true; } });
+      if (changed) try { localStorage.setItem(k, JSON.stringify(all)); } catch (e) {}
+      keepSave(k, all);
+    } else if (here == null && saved != null) { try { localStorage.setItem(k, JSON.stringify(saved)); } catch (e) {} changed = true; }
+    else if (here != null) keepSave(k, here);
+  }
+  if (changed) try { authLoad(); tutoLoad(); const u = authUser(); if (u) { authApplyPrefs(u); fishApplyUser(); const w = document.getElementById("welcome"); if (w) w.remove(); } authChrome(); if (TAB === "account") accountUi(); } catch (e) {}
+}
 function authLoad() { AUTH.users = lsGet("marwind_users", []); AUTH.uid = lsGet("marwind_session", null); if (AUTH.uid && !AUTH.users.find(u => u.id === AUTH.uid)) AUTH.uid = null; }
 const authUser = () => AUTH.users.find(u => u.id === AUTH.uid) || null;
 const authUid = () => AUTH.uid || "guest";
@@ -1855,7 +1875,7 @@ async function authRegister(name, email, pw, code) {
   AUTH.users.push(u); lsSet("marwind_users", AUTH.users); await authStart(u.id, true); return u;
 }
 async function authLogin(email, pw) {
-  const u = AUTH.users.find(x => x.email === (email || "").trim().toLowerCase()); if (!u) throw new Error("Compte introuvable sur cet appareil.");
+  const u = AUTH.users.find(x => x.email === (email || "").trim().toLowerCase()); if (!u) { const e = new Error("Ce compte n'est pas encore sur cet appareil (les comptes restent sur l'appareil où ils ont été créés)."); e.nouser = true; throw e; }
   const h = await hashPwAlg(pw || "", u.salt, u.alg); if (h !== u.h) throw new Error("Mot de passe incorrect."); await authStart(u.id, false);
 }
 async function authStart(uid, fresh) {
@@ -2171,7 +2191,10 @@ function accountUi() {
     $("#aLog").onclick = () => { AUTH.mode = "log"; accountUi(); }; $("#aReg").onclick = () => { AUTH.mode = "reg"; accountUi(); };
     $("#aForm").onsubmit = async (e) => { e.preventDefault(); const err = $("#aErr"), btn = e.target.querySelector("button[type=submit]"); err.textContent = ""; btn.disabled = true;
       try { if (AUTH.mode === "reg") await authRegister($("#aName").value, $("#aMail").value, $("#aPw").value, ($("#aDev") || {}).value); else await authLogin($("#aMail").value, $("#aPw").value); flashBanner("✅ Bienvenue !"); goTab("more"); }
-      catch (x) { err.textContent = x.message || String(x); btn.disabled = false; } };
+      catch (x) { err.textContent = x.message || String(x); btn.disabled = false;
+        if (x.nouser) { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.style.background = "#5E7A8C"; b.style.marginTop = "6px"; b.textContent = "Recréer ce compte ici avec ces identifiants";
+          b.onclick = async () => { const m = $("#aMail").value; try { await authRegister((m.split("@")[0] || "Marin").replace(/[._-]+/g, " "), m, $("#aPw").value); flashBanner("✅ Compte recréé sur cet appareil"); goTab("more"); } catch (y) { err.textContent = y.message || String(y); } };
+          err.appendChild(document.createElement("br")); err.appendChild(b); } } };
     return;
   }
   const pr = u.prefs || {}, ports = SPOTS.filter(s => s.kind === "port").map(s => s.name).sort();
@@ -2288,7 +2311,7 @@ function welcome() {
 }
 function navShow() { if (isMobile()) sheetSet("half"); else if ($("#left").classList.contains("hidden")) togglePanel(); }
 
-authLoad();
+authLoad(); authKeepRestore();
 // ---- sélecteur de fonds de carte moderne (remplace la petite liste Leaflet) ----
 const MWL_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 8.5 12 14l10-5.5z"/><path d="m2 13 10 5.5L22 13"/><path d="m2 17.5 10 5.5 10-5.5" opacity=".55"/></svg>';
 function mwLayers(bases, overs) {
@@ -5154,7 +5177,7 @@ const TUTO_STEPS = {
 };
 const TUTO = { seen:{}, off:false, q:null, i:0, el:null, hl:null };
 function tutoLoad() { try { const o = JSON.parse(localStorage.getItem("marwind_tuto") || "{}"); TUTO.seen = o.seen || {}; TUTO.off = !!o.off; } catch (e) {} }
-function tutoSave() { try { localStorage.setItem("marwind_tuto", JSON.stringify({ seen:TUTO.seen, off:TUTO.off })); } catch (e) {} }
+function tutoSave() { lsSet("marwind_tuto", { seen:TUTO.seen, off:TUTO.off }); }
 function tutoShow(key, force) {
   if (!TUTO_STEPS[key] || (!force && (TUTO.off || TUTO.seen[key]))) return false;
   if (TUTO.q && TUTO.q !== key) return false;          // un guide est déjà affiché

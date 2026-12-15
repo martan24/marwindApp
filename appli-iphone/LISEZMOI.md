@@ -16,3 +16,14 @@ Dans Xcode : cible **App** > Signing & Capabilities > Team = votre identifiant A
 brancher l'iPhone, le choisir en haut, puis ▶.
 Sur l'iPhone : Réglages > Général > VPN et gestion de l'appareil > faire confiance au développeur,
 et Réglages > Marwind > Position > « Toujours ».
+
+## Après chaque mise à jour du site
+
+```
+git pull
+cd appli-iphone
+npm install       # installe aussi le module « Préférences » (garde les comptes)
+npm run sync
+```
+puis ▶ dans Xcode. Les comptes sont gardés dans les Préférences de l'iPhone :
+ils ne disparaissent plus, sauf si on supprime l'appli de l'iPhone.
