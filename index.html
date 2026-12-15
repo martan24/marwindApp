@@ -89,6 +89,11 @@
   #manBanner { display:none; position:absolute; top:10px; left:50%; transform:translateX(-50%); z-index:1000;
     background:rgba(255,255,255,.96); border:1px solid #E0A21B; color:#8A5A00; font-size:12px; font-weight:600; padding:6px 14px; border-radius:99px; box-shadow:0 3px 12px rgba(23,60,86,.18); }
   .mode { display:flex; gap:6px; margin-top:8px; }
+  .psx { position:relative; } .psx input { padding-right:30px; } .psx .psxx { position:absolute; right:6px; top:50%; transform:translateY(-50%); border:none; background:none; font-size:15px; color:var(--muted); cursor:pointer; padding:2px 4px; }
+  .psxl { position:absolute; left:0; right:0; top:100%; z-index:1500; background:#fff; border:1px solid #C9DCDB; border-radius:10px; box-shadow:0 6px 18px rgba(23,60,86,.18); max-height:260px; overflow:auto; margin-top:2px; }
+  .psxl div { padding:9px 10px; font-size:14px; cursor:pointer; border-bottom:1px solid #EEF4F4; color:var(--navy); } .psxl div:last-child { border-bottom:none; } .psxl div.on, .psxl div:hover { background:#E3F4F2; } .psxl .none { color:var(--muted); cursor:default; font-style:italic; }
+  body.dk .psxl { background:#0E1E2B; border-color:#2A4659; } body.dk .psxl div { color:#C3D3DC; border-color:#1C3447; } body.dk .psxl div.on, body.dk .psxl div:hover { background:#173246; }
+  .rpick { display:flex; gap:6px; align-items:center; } .rpick .psx { flex:1; } .rpick button { flex:none; width:auto; margin:0; padding:8px 10px; border-radius:10px; border:1px solid #C9DCDB; background:#fff; font-size:16px; cursor:pointer; } .rpick button.on { background:#E0A21B; border-color:#E0A21B; }
   .mode button { flex:1; padding:8px 4px; border-radius:10px; border:1px solid var(--mist); background:#fff; color:var(--muted); cursor:pointer; font-size:11px; font-weight:600; }
   .mode button.active { background:#EEF9F9; color:var(--navy); border-color:var(--turq); font-weight:700; }
   .leaflet-container { background: #0a1c33; font-family: Inter, system-ui, sans-serif; }
@@ -1368,7 +1373,7 @@ function hasRoute() { return routeLayers.length > 0 || manualLayers.length > 0 |
 function updateClearBtn() { const b = document.getElementById("clearRoute"); if (b) b.style.display = hasRoute() || MANUAL.on ? "block" : "none"; }
 // efface tout le routage (auto + manuel) : la carte redevient libre, sans route ni points
 function clearAllRoutes() {
-  clearAutoRoute(); MANUAL.pts = []; MANUAL.on = false; clearManualRoute(); ROUTE_INFO.dist = null; ROUTE.shown = false;
+  clearAutoRoute(); MANUAL.pts = []; MANUAL.on = false; clearManualRoute(); ROUTE_INFO.dist = null; ROUTE.shown = false; ROUTE.pick = null; routePinsClear();
   syncWpWeather(); updateBanner(); updateClearBtn(); renderPanel();
 }
 let BOOK = { step:"profile", nights:2, loa:10, card:"", name:"", paid:false };
@@ -2202,7 +2207,7 @@ function accountUi() {
     <div class="card"><h3>⚙️ Mon profil de navigation</h3>
       <label class="flab">Nom du bateau</label><input id="pBoat" value="${esc(pr.boat || "")}" placeholder="Ex. Ar Mor">
       <div class="dsel"><label>Tirant d'eau (m)<input id="pDraft" type="number" min="0.3" max="8" step="0.1" value="${pr.draft || BATHY.draft}" style="width:100px"></label></div>
-      <label class="flab">Port d'attache</label><select id="pHome"><option value="">—</option>${ports.map(n => `<option ${pr.home === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
+      <label class="flab">Port d'attache</label><select id="pHome" data-search="Tapez votre port d'attache…"><option value="">—</option>${ports.map(n => `<option ${pr.home === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
       <label class="flab">Fond de carte au démarrage</label><select id="pBase">${[["uni", "Carte marine (terre jaune + profondeurs)"], ["clair", "Plan clair"], ["rues", "Plan rues"], ["sat", "Satellite"]].map(b => `<option value="${b[0]}" ${(pr.base || "uni") === b[0] ? "selected" : ""}>${b[1]}</option>`).join("")}</select>
       <button class="btn" style="margin-top:10px" id="pSave">💾 Enregistrer</button><div id="pMsg" class="muted" style="font-size:12px;margin-top:4px"></div></div>
     <div class="card"><h3>💼 Mes données</h3>
@@ -2810,6 +2815,7 @@ function initMap() {
   map.on("click", e => {
     if (PASS.pick) { passPick(e.latlng); return; }
     if (BATHY.sound) { bathySound(e.latlng); return; }
+    if (ROUTE.pick && RMODE === "auto") { routePickAt(e.latlng); return; }
     if (RMODE === "manual" && MANUAL.on) {
       addManualPoint(e.latlng.lat, e.latlng.lng);
     }
@@ -3612,7 +3618,7 @@ function passHtml() {
   let h = `<div id="passCard" style="border:2px solid var(--turqd);border-radius:12px;padding:10px;margin:4px 0 10px"><b style="font-size:15px">⏱️ À quelle heure ça passe ?</b>
     <div class="muted" style="font-size:11px;margin:2px 0 6px">Heures exactes d'entrée et de sortie selon votre tirant d'eau et la marée.</div>
     <div style="display:flex;gap:4px">${tabB("port", "⚓ Un port")}${tabB("point", "📍 Un point")}${tabB("route", "🧭 Ma route")}</div><div style="margin:8px 0">`;
-  if (PASS.kind === "port") h += `<select id="passPort" style="width:100%;padding:6px;font-size:14px"><option value="">— Choisissez un port —</option>${ports.map(s => `<option value="${s.id}" ${s.id === PASS.port ? "selected" : ""}>${esc(s.name)}${PASS_KNOWN[s.id] || PASS.user["p:" + s.id] !== undefined ? " ✓" : ""}</option>`).join("")}</select>`;
+  if (PASS.kind === "port") h += `<select id="passPort" data-search="Tapez le nom du port…" style="width:100%;padding:6px;font-size:14px"><option value="">— Choisissez un port —</option>${ports.map(s => `<option value="${s.id}" ${s.id === PASS.port ? "selected" : ""}>${esc(s.name)}${PASS_KNOWN[s.id] || PASS.user["p:" + s.id] !== undefined ? " ✓" : ""}</option>`).join("")}</select>`;
   else if (PASS.kind === "point") h += `<button id="passPickB" style="${BB}width:100%;padding:8px;${BON}">${PASS.pick ? "👆 Touchez maintenant le passage délicat sur la carte…" : "📍 Choisir le passage délicat sur la carte"}</button>${pl ? `<div class="muted" style="font-size:11px;margin-top:3px">Point : ${pl.lat.toFixed(4)}°N ${Math.abs(pl.lon).toFixed(4)}°${pl.lon < 0 ? "W" : "E"} (cercle rouge sur la carte)</div>` : ""}`;
   else h += `<button id="passRouteB" ${PASS.busy ? "disabled" : ""} style="${BB}width:100%;padding:8px;${BON}">🧭 Chercher le point le moins profond de ma route</button>${pl ? `<div class="muted" style="font-size:11px;margin-top:3px">Point le moins profond : cercle rouge sur la carte</div>` : ""}`;
   h += `</div>${PASS.msg ? `<div style="font-size:12px;margin:4px 0">${esc(PASS.msg)}</div>` : ""}`;
@@ -3675,7 +3681,7 @@ function addSpotMarker(s) {
     iconSize:[22,22], iconAnchor:[11,11] });
   const m = L.marker([s.lat, s.lon], { icon });
   m.bindPopup(`<b>${esc(s.name)}</b><br><span style="font-size:12px">${esc(spotLine(s))}</span><br><a href="#" onclick="selectSpot('${s.id}');return false;"><b>Ouvrir la fiche →</b></a>`);
-  m.on("click", () => selectSpot(s.id, false));
+  m.on("click", () => { if (ROUTE.pick && RMODE === "auto") { setTimeout(() => m.closePopup(), 0); routePickAt(null, s.id); return; } selectSpot(s.id, false); });
   markers[s.id] = m; return m;
 }
 // noms des ports écrits seulement à partir de 1 cm = 1 km (sinon info-bulle au survol) : carte lisible, notamment dans le golfe du Morbihan
@@ -4503,7 +4509,7 @@ function renderPanel() {
         </div>
         ${METEO.gpsErr ? `<p style="font-size:11px;color:#C98400;margin:6px 0 0">⚠️ ${esc(METEO.gpsErr)}</p>` : ""}
         <p class="muted" style="margin:8px 0 4px">ou un port / une crique (ou clic sur la carte)</p>
-        <select id="mSpot"><option value="">— Choisir un lieu —</option>${SPOTS_AZ.filter(s=>!s.osm).map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select>
+        <select id="mSpot" data-search="Tapez un port ou un lieu…"><option value="">— Choisir un lieu —</option>${SPOTS_AZ.filter(s=>!s.osm).map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select>
         <p class="muted" style="margin-top:8px" id="mCoords">${{ gps:"📍 GPS", wp:"📌 Waypoint", map:"🖱️ Clic carte", spot:"⚓ Lieu" }[METEO.src] || "📍"} · ${METEO.point.lat.toFixed(3)}°N ${Math.abs(METEO.point.lon).toFixed(3)}°${METEO.point.lon < 0 ? "O" : "E"} · ${esc(METEO.point.name)}</p>
         <p class="muted" style="font-size:11px;margin:2px 0 0">${METEO.fetchedAt ? "Actualisé à " + new Date(METEO.fetchedAt).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }) + " · rechargé auto. toutes les 30 min " : ""}<button class="btn" id="mRef" style="margin:0 0 0 4px;padding:2px 8px;font-size:11px;width:auto;display:inline-block">🔄</button></p>
       </div>
@@ -4565,10 +4571,10 @@ function renderPanel() {
     if (RMODE === "auto" && ROUTE.shown && ROUTE_INFO.dist === null) computeAutoRoute(false);   // aucune route n'est calculée tant qu'on ne la demande pas
     const dist = RMODE === "auto" ? ROUTE_INFO.dist : (MANUAL.pts.length >= 2 ? ROUTE_INFO.dist : null);
     const lastLon = RMODE === "auto"
-      ? (SPOTS.find(x=>x.id===ROUTE.to)||{lon:-3.2}).lon
+      ? (rspot(ROUTE.to)||{lon:-3.2}).lon
       : (MANUAL.pts.length ? MANUAL.pts[MANUAL.pts.length-1][1] : -3.2);
     const lastLat = RMODE === "auto"
-      ? (SPOTS.find(x=>x.id===ROUTE.to)||{lat:48.3}).lat
+      ? (rspot(ROUTE.to)||{lat:48.3}).lat
       : (MANUAL.pts.length ? MANUAL.pts[MANUAL.pts.length-1][0] : 48.3);
     const keys = ["cote","marees","windy"];
     if (dist !== null) { if (dist>15) keys.push("sailgrib"); if (dist>30) keys.push("pw"); if (dist>55) keys.push("large","opencpn"); }
@@ -4583,10 +4589,11 @@ function renderPanel() {
         <p class="muted" style="margin-top:10px">Vitesse du bateau (nœuds)</p>
         <input id="bSpeed" type="number" min="0.5" max="30" step="0.5" value="${SPEED}">
         ${RMODE === "auto" ? `
+        <button class="btn" style="margin:8px 0 2px;${ROUTE.pick?"background:#E0A21B;color:#0A1F2E":""}" onclick="routePickStart(ROUTE.pick?null:'from', true)">${ROUTE.pick==="from"?"👆 Touchez la carte : point de DÉPART…":ROUTE.pick==="to"?"👆 Touchez la carte : point d'ARRIVÉE…":"📍 Pointer départ puis arrivée sur la carte"}</button>
         <p class="muted" style="margin:8px 0 4px">Départ</p>
-        <select id="rFrom">${SPOTS_AZ.filter(s=>!s.osm||s.id===ROUTE.from||s.id===ROUTE.to).map(s=>`<option value="${s.id}" ${s.id===ROUTE.from?"selected":""}>${esc(s.name)}</option>`).join("")}</select>
+        <div class="rpick"><select id="rFrom" data-search="Tapez un port (ex. Lorient)…">${routeOpts(ROUTE.from)}</select><button class="${ROUTE.pick==="from"?"on":""}" title="Choisir le départ sur la carte" onclick="routePickStart(ROUTE.pick==='from'?null:'from', false)">📍</button></div>
         <p class="muted" style="margin:6px 0 4px">Arrivée</p>
-        <select id="rTo">${SPOTS_AZ.filter(s=>!s.osm||s.id===ROUTE.from||s.id===ROUTE.to).map(s=>`<option value="${s.id}" ${s.id===ROUTE.to?"selected":""}>${esc(s.name)}</option>`).join("")}</select>
+        <div class="rpick"><select id="rTo" data-search="Tapez un port (ex. Groix)…">${routeOpts(ROUTE.to)}</select><button class="${ROUTE.pick==="to"?"on":""}" title="Choisir l'arrivée sur la carte" onclick="routePickStart(ROUTE.pick==='to'?null:'to', false)">📍</button></div>
         <div class="row" style="margin-top:10px"><span class="muted">Distance (route mer)</span><b style="color:#173C56">${ROUTE_INFO.dist!==null?ROUTE_INFO.dist+" milles":"—"}</b></div>
         <div class="row"><span class="muted">Durée estimée à ${SPEED} kt</span><b style="color:#1E9E62">${eta(ROUTE_INFO.dist,SPEED)}</b></div>
         <div class="row"><span class="muted">Zone Météo-France</span><span style="font-size:12px">${zone(lastLat, lastLon)}</span></div>
@@ -4634,7 +4641,7 @@ function renderPanel() {
         <input id="gName" placeholder="Nom du groupe" style="margin-top:8px">
         <div style="display:flex;gap:6px;margin-top:6px">
           <select id="gType"><option value="amis">Amis</option><option value="bateaux">Bateaux similaires</option><option value="port">Port d'attache</option></select>
-          <select id="gPort">${SPOTS_AZ.filter(s=>s.kind==="port").map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select>
+          <select id="gPort" data-search="Tapez un port…">${SPOTS_AZ.filter(s=>s.kind==="port").map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select>
         </div>
         <button class="btn" onclick="createGroup()">+ Créer le groupe</button>
       </div>
@@ -4648,7 +4655,8 @@ function renderPanel() {
 }
 // ---- routage auto : plus court chemin par la mer ----
 function computeAutoRoute(drawIt = true) {
-  const A = SPOTS.find(s=>s.id===ROUTE.from), B = SPOTS.find(s=>s.id===ROUTE.to);
+  const A = rspot(ROUTE.from), B = rspot(ROUTE.to); if (!A || !B) return;
+  routePinsDraw();
   const path = shortestSeaPath([A.lat, A.lon], [B.lat, B.lon]);
   ROUTE_INFO.dist = path.dist;
   if (path.fail) { clearAutoRoute(); if (drawIt !== false) flashBanner(isMed(A.lat, A.lon) !== isMed(B.lat, B.lon) ? "⛔ Atlantique ↔ Méditerranée : le tour de l'Espagne n'est pas calculé. Faites la route en deux étapes (ou par le canal du Midi)." : "⛔ Aucun passage en mer trouvé entre ces deux points"); return; }
@@ -4863,6 +4871,78 @@ function moveWp(i, ll) {
   MANUAL.pts = pts.slice(0, i).concat(A, [q], B, pts.slice(i + 1));
   redrawManualRoute(); renderPanel();
 }
+// ---- départ / arrivée : un port de la liste OU un point touché sur la carte ("pt:lat,lon") ----
+function ptName(lat, lon) { const f = (v, p, n) => { const a = Math.abs(v), d = Math.floor(a); return d + "°" + ((a - d) * 60).toFixed(1).replace(".", ",") + "'" + (v >= 0 ? p : n); }; return f(lat, "N", "S") + " " + f(lon, "E", "W"); }
+function rspot(id) {
+  if (id && id.startsWith("pt:")) { const [la, lo] = id.slice(3).split(",").map(Number); if (isFinite(la) && isFinite(lo)) return { id, lat:la, lon:lo, pt:true, name:"📍 Point carte " + ptName(la, lo) }; return null; }
+  return SPOTS.find(s => s.id === id) || null;
+}
+function routeOpts(cur) {
+  const c = rspot(cur), list = SPOTS_AZ.filter(s => s.kind === "port" || !s.osm || s.id === cur);
+  return (c && c.pt ? `<option value="${c.id}" selected>${esc(c.name)}</option>` : "") + list.map(s => `<option value="${s.id}" ${s.id === cur ? "selected" : ""}>${esc(s.name)}</option>`).join("");
+}
+let routePins = [];
+function routePinsClear() { routePins.forEach(l => map.removeLayer(l)); routePins = []; }
+function routePinsDraw() {
+  routePinsClear(); if (!map) return;
+  [["from", "#1E9E62", "Départ"], ["to", "#B3412F", "Arrivée"]].forEach(([k, col, lab]) => {
+    const s = rspot(ROUTE[k]); if (!s || !s.pt) return;
+    const m = L.marker([s.lat, s.lon], { draggable:true, icon:L.divIcon({ className:"", html:`<div style="background:${col};color:#fff;font:700 11px Inter,sans-serif;padding:3px 7px;border-radius:99px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);white-space:nowrap;transform:translate(-50%,-50%)">${k === "from" ? "A" : "B"} · ${lab}</div>`, iconSize:[0, 0] }) }).addTo(map);
+    m.bindTooltip(lab + " : " + ptName(s.lat, s.lon) + " (glissez pour déplacer)");
+    m.on("dragend", ev => { const q = ev.target.getLatLng(); ROUTE[k] = "pt:" + q.lat.toFixed(5) + "," + q.lng.toFixed(5); if (ROUTE.shown) computeAutoRoute(); else routePinsDraw(); if (TAB === "routage") renderPanel(); });
+    routePins.push(m);
+  });
+}
+// both = true : on enchaîne départ puis arrivée, puis la route est tracée toute seule
+function routePickStart(k, both) {
+  ROUTE.pick = k; ROUTE.pickBoth = !!both; updateBanner(); renderPanel();
+  if (k && window.innerWidth < 760 && typeof sheetSet === "function") try { sheetSet("half"); } catch (e) {}
+}
+function routePickAt(ll, spotId) {   // un clic sur un port choisit ce port, un clic ailleurs pose un point
+  const k = ROUTE.pick; if (!k) return;
+  ROUTE[k] = spotId || ("pt:" + ll.lat.toFixed(5) + "," + ll.lng.toFixed(5));
+  ROUTE.pick = (k === "from" && ROUTE.pickBoth) ? "to" : null;
+  routePinsDraw(); updateBanner();
+  if (!ROUTE.pick) { ROUTE.shown = true; computeAutoRoute(); } else { clearAutoRoute(); ROUTE_INFO.dist = null; }
+  renderPanel();
+}
+// ---- listes de ports : une barre de recherche à la place de la longue liste déroulante ----
+// Chaque <select data-search="…"> reste dans la page (caché) : on lui ajoute un champ de recherche qui le pilote.
+const psxNorm = t => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’'`-]/g, " ").replace(/\s+/g, " ").trim();
+function psxEnhance(sel) {
+  sel.dataset.sx = "1"; sel.style.display = "none";
+  const w = document.createElement("div"); w.className = "psx";
+  const inp = document.createElement("input"); inp.type = "search"; inp.autocomplete = "off"; inp.placeholder = sel.dataset.search || "Rechercher…";
+  inp.setAttribute("enterkeyhint", "search"); inp.style.cssText = sel.style.cssText.replace(/display\s*:\s*none;?/, "") + ";width:100%";
+  const x = document.createElement("button"); x.type = "button"; x.className = "psxx"; x.textContent = "✕"; x.title = "Effacer";
+  const box = document.createElement("div"); box.className = "psxl"; box.style.display = "none";
+  w.append(inp, x, box); sel.parentNode.insertBefore(w, sel);
+  const label = () => { const o = sel.options[sel.selectedIndex]; return o && o.value ? o.textContent : ""; };
+  inp.value = label(); let act = 0, items = [];
+  const show = () => {
+    const q = psxNorm(inp.value === label() ? "" : inp.value);
+    const all = [...sel.options].filter(o => o.value);
+    let r = q ? all.map(o => { const n = psxNorm(o.textContent), i = n.indexOf(q); return i < 0 ? null : [o, i === 0 ? 0 : n.includes(" " + q) ? 1 : 2]; }).filter(Boolean).sort((a, b) => a[1] - b[1]).map(a => a[0]) : all;
+    items = r.slice(0, 40); act = 0;
+    box.innerHTML = items.length ? items.map((o, i) => `<div data-i="${i}" class="${i === act ? "on" : ""}">${esc(o.textContent)}</div>`).join("") + (r.length > 40 ? `<div class="none">… ${r.length - 40} autres : continuez à taper</div>` : "") : `<div class="none">Aucun port ne correspond</div>`;
+    box.style.display = "block";
+  };
+  const pick = o => { if (!o) return; sel.value = o.value; inp.value = o.textContent; box.style.display = "none"; inp.blur(); sel.dispatchEvent(new Event("change", { bubbles:true })); };
+  inp.addEventListener("focus", () => { inp.select(); show(); });
+  inp.addEventListener("input", show);
+  inp.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); act = Math.max(0, Math.min(items.length - 1, act + (e.key === "ArrowDown" ? 1 : -1))); [...box.children].forEach((d, i) => d.classList.toggle("on", i === act)); const d = box.children[act]; if (d) d.scrollIntoView({ block:"nearest" }); }
+    else if (e.key === "Enter") { e.preventDefault(); pick(items[act]); }
+    else if (e.key === "Escape") { inp.value = label(); box.style.display = "none"; inp.blur(); }
+  });
+  box.addEventListener("mousedown", e => e.preventDefault());   // garde le focus pendant le clic
+  box.addEventListener("click", e => { const d = e.target.closest("[data-i]"); if (d) pick(items[+d.dataset.i]); });
+  inp.addEventListener("blur", () => setTimeout(() => { box.style.display = "none"; if (document.activeElement !== inp) inp.value = label(); }, 150));
+  x.addEventListener("mousedown", e => e.preventDefault());
+  x.addEventListener("click", () => { inp.value = ""; inp.focus(); show(); });
+}
+function psxScan(root) { (root || document).querySelectorAll("select[data-search]:not([data-sx])").forEach(psxEnhance); }
+new MutationObserver(() => { clearTimeout(psxScan.t); psxScan.t = setTimeout(psxScan, 0); }).observe(document.documentElement, { childList:true, subtree:true });
 function flashBanner(msg) {
   const b = document.getElementById("manBanner"); if (!b) return;
   if (!/^(⛔|⚠️|📍 Touchez)/.test(msg)) return;
@@ -4887,12 +4967,15 @@ function addManualPoint(lat, lon) {
 function clearManualRoute() { manualLayers.forEach(l => map.removeLayer(l)); manualLayers = []; updateClearBtn(); setTimeout(hudRender, 0); }
 function setMode(m) {
   if (RMODE !== m) { clearAutoRoute(); clearManualRoute(); ROUTE_INFO.dist = null; }
-  RMODE = m; MANUAL.on = false; ROUTE.shown = false; updateBanner(); updateClearBtn(); renderPanel();
+  RMODE = m; MANUAL.on = false; ROUTE.shown = false; ROUTE.pick = null; updateBanner(); updateClearBtn(); renderPanel();
 }
 function toggleManualPts() { MANUAL.on = !MANUAL.on; updateBanner(); updateClearBtn(); renderPanel(); }
 function updateBanner() {
   const b = document.getElementById("manBanner");
-  if (b) b.style.display = (RMODE === "manual" && MANUAL.on) ? "block" : "none";
+  if (!b) return;
+  if (ROUTE.pick && RMODE === "auto") { b.textContent = ROUTE.pick === "from" ? "📍 Touchez la carte : point de DÉPART" : "📍 Touchez la carte : point d'ARRIVÉE"; b.style.display = "block"; return; }
+  if (/^📍 Touchez la carte : point/.test(b.textContent)) b.textContent = "✏️ Mode manuel : cliquez sur la carte pour poser vos waypoints";
+  b.style.display = (RMODE === "manual" && MANUAL.on) ? "block" : "none";
 }
 function undoManualPt() { MANUAL.pts.pop(); redrawManualRoute(); renderPanel(); }
 function clearManual() { MANUAL.pts = []; ROUTE_INFO.dist = null; clearManualRoute(); renderPanel(); }
@@ -5035,7 +5118,7 @@ const AI_QUICK = {
 };
 function aiKey() { try { return localStorage.getItem("marwind_key") || ""; } catch (e) { return ""; } }
 function aiContext() {
-  const sp = SEL && SPOTS.find(s => s.id === SEL), A = SPOTS.find(s => s.id === ROUTE.from), B = SPOTS.find(s => s.id === ROUTE.to);
+  const sp = SEL && SPOTS.find(s => s.id === SEL), A = rspot(ROUTE.from), B = rspot(ROUTE.to);
   const w = METEO.data && METEO.data.wind ? METEO.data : null;
   const wi = w ? "vent " + Math.round(w.wind[0]) + " kt, direction " + Math.round(w.dir[0]) + "°, rafales " + Math.round(w.gust[0]) + " kt" : "pas de données chargées";
   const ports = SPOTS.filter(s => !s.osm).map(s => s.name + " [" + s.kind + (s.kind === "port" ? ", " + (s.places - s.occupied) + " places libres, " + s.price + " €/nuit" : "") + ", prof. " + s.depth + " m]").join("; ");
