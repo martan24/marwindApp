@@ -377,6 +377,7 @@
         <button data-tab="fonds">🌊 Fonds</button>
         <button data-tab="data">📥 Données</button>
         <button data-tab="fish">🎣 Pêche</button>
+        <button data-tab="loc">⛵ Location</button>
         <button data-tab="ia">🤖 IA</button>
         <button data-tab="account">👤 Compte</button>
         <button data-tab="dev" style="display:none">🛠️ Dév</button>
@@ -1808,7 +1809,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.15e";
+const APP_VERSION = "2026.12.18a";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -1902,7 +1903,7 @@ window.addEventListener("unhandledrejection", e => { DEV.log.unshift({ t:Date.no
 { const f0 = window.fetch.bind(window); window.fetch = (...a) => DEV.offline ? Promise.reject(new TypeError("hors ligne simulé (espace développeur)")) : f0(...a); }
 // ---- interface mobile : barre du bas, feuille coulissante, accès rapide ----
 
-const TABNAMES = { ais:"Bateaux (AIS)", navily:"Ports et mouillages", meteo:"Météo & marées", routage:"Routage", social:"Communauté", fonds:"Fonds marins", data:"Données hors ligne", fish:"Pêche", anc:"Alarme de mouillage", ia:"Assistant IA", more:"Menu", account:"Mon compte", dev:"Espace développeur" };
+const TABNAMES = { ais:"Bateaux (AIS)", navily:"Ports et mouillages", meteo:"Météo & marées", routage:"Routage", social:"Communauté", fonds:"Fonds marins", data:"Données hors ligne", fish:"Pêche", loc:"Louer un bateau", anc:"Alarme de mouillage", ia:"Assistant IA", more:"Menu", account:"Mon compte", dev:"Espace développeur" };
 const isMobile = () => window.innerWidth < 800;
 function sheetSet(st) {
   const L = $("#left"); L.classList.toggle("hidden", st === "closed"); L.classList.toggle("full", st === "full");
@@ -1970,6 +1971,69 @@ function moreUi() {
     <div class="card" style="margin-top:12px"><h3>⭐ Ma barre</h3>${order.map(t => { const f = FAVS.indexOf(t) >= 0; return `<div class="row" style="align-items:center;gap:6px"><span style="flex:1">${ALLTABS[t][0]} ${lab(t)}</span>${f ? `<button class="mini" onclick="favMove('${t}',-1)" aria-label="Monter">▲</button><button class="mini" onclick="favMove('${t}',1)" aria-label="Descendre">▼</button>` : ""}<button class="mini" onclick="favToggle('${t}')" aria-label="Favori" style="font-size:16px">${f ? "★" : "☆"}</button></div>`; }).join("")}</div>
     <div class="card" style="margin-top:12px"><h3>⚙️ Paramètres</h3><div class="flab" style="margin-top:6px">Affichage</div><div class="seg">${[["auto", "🌗 Auto"], ["light", "☀️ Clair"], ["dark", "🌙 Nuit"]].map(([k, l]) => `<button class="${THEME.mode === k ? "on" : ""}" onclick="themeSet('${k}')">${l}</button>`).join("")}</div><p class="muted" style="margin:0 0 6px">${THEME.mode === "auto" ? `Auto : mode nuit du coucher au lever du soleil${THEME.sun ? ` (ici : lever ${THEME.sun[0]}, coucher ${THEME.sun[1]})` : ""}.` : THEME.mode === "dark" ? "Mode nuit forcé." : "Mode clair forcé."}</p><label class="hcsw"><input type="checkbox" ${HUD.on ? "checked" : ""} onchange="hudSet(this.checked)"> 🧭 Bandeau infos en mer (vent, marée, vitesse, route)</label><label class="hcsw"><input type="checkbox" ${document.body.classList.contains("hc") ? "checked" : ""} onchange="hcSet(this.checked)"> ☀️ Mode plein soleil (très contrasté)</label><p class="muted" style="margin:4px 0 8px">Texte plus foncé, bordures épaisses : plus lisible en plein soleil.</p><button class="btn" onclick="tutoRestart()">🎓 Didacticiel : revoir les explications</button></div>
     <p class="muted" style="font-size:10px;text-align:center;margin:12px 4px 4px;line-height:1.4">Marwind ${APP_VERSION} · Aide à la navigation : ne remplace pas les cartes marines officielles.<br>Données : © IGN, © OpenStreetMap (ODbL), OpenFreeMap © OpenMapTiles, Esri, OpenSeaMap, EMODnet (bathymétrie, géologie), Open-Meteo.</p>`;
+}
+// ================== Louer un bateau (affiliation Click&Boat / SamBoat) ==================
+// Une fois l'inscription acceptée, collez ici le modèle de lien d'affiliation fourni par la plateforme.
+// {url} sera remplacé par l'adresse de la page (déjà encodée). Laisser "" = lien direct, sans commission.
+//   Awin   : "https://www.awin1.com/cread.php?awinmid=NUMERO_ANNONCEUR&awinaffid=VOTRE_ID&ued={url}"
+//   Impact : "https://LIEN_FOURNI_PAR_IMPACT?u={url}"
+// Le développeur peut aussi les saisir dans l'onglet lui-même (enregistré sur cet appareil).
+const RENT_AFFIL = { clickandboat:"", samboat:"" };
+// Ports bretons et pages de recherche correspondantes (adresses vérifiées sur les deux sites, sinon page régionale)
+const RENT_PLACES = [
+  { n:"Saint-Malo", lat:48.649, lon:-2.007, cb:"saint-malo", sb:"saint-malo" },
+  { n:"Brest", lat:48.384, lon:-4.486, cb:"brest", sb:"brest" },
+  { n:"Concarneau", lat:47.873, lon:-3.918, cb:"concarneau", sb:"concarneau" },
+  { n:"Bénodet", lat:47.875, lon:-4.106, cb:"", sb:"benodet-france" },
+  { n:"Lorient", lat:47.748, lon:-3.366, cb:"", sb:"lorient" },
+  { n:"La Trinité-sur-Mer", lat:47.586, lon:-3.029, cb:"la-trinité-sur-mer", sb:"la-trinite-sur-mer" },
+  { n:"Golfe du Morbihan", lat:47.58, lon:-2.80, cb:"", sb:"morbihan" }
+];
+const RENT = { pos:null, pick:null, busy:false };
+function rentAffil(site) { let v = ""; try { v = (JSON.parse(localStorage.getItem("marwind_affil") || "{}")[site] || ""); } catch (e) {} return (v || RENT_AFFIL[site] || "").trim(); }
+function rentLink(site, page) { const t = rentAffil(site); return t && t.includes("{url}") ? t.replace("{url}", encodeURIComponent(page)) : page; }
+function rentUrls(p) {
+  return {
+    clickandboat: "https://www.clickandboat.com/location-bateau/france/" + (p && p.cb ? p.cb : "bretagne"),
+    samboat: "https://www.samboat.fr/location-bateau/" + (p && p.sb ? p.sb : "bretagne")
+  };
+}
+function rentNearest(lat, lon) {
+  let best = null, bd = 1e9;
+  RENT_PLACES.forEach(p => { const d = Math.hypot(p.lat - lat, (p.lon - lon) * Math.cos(lat * Math.PI / 180)); if (d < bd) { bd = d; best = p; } });
+  return bd < 1.2 ? best : null;   // plus de ~70 milles du port le plus proche : page Bretagne
+}
+async function rentLocate() {
+  RENT.busy = true; rentUi();
+  const u = await getUserPos(); RENT.busy = false;
+  if (u) RENT.pos = u; else { const c = map.getCenter(); RENT.pos = { lat:c.lat, lon:c.lng, map:true }; }
+  RENT.pick = null; rentUi();
+}
+function rentPlace() { if (RENT.pick != null) return RENT.pick === "" ? null : RENT_PLACES[+RENT.pick]; return RENT.pos ? rentNearest(RENT.pos.lat, RENT.pos.lon) : null; }
+function rentAffilSave() {
+  const o = { clickandboat:(($("#rAfCb") || {}).value || "").trim(), samboat:(($("#rAfSb") || {}).value || "").trim() };
+  try { localStorage.setItem("marwind_affil", JSON.stringify(o)); } catch (e) {}
+  flashBanner("✅ Liens d'affiliation enregistrés"); rentUi();
+}
+function rentUi() {
+  if (TAB !== "loc") return;
+  if (!RENT.pos && !RENT.busy) { rentLocate(); return; }
+  const p = rentPlace(), U = rentUrls(p), where = p ? p.n : "Bretagne";
+  const btn = (site, label, color) => `<a class="btn" style="display:block;text-align:center;text-decoration:none;margin:6px 0;background:${color}" href="${esc(rentLink(site, U[site]))}" target="_blank" rel="noopener sponsored">${label} ↗</a>`;
+  $("#panel").innerHTML = `<div class="card"><h3>⛵ Louer un bateau</h3>
+      <p class="muted" style="margin:4px 0 8px">${RENT.busy ? "Recherche de votre position…" : `Bateaux à louer près de <b>${esc(where)}</b>${RENT.pos && RENT.pos.map ? " (centre de la carte)" : ""}, avec ou sans skipper, chez nos partenaires.`}</p>
+      <label class="flab">Port de départ</label>
+      <select id="rPick"><option value="">Toute la Bretagne</option>${RENT_PLACES.map((x, i) => `<option value="${i}" ${p === x ? "selected" : ""}>${esc(x.n)}</option>`).join("")}</select>
+      ${btn("clickandboat", "Voir sur Click&amp;Boat", "#1b6fa8")}
+      ${btn("samboat", "Voir sur SamBoat", "#0f8a7a")}
+      <button class="btn" style="background:#5E7A8C" onclick="rentLocate()">📍 Utiliser ma position</button>
+      <p class="muted" style="font-size:11px;margin:8px 0 0">La réservation et le paiement se font sur le site du loueur. Marwind peut percevoir une commission, sans surcoût pour vous.</p></div>` +
+    (isDev() ? `<div class="card" style="margin-top:12px"><h3>🛠️ Liens d'affiliation</h3>
+      <p class="muted" style="margin:4px 0">Modèle fourni par la plateforme, avec {url} à l'endroit de l'adresse de destination. Vide = lien direct.</p>
+      <label class="flab">Click&amp;Boat ${rentAffil("clickandboat") ? "✓" : "(non renseigné)"}</label><input id="rAfCb" value="${esc(rentAffil("clickandboat"))}" placeholder="https://…{url}">
+      <label class="flab">SamBoat ${rentAffil("samboat") ? "✓" : "(non renseigné)"}</label><input id="rAfSb" value="${esc(rentAffil("samboat"))}" placeholder="https://…{url}">
+      <button class="btn" onclick="rentAffilSave()">Enregistrer</button></div>` : "");
+  const s = $("#rPick"); if (s) s.onchange = () => { RENT.pick = s.value; rentUi(); };
 }
 // ================== AIS : autres bateaux (via le relais du développeur, sans clé pour l'utilisateur) ==================
 const AIS_RELAY_BAKED = "";   // URL du relais Cloudflare, ex. "https://marwind-ais.moncompte.workers.dev"
@@ -2165,7 +2229,7 @@ async function rockDbSave() {
   devUi();
 }
 // ================== barre d'onglets personnalisable ==================
-const ALLTABS = { navily:["⚓", "Ports"], routage:["🧭", "Route"], meteo:["🌬️", "Météo"], fish:["🎣", "Pêche"], anc:["⚓", "Ancre"], ais:["🚢", "Bateaux"], fonds:["🌊", "Fonds"], social:["👥", "Communauté"], data:["📥", "Hors ligne"], ia:["🤖", "Assistant"], account:["👤", "Compte"], dev:["🛠️", "Dév"] };
+const ALLTABS = { navily:["⚓", "Ports"], routage:["🧭", "Route"], meteo:["🌬️", "Météo"], fish:["🎣", "Pêche"], anc:["⚓", "Ancre"], ais:["🚢", "Bateaux"], fonds:["🌊", "Fonds"], social:["👥", "Communauté"], loc:["⛵", "Location"], data:["📥", "Hors ligne"], ia:["🤖", "Assistant"], account:["👤", "Compte"], dev:["🛠️", "Dév"] };
 const FAV_MAX = 5; let FAVS = ["navily", "routage", "meteo", "anc"];
 function favsLoad() { try { const a = JSON.parse(localStorage.getItem("marwind_favs") || "null"); if (Array.isArray(a)) FAVS = a.filter(x => ALLTABS[x]).slice(0, FAV_MAX); } catch (e) {} }
 function favsSave() { try { localStorage.setItem("marwind_favs", JSON.stringify(FAVS)); } catch (e) {} }
@@ -4436,6 +4500,7 @@ function renderPanel() {
   if (TAB === "account") { accountUi(); return; }
   if (TAB === "dev") { devUi(); return; }
   if (TAB === "fish") { fishUi(); return; }
+  if (TAB === "loc") { rentUi(); return; }
   if (TAB === "anc") { ancUi(); return; }
   if (TAB === "data") { dataUi(); return; }
   if (TAB === "navily") {
