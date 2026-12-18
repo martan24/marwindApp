@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Marwind en appli iPhone (Capacitor) : même index.html que le site, plus le GPS en arrière-plan",
   "scripts": {
-    "web": "rm -rf www && mkdir www && cp ../index.html ../manifest.webmanifest ../*.png ../*.svg ../favicon.ico www/",
+    "web": "rm -rf www && mkdir www && cp -r ../index.html ../manifest.webmanifest ../*.png ../*.svg ../favicon.ico ../leaflet www/",
     "sync": "npm run web && npx cap sync ios",
     "ouvrir": "npx cap open ios"
   },
