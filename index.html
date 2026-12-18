@@ -279,6 +279,11 @@
   .th-rues { background:repeating-linear-gradient(45deg,#f4efe6 0 7px,#e9dfcf 7px 9px), #f4efe6; box-shadow:inset -30px -20px 0 #b9d3e6; }
   .th-carto { background:linear-gradient(135deg,#f2efe9 0 45%,#d4e4ec 46%); }
   .th-osm { background:linear-gradient(135deg,#f2efe9 0 30%,#cde5c3 31% 45%,#aad3df 46%); }
+  .mwl-views { grid-template-columns:repeat(4,1fr); gap:6px; } .mwl-views .mwl-th { height:48px; } .mwl-views small { font-size:9.5px; line-height:1.2; }
+  .th-vnormal { background:radial-gradient(circle at 78% 24%, #FFD400 0 22%, transparent 23%), linear-gradient(160deg,#dbe9f4,#8fc0e6 60%,#2f72b8); }
+  .th-vwind { background:repeating-linear-gradient(115deg, transparent 0 9px, rgba(255,255,255,.75) 9px 11px), linear-gradient(135deg,#3b82c4,#41b6a0 35%,#e6c84a 65%,#d0603e); }
+  .th-vdepth { background:repeating-radial-gradient(circle at 20% 15%, transparent 0 9px, rgba(23,60,86,.5) 9px 10px), linear-gradient(135deg,#d6eef7,#7cc0e0 45%,#2b6ea8 80%,#173C56); }
+  .th-vfish { background:radial-gradient(circle at 30% 35%, #e0457b 0 14%, #e0603e 15% 26%, transparent 40%), radial-gradient(circle at 72% 70%, #e0603e 0 12%, transparent 30%), linear-gradient(135deg,#3f7fc0,#5aa9d6); }
   .mwl-h2 { font-size:13px; font-weight:700; margin:14px 0 6px; padding-top:12px; border-top:1px solid var(--mist); }
   .mwl-o { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; cursor:pointer; } .mwl-o b { display:block; font-size:13px; } .mwl-o small { display:block; font-size:11px; color:var(--muted); }
   input.sw { appearance:none; -webkit-appearance:none; width:44px !important; height:26px; min-height:0 !important; padding:0; border:none; border-radius:99px; background:#C9D6D8; position:relative; cursor:pointer; flex:none; transition:background .15s; box-shadow:none !important; }
@@ -1835,7 +1840,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.18a";
+const APP_VERSION = "2026.12.18b";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -2368,22 +2373,49 @@ function mwLayers(bases, overs) {
   const C = L.control({ position:"topright" });
   C.onAdd = () => {
     const w = L.DomUtil.create("div", "mwl"); L.DomEvent.disableClickPropagation(w); L.DomEvent.disableScrollPropagation(w);
-    w.innerHTML = `<button class="mwl-btn" title="Fonds de carte et calques" aria-label="Fonds de carte et calques">${MWL_ICO}</button><div class="mwl-pan" hidden><div class="mwl-h"><b>Fond de carte</b><button class="mwl-x" aria-label="Fermer">✕</button></div><div class="mwl-grid"></div><div class="mwl-h2">Calques</div><div class="mwl-ov"></div></div>`;
-    const pan = w.querySelector(".mwl-pan"), grid = w.querySelector(".mwl-grid"), ov = w.querySelector(".mwl-ov");
-    const draw = () => {
+    w.innerHTML = `<button class="mwl-btn" title="Fonds de carte et calques" aria-label="Fonds de carte et calques">${MWL_ICO}</button><div class="mwl-pan" hidden><div class="mwl-h"><b>Vue de la carte</b><button class="mwl-x" aria-label="Fermer">✕</button></div><div class="mwl-grid mwl-views"></div><div class="mwl-h2">Fond de carte</div><div class="mwl-grid mwl-bases"></div><div class="mwl-h2">Calques</div><div class="mwl-ov"></div></div>`;
+    const pan = w.querySelector(".mwl-pan"), grid = w.querySelector(".mwl-bases"), vg = w.querySelector(".mwl-views"), ov = w.querySelector(".mwl-ov");
+    const on = ly => ly.get ? ly.get() : map.hasLayer(ly);
+    const draw = () => { const cv = mvCur();
+      vg.innerHTML = MV_LIST.map(([k, n, sub]) => `<button class="mwl-b${cv === k ? " on" : ""}" data-v="${k}"><span class="mwl-th th-v${k}"></span><span class="mwl-n">${n}</span><small>${sub}</small></button>`).join("");
       grid.innerHTML = bases.map(([k, n, sub, ly]) => `<button class="mwl-b${map.hasLayer(ly) ? " on" : ""}" data-k="${k}"><span class="mwl-th th-${k}"></span><span class="mwl-n">${n}</span>${sub ? `<small>${sub}</small>` : ""}</button>`).join("");
-      ov.innerHTML = overs.map(([k, n, sub, ly]) => `<label class="mwl-o"><span><b>${n}</b><small>${sub}</small></span><input type="checkbox" class="sw" data-o="${k}" ${map.hasLayer(ly) ? "checked" : ""}></label>`).join("");
+      ov.innerHTML = overs.map(([k, n, sub, ly]) => `<label class="mwl-o"><span><b>${n}</b><small>${sub}</small></span><input type="checkbox" class="sw" data-o="${k}" ${on(ly) ? "checked" : ""}></label>`).join("");
     };
     const open = o => { pan.hidden = !o; w.classList.toggle("open", o); if (o) draw(); };
+    MV.redraw = () => { if (!pan.hidden) draw(); };
+    vg.onclick = e => { e.stopPropagation(); const b = e.target.closest("[data-v]"); if (b) mvSet(b.dataset.v); };
     w.querySelector(".mwl-btn").onclick = () => open(pan.hidden);
     w.querySelector(".mwl-x").onclick = () => open(false);
-    grid.onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; const nb = bases.find(x => x[0] === b.dataset.k); if (!nb || map.hasLayer(nb[3])) return;
+    grid.onclick = e => { e.stopPropagation(); const b = e.target.closest("[data-k]"); if (!b) return; const nb = bases.find(x => x[0] === b.dataset.k); if (!nb || map.hasLayer(nb[3])) return;
       bases.forEach(x => { if (map.hasLayer(x[3])) map.removeLayer(x[3]); }); nb[3].addTo(map); map.fire("baselayerchange", { layer:nb[3], name:nb[1] }); draw(); };
-    ov.onchange = e => { const o = overs.find(x => x[0] === e.target.dataset.o); if (!o) return; if (e.target.checked) { o[3].addTo(map); map.fire("overlayadd", { layer:o[3], name:o[1] }); } else { map.removeLayer(o[3]); map.fire("overlayremove", { layer:o[3], name:o[1] }); } };
+    ov.onchange = e => { const o = overs.find(x => x[0] === e.target.dataset.o); if (!o) return; if (o[3].set) { o[3].set(e.target.checked); return; } if (e.target.checked) { o[3].addTo(map); map.fire("overlayadd", { layer:o[3], name:o[1] }); } else { map.removeLayer(o[3]); map.fire("overlayremove", { layer:o[3], name:o[1] }); } };
     map.on("click", () => open(false));
     return w;
   };
   C.addTo(map);
+}
+// ---- vues de la carte (bouton calques) : normale, vent, profondeurs, coins de pêche ----
+var MV_LIST = [["normal", "Normale", "carte du moment"], ["wind", "Vent", "force et sens"], ["depth", "Profondeurs", "couleurs + isobathes"], ["fish", "Pêche", "coins à poisson"]];
+var MV = { depth:false, prevBase:null, saved:null, redraw:null };
+function mvCur() { return WV.on ? "wind" : ZONE.on ? "fish" : MV.depth ? "depth" : "normal"; }
+function mvDepthOff() {
+  if (!MV || !MV.depth) return; MV.depth = false;
+  if (MV.saved) { BATHY.on = MV.saved.on; BATHY.iso = MV.saved.iso; MV.saved = null; }
+  if (MV.prevBase && BASEL[MV.prevBase]) setBase(MV.prevBase); MV.prevBase = null;
+  bathyBuild(); if (BATHY.open) bathyUi();
+}
+function mvSet(v) {
+  if (!map || v === mvCur()) { if (MV.redraw) MV.redraw(); return; }
+  if (WV.on || METEO.windAuto) clearWind();
+  if (ZONE.on) zoneOff();
+  mvDepthOff();
+  if (v === "wind") { flashBanner("💨 Vue vent : chargement des prévisions…"); showWindOnMap(true); }
+  else if (v === "fish") { ZONE.pin = true; zoneOn(); flashBanner("🎣 Vue pêche : " + ((ZRULES[ZONE.sp] || {}).label || ZONE.sp) + " · espèce et heure à régler dans l'onglet Pêche"); }
+  else if (v === "depth") {
+    MV.depth = true; MV.saved = { on:BATHY.on, iso:BATHY.iso }; MV.prevBase = wvPrevBase();
+    BATHY.on = true; BATHY.iso = true; if (BASEL && BASEL.clair) setBase("clair"); bathyBuild(); if (BATHY.open) bathyUi();
+  }
+  if (MV.redraw) MV.redraw();
 }
 // ================== bandeau « en mer » : vent, marée, bateau (vitesse/cap GPS), prochain point ==================
 const HUD = { on:true, pos:null, gps:null, watch:null, met:null, metAt:0, metKey:"", tide:null, tideKey:"" };
@@ -2851,7 +2883,7 @@ function initMap() {
   // CARTO / OSM refusent parfois les requêtes sans origine (page ouverte depuis un fichier, aperçu intégré) et renvoient une tuile grise : on la détecte et on bascule
   map.on("baselayerchange", e => { for (const n in BASEL) if (BASEL[n] === e.layer) { try { localStorage.setItem("marwind_base", n); } catch (x) {} } if (e.layer === osm || e.layer === carto) planCheck(e.layer); });
   mwLayers([["uni", "Carte marine", "hors ligne", uni], ["clair", "Plan clair", "idéal profondeurs", clair], ["planign", "Plan IGN", "", planign], ["orthoign", "Photo IGN", "aérienne", orthoign], ["sat", "Satellite", "", sat], ["rues", "Plan rues", "Esri", rues], ["carto", "Plan CARTO", "", carto], ["osm", "Plan OSM", "", osm]],
-    [["seamark", "Balises OpenSeaMap", "Bouées, chenaux, phares", seamark], ["fish", "Mes prises", "Mon carnet de pêche", FISH.layer]]);
+    [["seamark", "Balises OpenSeaMap", "Bouées, chenaux, phares", seamark], ["fish", "Mes prises", "Mon carnet de pêche", FISH.layer], ["cur", "Courants", "Flèches de courant de marée", { get:() => CUR.on, set:on => curSet(on) }]]);
   L.control.scale({ metric:true, imperial:false }).addTo(map);
   setTimeout(() => { try { const c = JSON.parse(localStorage.getItem("marwind_trk_cur") || "null"); if (c && c.pts) { TRK.cur = c; TRK.on = true; trkGpsRestart(); trkDraw(); trkWake(); } } catch (e) {} }, 400);
   setTimeout(nativeUpdate, 2500); setTimeout(() => { hudInit(); qaInit(); ancInit(); map.on("dragstart", () => { if (NAV.on) navFollow(false); }); }, 300); favsLoad(); aisLoad(); navBuild(); aisInit(); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
@@ -4001,12 +4033,12 @@ function zoneOn() {
   if (!ZONE.inited) {
     ZONE.inited = true; map.createPane("zone").style.zIndex = 252;   // sous la terre jaune (255) : la terre n'est jamais colorée
     let t = null; map.on("moveend", () => { if (!ZONE.on) return; clearTimeout(t); t = setTimeout(zoneEnsure, 250); });
-    map.on("click", e => { if (ZONE.on && TAB === "fish" && !FISH.placing && !BATHY.sound) zonePopup(e.latlng); });
+    map.on("click", e => { if (ZONE.on && (TAB === "fish" || ZONE.pin) && !FISH.placing && !BATHY.sound) zonePopup(e.latlng); });
   }
-  if (ZONE.on) return; if (WV.on) clearWind(); ZONE.on = true; bathyBuild(); zoneEnsure();
+  if (ZONE.on) return; if (WV.on) clearWind(); mvDepthOff(); ZONE.on = true; bathyBuild(); zoneEnsure(); if (MV && MV.redraw) MV.redraw();
 }
-function zoneOff() { if (!ZONE.on) return; ZONE.on = false; ZONE.tok++; zoneClearOv(); map.closePopup(); bathyBuild(); }
-function zoneTab(was, t) { if (t === "fish" && ZONE.want) zoneOn(); else if (t !== "fish" && was === "fish") zoneOff(); }
+function zoneOff() { ZONE.pin = false; if (!ZONE.on) return; ZONE.on = false; ZONE.tok++; zoneClearOv(); map.closePopup(); bathyBuild(); if (MV && MV.redraw) MV.redraw(); }
+function zoneTab(was, t) { if (t === "fish" && ZONE.want) zoneOn(); else if (t !== "fish" && was === "fish" && !ZONE.pin) zoneOff(); }
 
 // ---- « pourquoi ici ? » : détail au point touché ----
 function zonePopup(ll) {
@@ -4161,7 +4193,7 @@ var WV = { on:false, prevBase:null, ov:null, cv:null, ctx:null, f:null, parts:[]
 function wvPrevBase() { for (const k in BASEL || {}) if (map.hasLayer(BASEL[k])) return k; return null; }
 function wvOn() {
   if (WV.on) return; WV.on = true;
-  if (ZONE.on) zoneOff();
+  if (ZONE.on) zoneOff(); mvDepthOff();
   if (!map.getPane("windv")) {
     map.createPane("windv").style.zIndex = 252;   // sous la terre, qui devient un voile sombre : les côtes restent lisibles
     const cv = WV.cv = L.DomUtil.create("canvas", "wvparts", map.getContainer()); WV.ctx = cv.getContext("2d");
@@ -4172,14 +4204,14 @@ function wvOn() {
   WV.prevBase = wvPrevBase(); if (BASEL && BASEL.clair) setBase("clair");
   document.getElementById("map").classList.add("windview");
   windLayers.forEach(l => map.removeLayer(l)); windLayers = [];
-  landSync(); bathyBuild(); wvDraw();
+  landSync(); bathyBuild(); wvDraw(); if (MV && MV.redraw) MV.redraw();
 }
 function wvOff() {
   if (!WV.on) return; WV.on = false; cancelAnimationFrame(WV.raf); WV.raf = 0;
   if (WV.ov) { map.removeLayer(WV.ov); WV.ov = null; } if (WV.ctx) WV.ctx.clearRect(0, 0, WV.cv.width, WV.cv.height);
   document.getElementById("map").classList.remove("windview"); if (WV.legend) WV.legend.innerHTML = "";
   if (WV.prevBase && BASEL[WV.prevBase]) setBase(WV.prevBase); else landSync();
-  bathyBuild();
+  bathyBuild(); if (MV && MV.redraw) MV.redraw();
 }
 // champ de vent sur une grille d'écran (1 maille = 12 px) : interpolation inverse-distance des points du modèle
 function wvField() {
