@@ -1835,7 +1835,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.18a";
+const APP_VERSION = "2026.12.22a";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -5446,5 +5446,370 @@ tutoLoad();
 function tutoStart() { if (document.getElementById("welcome")) { setTimeout(tutoStart, 700); return; } tutoShow("welcome"); }   // attend la fin de l'écran d'accueil (compte)
 if (typeof L !== "undefined") setTimeout(tutoStart, 1200);
 </script>
+<!-- ======================= MODE « SORTIE » : début =======================
+     Écran d'ouverture : on décrit sa sortie en une phrase, l'appli répond avec ses propres données (route, balises, météo, marées, fonds).
+     Tout le mode tient dans ce bloc et ne modifie rien ailleurs.
+     - Le couper pour tout le monde : mettre SORTIE_ACTIF à false ci-dessous.
+     - L'enlever : supprimer tout ce qui se trouve entre « début » et « fin ».
+     - Chaque utilisateur peut aussi le désactiver au démarrage : ⋯ Plus → Paramètres. -->
+<style>
+  #sortie { position:fixed; inset:0; z-index:4000; pointer-events:none; display:flex; flex-direction:column; justify-content:flex-end; font-size:16px; line-height:1.4; color:var(--navy); }
+  #sortie[hidden], #sortie [hidden], #sortieBtn[hidden] { display:none !important; }
+  #sortie * { min-width:0; } #sortie button { cursor:pointer; border:0; background:none; color:inherit; touch-action:manipulation; }
+  #sortie :focus-visible { outline:3px solid #1B7F83; outline-offset:2px; }
+  #sortie .so-p { pointer-events:auto; background:#fff; border-radius:22px 22px 0 0; box-shadow:0 -8px 28px rgba(23,60,86,.28); display:flex; flex-direction:column; max-height:calc(100dvh - 150px); overflow:hidden; }
+  #sortie .so-p.plan { height:62dvh; }
+  #sortie .so-s { flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain; }
+  #sortie .so-pad { padding:20px 16px 14px; }
+  #sortie h2 { font-size:26px; line-height:1.1; font-weight:800; letter-spacing:-.02em; margin-bottom:12px; } #sortie h3 { font-size:18px; font-weight:800; margin-bottom:8px; }
+  #sortie .i { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; display:block; }
+  #sortie .so-box { border:2px solid var(--navy); border-radius:18px; padding:10px 10px 10px 14px; } #sortie .so-box:focus-within { border-color:#1B7F83; }
+  #sortie textarea, #sortie input { width:100%; border:0; outline:0; background:none; color:inherit; font-size:17px; line-height:1.4; resize:none; padding:0; margin:0; display:block; border-radius:0; }
+  #sortie textarea { height:70px; } #sortie ::placeholder { color:#5F7787; opacity:1; }
+  #sortie .so-go { display:block; margin-left:auto; background:var(--navy); color:#fff; border-radius:99px; min-height:46px; padding:0 20px; font-weight:700; font-size:16px; }
+  #sortie .so-acts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:12px 0; } #sortie .so-acts button { background:var(--turq); color:#173C56; border-radius:16px; padding:10px 4px; font-weight:700; font-size:16px; display:grid; justify-items:center; gap:3px; } #sortie .so-acts .i { width:32px; height:32px; }
+  #sortie .so-man { width:100%; min-height:48px; border:1.5px solid #A9C2C6; border-radius:14px; font-weight:700; font-size:16px; }
+  #sortie .so-ck { display:flex; align-items:center; gap:10px; min-height:44px; font-size:14px; color:var(--muted); } #sortie input[type=checkbox] { width:20px; height:20px; flex:none; accent-color:#1B7F83; }
+  #sortie .so-ex { display:flex; gap:10px; align-items:center; width:100%; text-align:left; font-size:15px; min-height:44px; padding:8px 0; border-top:1px solid var(--mist); } #sortie .so-ex .i { width:18px; height:18px; color:#1B7F83; }
+  #sortie .so-v { padding:16px; color:#fff; } #sortie .so-v b { display:flex; align-items:center; gap:10px; font-size:26px; line-height:1.1; font-weight:800; letter-spacing:-.02em; } #sortie .so-v b .i { width:30px; height:30px; stroke-width:2.6; } #sortie .so-v p { margin-top:7px; } #sortie .so-v small { display:block; margin-top:6px; font-size:14px; }
+  #sortie .v0 { background:#1E7A4E; } #sortie .v1 { background:#F2C14E; color:#173C56; } #sortie .v2 { background:#A04A36; } #sortie .v3 { background:#24506F; }
+  #sortie .so-alt { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; } #sortie .so-alt:empty { display:none; } #sortie .so-alt button { background:#fff; color:#173C56; border-radius:12px; min-height:44px; padding:6px 14px; font-weight:700; font-size:15px; }
+  #sortie .so-ch { display:flex; gap:8px; overflow-x:auto; padding:12px 16px 4px; scrollbar-width:none; } #sortie .so-ch button { flex:none; border:1.5px solid #A9C2C6; border-radius:99px; height:44px; padding:0 14px; font-size:15px; font-weight:600; }
+  #sortie .so-n { padding:8px 16px 0; display:grid; gap:8px; font-size:15px; } #sortie .so-n:empty { display:none; } #sortie .so-n p { background:var(--foam); border-radius:12px; padding:10px 12px; } #sortie .so-n p.non { background:#FBE9C2; color:#173C56; }
+  #sortie .so-c { display:flex; flex-wrap:wrap; gap:8px; } #sortie .so-c b { width:100%; } #sortie .so-c button { min-height:44px; padding:0 14px; border-radius:12px; background:var(--turq); color:#173C56; font-weight:700; font-size:15px; } #sortie .so-c button[aria-pressed=true] { background:var(--navy); color:#fff; }
+  #sortie ol { list-style:none; padding:0; } #sortie li { display:grid; grid-template-columns:60px 20px minmax(0,1fr); gap:8px; padding-bottom:13px; position:relative; } #sortie li time { font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #sortie li i { width:14px; height:14px; border-radius:50%; background:var(--turq); border:3px solid var(--navy); margin:4px 0 0 3px; z-index:1; } #sortie li:not(:last-child)::before { content:""; position:absolute; left:76.5px; top:14px; bottom:-6px; width:3px; background:var(--mist); }
+  #sortie li span { display:block; font-size:14px; color:var(--muted); } #sortie li.info i { background:#fff; border-color:#8FB2B8; } #sortie li.info b { font-weight:600; } #sortie li.stop i { background:var(--brick); border-color:var(--brick); } #sortie li.stop time, #sortie li.stop b { color:#A04A36; }
+  #sortie svg.so-j { width:100%; height:178px; display:block; } #sortie .so-j text { font-size:13px; fill:var(--muted); } #sortie .so-j .s { font-weight:700; fill:var(--navy); }
+  #sortie .so-m { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:10px 16px; border-top:1px solid var(--mist); min-height:60px; font-size:16px; } #sortie .so-m .i { color:#1B7F83; } #sortie .so-m b { display:block; } #sortie .so-m small { font-size:14px; color:var(--muted); } #sortie .so-m .i:last-child { margin-left:auto; width:18px; height:18px; }
+  #sortie .so-f { flex:none; border-top:1px solid var(--mist); padding:10px 12px max(10px,env(safe-area-inset-bottom)); display:grid; gap:8px; } #sortie .so-f form { display:flex; background:var(--foam); border:1.5px solid #A9C2C6; border-radius:99px; padding:2px 2px 2px 14px; align-items:center; } #sortie .so-f form button { width:44px; height:44px; border-radius:50%; background:var(--mist); display:grid; place-items:center; flex:none; }
+  #sortie .so-f div { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #sortie .so-f div button { min-height:48px; border-radius:14px; font-weight:700; font-size:16px; border:1.5px solid #A9C2C6; } #sortie .so-f .so-dep { background:var(--navy); color:#fff; border-color:var(--navy); } #sortie .so-f .so-dep:disabled { opacity:.45; }
+  #sortie .so-t { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; } #sortie .so-t h2 { margin:0; } #sortie .so-r { width:44px; height:44px; border-radius:50%; background:var(--mist) !important; display:grid; place-items:center; flex:none; }
+  #sortie .so-o { display:grid; gap:8px; } #sortie .so-o button { display:flex; justify-content:space-between; align-items:center; gap:10px; text-align:left; min-height:50px; padding:8px 14px; border-radius:14px; background:var(--foam); font-weight:600; font-size:16px; } #sortie .so-o button[aria-pressed=true] { background:var(--navy); color:#fff; } #sortie .so-o small { font-size:14px; font-weight:500; text-align:right; }
+  #sortie .so-q { border:1.5px solid #A9C2C6; border-radius:14px; padding:12px 14px; margin-bottom:10px; } #sortie .so-nb { display:flex; align-items:center; justify-content:center; gap:22px; font-size:36px; font-weight:800; margin:4px 0 14px; }
+  #sortie .so-fine { font-size:13px; color:var(--muted); }
+  body.dk #sortie .so-go, body.dk #sortie .so-f .so-dep, body.dk #sortie button[aria-pressed=true], body.dk #sortieBtn { color:#0A1620; }
+  body.sortie #clearRoute { display:none !important; }
+  #sortieBtn { position:absolute; z-index:1001; left:10px; bottom:64px; background:var(--navy); color:#fff; border:2px solid #fff; border-radius:99px; min-height:46px; padding:0 16px; font:700 15px Inter,system-ui,sans-serif; box-shadow:0 3px 12px rgba(23,60,86,.35); cursor:pointer; }
+  body.navmode #sortieBtn, body.sortie #qa, body.sortie #hud, body.sortie .fab, body.sortie #panelToggle { display:none !important; }
+  @media (min-width:800px) { #sortie { justify-content:flex-start; } #sortie .so-p, #sortie .so-p.plan { width:430px; margin-top:62px; height:calc(100dvh - 62px); max-height:none; border-radius:0 20px 0 0; } }
+  body.dk #sortie { color:#C3D3DC; } body.dk #sortie .so-p { background:#0E1E2B; } body.dk #sortie .so-n p:not(.non), body.dk #sortie .so-o button:not([aria-pressed=true]), body.dk #sortie .so-f form { background:#173246; } body.dk #sortie .so-r, body.dk #sortie .so-f form button { background:#24506F !important; } body.dk #sortie .so-box { border-color:#54C3C5; }
+  body.dk #sortie li span, body.dk #sortie .so-fine, body.dk #sortie .so-ck, body.dk #sortie .so-m small { color:#9DB4C0; } body.dk #sortie ::placeholder { color:#9DB4C0; } body.dk #sortie .so-j text { fill:#9DB4C0; } body.dk #sortie .so-j .s { fill:#DCE7EC; } body.dk #sortie li.stop time, body.dk #sortie li.stop b { color:#F0A08C; } body.dk #sortie li.info i { background:#0E1E2B; } body.dk #sortie li:not(:last-child)::before { background:#24506F; } body.dk #sortie .so-m .i, body.dk #sortie .so-ex .i { color:#54C3C5; } body.dk #sortie .so-ex, body.dk #sortie .so-m, body.dk #sortie .so-f { border-color:#1C3447; }
+</style>
+<script>
+"use strict";
+const SORTIE_ACTIF = true;   // false : le mode « sortie » disparaît complètement
+if (SORTIE_ACTIF && typeof L !== "undefined") (() => {
+const ACTS = { peche:{ n:"Pêche", v:14, stay:4, lim:[12, 18], raf:[18, 25], wave:[1, 1.6] }, balade:{ n:"Balade", v:14, stay:3, lim:[12, 17], raf:[18, 24], wave:[1, 1.5] }, voile:{ n:"Voile", v:5.5, stay:1.5, lim:[18, 24], raf:[25, 32], wave:[1.5, 2.2] } };
+// Tours d'île : centre et rayon (milles) qui contient l'île entière. Seulement des îles que l'on peut contourner au large sans passage délicat.
+const ILES = [["Groix", 47.638, -3.462, 5], ["Belle-Île", 47.332, -3.175, 9], ["Houat", 47.388, -2.962, 3.2], ["Hoëdic", 47.340, -2.877, 2], ["Les Glénan", 47.715, -3.99, 4.5], ["Île d'Yeu", 46.712, -2.345, 6], ["Porquerolles", 43.0, 6.207, 4.5], ["Port-Cros", 43.005, 6.395, 2.6]].map(a => ({ nom:a[0], lat:a[1], lon:a[2], r:a[3], cle:psxNorm(a[0]).replace(/^(les|ile d) /, "") }));
+const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MOIS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];
+const VIDE = { act:"balade", jour:1, dep:null, dest:null, tour:null, n:2, enf:0, ret:null, start:null, mom:null, nuit:false, esp:null };
+const REG = Object.assign({ on:true, v:{}, dep:null }, lsGet("marwind_sortie", {})), garde = () => lsSet("marwind_sortie", REG);
+const vit = act => +REG.v[act] || ACTS[act].v;
+const S = { vue:"accueil", p:null, notes:[], sup:[], choix:null, r:null, wx:null, R:null, q:"", tok:0 };
+
+// ---------- outils ----------
+const minuit = j => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + j); };
+const heure = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+const hm = h => { const m = ((Math.round(h * 60) % 1440) + 1440) % 1440; return Math.floor(m / 60) + "\u00a0h\u00a0" + String(m % 60).padStart(2, "0"); };
+const duree = h => { const m = Math.round(h * 60); return m < 60 ? m + "\u00a0min" : Math.floor(m / 60) + "\u00a0h" + (m % 60 ? "\u00a0" + String(m % 60).padStart(2, "0") : ""); };
+const fr = (x, n = 1) => x.toFixed(n).replace(".", ",");
+const nomJour = j => j === 0 ? "Aujourd'hui" : j === 1 ? "Demain" : (s => s[0].toUpperCase() + s.slice(1))(JOURS[minuit(j).getDay()] + " " + minuit(j).getDate());
+const card = d => { const c = ["nord", "nord-est", "est", "sud-est", "sud", "sud-ouest", "ouest", "nord-ouest"][Math.round((((d % 360) + 360) % 360) / 45) % 8]; return (/^[eo]/.test(c) ? "d'" : "de ") + c; };
+const court = s => String(s.name).replace(/^📍 /, "");
+const nomTour = i => i.nom === "Les Glénan" ? "Tour des Glénan" : i.nom.startsWith("Île") ? "Tour de l'" + i.nom.toLowerCase().replace("yeu", "Yeu") : "Tour de " + i.nom;
+const IC = { peche:'<path d="M3 12c3-5 8-6 12-3 2 1 3 2 6-1v8c-3-3-4-2-6-1-4 3-9 2-12-3z"/><path d="M7.5 11v.01"/>', balade:'<path d="M3 14h18l-2.5 5h-13z"/><path d="M7 14V9h7l3 5M10 9V5"/>', voile:'<path d="M12 3v13M12 4c5 3 6 7 6 10h-6M12 7c-3 2-5 4-5 7h5"/><path d="M4 18h16l-2 3H6z"/>', fl:'<path d="M5 12h14M13 6l6 6-6 6"/>', ch:'<path d="M9 5l7 7-7 7"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>', v0:'<path d="M4 13l5 5L20 6"/>', v1:'<path d="M12 4v10M12 19v.01"/>', v2:'<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>', v3:'<path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18v.01"/>', vent:'<path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3"/>', maree:'<path d="M2 9c3-3 5-3 8 0s5 3 8 0 3-2 4-2M2 16c3-3 5-3 8 0s5 3 8 0 3-2 4-2"/>', ancre:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14M5 13c0 5 3 8 7 8s7-3 7-8M8 11h8"/>', route:'<path d="M4 11l16-7-7 16-2-7z"/>', plus:'<path d="M12 5v14M5 12h14"/>', moins:'<path d="M5 12h14"/>' };
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+
+// ---------- lieux : tous les ports et mouillages de l'appli ----------
+const BANAL = new Set(["bourg", "port", "plage", "plaisance", "anse", "golfe", "anse nord", "darse", "mouillage", "vieux port", "port de plaisance", "entree du golfe", "chambre", "flotte", "foret", "diben", "rade", "baie", "hague", "grande motte"]);
+let ALIAS = null;
+function alias() {
+  if (ALIAS) return ALIAS; const M = new Map(), put = (a, s) => { a = a.trim(); if (a.length < 4 && a !== "yeu") return; if (BANAL.has(a)) return; const o = M.get(a); if (!o || (o.kind !== "port" && s.kind === "port")) M.set(a, s); };
+  SPOTS.filter(s => !s.osm).forEach(s => s.name.split(/[()—/]/).forEach(x => { const a = psxNorm(x); if (!a) return; put(a, s); put(a.replace(/^(le|la|les|l) /, ""), s); put(a.replace(/^(iles? d(e|u|es)? ?|iles? |anse (de|du|d) (la |l )?|baie (de|du|d) (la |l )?|rade de |calanque de )/, ""), s); }));
+  return ALIAS = [...M.entries()].sort((a, b) => b[0].length - a[0].length);
+}
+function chercheLieux(txt) {   // [{ i, s, dep }] dans l'ordre du texte
+  let t = " " + psxNorm(txt).replace(/[^a-z0-9 ]/g, " ") + " "; const out = [];
+  for (const [a, s] of alias()) { const i = t.indexOf(" " + a + " "); if (i < 0) continue; out.push({ i, a, s, av:t.slice(0, i + 1) }); t = t.slice(0, i + 1) + "#".repeat(a.length) + t.slice(i + 1 + a.length); }
+  out.sort((x, y) => x.i - y.i);
+  out.forEach((o, k) => { o.dep = /(depuis|depart|part|partir|partons|partant|quitt\w+|retour|rentr\w+) (de |du |des |d |a |au |aux )?(l |le |la |les )?$/.test(o.av) || /depuis (de |l |le |la |les )?$/.test(o.av) || (/\b(de|du|des|d) (l |le |la |les )?$/.test(o.av) && !/tour (complet )?(de|du|des|d) (l |le |la |les )?(ile (de |d )?)?$/.test(o.av) && k < out.length - 1 && /\b(a|au|aux|vers|jusqu\w*)\b/.test(t.slice(o.i + o.a.length, out[k + 1].i + 1))); });
+  if (out.length === 2 && !out[0].dep && !out[1].dep) out[0].dep = true;
+  return out;
+}
+const parNom = (n) => { if (!n) return null; const r = chercheLieux(n)[0]; if (r) return r.s; const k = psxNorm(n); return SPOTS.find(s => psxNorm(s.name) === k) || null; };
+// Ports dont le point est décalé de plusieurs milles dans la liste de l'appli : jamais proposés d'office, signalés s'ils sont demandés.
+const DECALES = new Set(["Port-la-Forêt", "Port-Tudy (Groix)", "Port-Louis", "Lomener (Ploemeur)", "Doëlan", "Le Guilvinec", "Port Haliguen (Quiberon)", "Port Navalo (Arzon)", "Piriac-sur-Mer", "Esquibien", "Camaret-sur-Mer", "Lanildut", "Brignogan", "Plouescat", "Roscoff", "Le Diben (Plougasnou)", "Saint-Jean-du-Doigt", "Ploumanac'h", "Binic", "Étables-sur-Mer", "Saint-Cast-le-Guildo"]);
+const de = n => /^Le /.test(n) ? "du " + n.slice(3) : /^Les /.test(n) ? "des " + n.slice(4) : /^[AEIOUYÉÈÊÎÂ]/.test(n) ? "d'" + n : "de " + n, au = n => /^Le /.test(n) ? "au " + n.slice(3) : /^Les /.test(n) ? "aux " + n.slice(4) : "à " + n;
+const portProche = (p, max = 40) => { let b = null, bd = max; for (const s of SPOTS) if (s.kind === "port" && !s.osm && !DECALES.has(s.name)) { const d = distNM(p, [s.lat, s.lon]); if (d < bd) { bd = d; b = s; } } return b; };
+const autour = dep => SPOTS.filter(s => !s.osm && s.id !== dep.id && !DECALES.has(s.name)).map(s => ({ s, d:distNM([dep.lat, dep.lon], [s.lat, s.lon]) })).filter(x => x.d >= 2.5 && x.d <= 25).sort((a, b) => a.d - b.d);
+async function departConnu() {   // port d'attache, position déjà autorisée, puis dernier départ utilisé
+  const u = authUser(), h = u && u.prefs && u.prefs.home && SPOTS.find(s => s.name === u.prefs.home); if (h) return h;
+  let ok = false; try { ok = (await navigator.permissions.query({ name:"geolocation" })).state === "granted"; } catch (e) {}
+  if (ok) { const p = await getUserPos(false); const s = p && portProche([p.lat, p.lon], 15); if (s) return s; }
+  return REG.dep ? rspot(REG.dep) : null;
+}
+
+// ---------- lecture de la demande ----------
+const NB = { un:1, une:1, deux:2, trois:3, quatre:4, cinq:5, six:6, sept:7, huit:8 };
+function lire(txt, avant) {   // sans IA : mots-clés
+  const t = psxNorm(txt), p = Object.assign({}, avant || VIDE), notes = []; let m;
+  const act = /\bvoil|\bvoguer/.test(t) ? "voile" : /pech|\bbar\b|dorade|daurade|maquereau|\blieu jaune|leurre/.test(t) ? "peche" : /balad|promen|pique|baign|plage|visit|mouill/.test(t) ? "balade" : null; if (act) p.act = act;
+  if (m = t.match(/\b(bar|dorade|daurade|maquereau|lieu jaune)\b/)) p.esp = m[1];
+  let j = null; const now = minuit(0), diff = d => Math.round((d - now) / 864e5);
+  if (/apres demain/.test(t)) j = 2; else if (/\bdemain/.test(t)) j = 1; else if (/aujourd ?hui|cet apres midi|ce matin|tout a l heure|maintenant/.test(t)) j = 0;
+  else if (/week ?end/.test(t)) j = (6 - now.getDay() + 7) % 7;
+  else if (m = t.match(new RegExp("\\b(\\d{1,2})(?:er)? (" + MOIS.join("|") + ")"))) { let d = new Date(now.getFullYear(), MOIS.indexOf(m[2]), +m[1]); if (d < now) d = new Date(now.getFullYear() + 1, MOIS.indexOf(m[2]), +m[1]); j = diff(d); }
+  else if (m = t.match(/\b(dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi)\b/)) { j = (JOURS.indexOf(m[1]) - now.getDay() + 7) % 7; if (/prochain/.test(t) && !j) j = 7; }
+  if (j !== null) { if (j > 6) { notes.push("une date à plus de 6 jours : les prévisions ne vont pas si loin, voici le dernier jour connu"); j = 6; } p.jour = j; }
+  const tour = /\btour (?:complet )?(?:de |du |des |d )(?!table|garde)|\bcontourn/.test(t), L = chercheLieux(txt), dep = L.find(o => o.dep), dest = L.find(o => !o.dep);
+  if (dep) p.dep = dep.s.id; if (dest) { p.dest = dest.s.id; p.tour = null; }
+  if (tour) { const i = ILES.find(i => (" " + t + " ").includes(" " + i.cle + " ")); p.dest = null; p.tour = i ? i.nom : "?"; if (!i && dest) notes.push("« tour » : je ne sais pas encore contourner ce lieu"); } else if (/sans (faire )?le tour|pas de tour/.test(t)) p.tour = null;
+  if (!L.length) { const g = String(txt).match(/(?:\b(?:[Dd]epuis|[Vv]ers|aux?|jusqu'à|jusqu'aux?|de|devant)|(?:^|\s)à)\s+((?:[LlDd]')?[A-ZÉÈÎÂ][\wÀ-ÿ'’-]{2,}(?:[ -][A-ZÉÈÎÂ][\wÀ-ÿ'’-]+)*)/); if (g) notes.push("« " + g[1] + " » : lieu inconnu dans l'appli"); }
+  const N = "(\\d{1,2}|un|une|deux|trois|quatre|cinq|six|sept|huit)", nb = x => Math.max(1, Math.min(12, NB[x] || +x));
+  if (m = t.match(new RegExp("(?:\\ba|on (?:sera|est)|nous sommes) " + N + "(?! ?(?:h\\b|h\\d|heure|:|\\d|m\\b|mille|noeud))\\b")) || t.match(new RegExp(N + " (?:personnes|pers\\b|adultes|amis|copains)"))) p.n = nb(m[1]);
+  if (m = t.match(new RegExp(N + " enfants?"))) { p.enf = nb(m[1]); if (p.n <= p.enf) p.n = Math.min(12, p.enf + 2); } else if (/sans (les )?enfant/.test(t)) p.enf = 0; else if (/enfant|famille|gamin/.test(t)) { p.enf = p.enf || 2; p.n = Math.max(p.n, 4); }
+  if (/\bseul/.test(t)) p.n = 1;
+  const H = "(\\d{1,2}) ?(?:heures?|h|:) ?(\\d{2})?", val = m => Math.min(23.9, +m[1] + (+m[2] || 0) / 60);
+  if (m = t.match(new RegExp("(?:retour|rentr\\w*|revenir|avant|jusqu a)[^\\d]{0,18}" + H))) p.ret = val(m); else if (/avant midi|retour (a |pour )?midi/.test(t)) p.ret = 12;
+  if (m = t.match(new RegExp("(?:depart|partir|part|partons|des)[^\\d]{0,12}" + H))) p.start = val(m);
+  if (/plus tard/.test(t) && !m) p.start = Math.min(18, (S.R && S.R.h || 9) + 1); if (/plus tot/.test(t) && !m) p.start = Math.max(5, (S.R && S.R.h || 10) - 1);
+  if (/apres midi/.test(t)) { p.mom = "apres-midi"; if (!m) p.start = null; } else if (/\bmatin/.test(t)) p.mom = "matin"; else if (/la journee/.test(t)) p.mom = null;
+  if (/dormir|nuit sur place|passer la nuit|bivouac/.test(t)) p.nuit = true; else if (/sans dormir|dans la journee/.test(t)) p.nuit = false;
+  return { p, notes, dit:{ jour:j !== null, act:!!act } };
+}
+async function lireIA(txt, avant) {   // avec la clé de l'onglet Assistant : l'IA comprend la phrase, elle ne calcule rien
+  const nom = id => { const s = id && rspot(id); return s ? court(s) : null; }, a = avant ? Object.assign({}, avant, { dep:nom(avant.dep), dest:nom(avant.dest) }) : VIDE, ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/messages", { method:"POST", signal:ctl.signal, headers:{ "content-type":"application/json", "x-api-key":aiKey(), "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true" }, body:JSON.stringify({ model:AI_MODEL, max_tokens:700,
+      system:`Tu traduis la demande d'un plaisancier en paramètres. Aucun conseil, aucun chiffre météo. Nous sommes ${JOURS[new Date().getDay()]} ${new Date().toLocaleDateString("fr-FR")}, il est ${hm(heure())}. ${avant ? "Sortie actuelle, à modifier seulement là où la demande le dit" : "Valeurs si rien n'est dit"} : ${JSON.stringify(a)}. Réponds UNIQUEMENT par un objet JSON : {"act":"peche|balade|voile","jour":jours à partir d'aujourd'hui (0 à 6) ou null si non dit,"dep":nom du port de départ ou null,"dest":nom du lieu visé ou null,"tour":nom de l'île si on veut en faire le tour ("?" si l'île n'est pas nommée) sinon null,"n":personnes en tout,"enf":enfants,"ret":heure limite de retour en décimal ou null,"start":heure de départ en décimal ou null,"mom":"matin|apres-midi" ou null,"nuit":true s'ils dorment sur place,"esp":poisson ou null,"notes":[ce que ces champs ne savent pas exprimer, 3 au plus, très courts]}. Ne remplace jamais une demande par une autre en silence : ce qui ne rentre pas va dans notes.`,
+      messages:[{ role:"user", content:txt.slice(0, 600) }] }) });
+    if (!r.ok) throw new Error("IA " + r.status); const j = await r.json(), o = JSON.parse((j.content || []).map(c => c.text || "").join("").match(/\{[\s\S]*\}/)[0]), b = avant || VIDE, notes = (Array.isArray(o.notes) ? o.notes : []).filter(x => typeof x === "string").slice(0, 3).map(x => x.slice(0, 120));
+    const num = (v, lo, hi, d) => v === null ? null : typeof v === "number" && isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d, lieu = (v, av) => { if (!v || typeof v !== "string") return null; const s = parNom(v); if (!s) notes.push("« " + v.slice(0, 40) + " » : lieu inconnu dans l'appli"); return s ? s.id : av; };
+    const p = { act:ACTS[o.act] ? o.act : b.act, jour:Math.round(num(o.jour, 0, 6, b.jour) ?? b.jour), dep:lieu(o.dep, b.dep) || b.dep, dest:lieu(o.dest, null), tour:null, n:Math.round(num(o.n, 1, 12, b.n) ?? b.n), enf:Math.round(num(o.enf, 0, 10, b.enf) ?? 0), ret:num(o.ret, 5, 23.9, b.ret), start:num(o.start, 4, 22, b.start), mom:["matin", "apres-midi"].includes(o.mom) ? o.mom : null, nuit:o.nuit === true, esp:typeof o.esp === "string" ? o.esp.slice(0, 20) : null };
+    if (typeof o.tour === "string" && o.tour) { const k = " " + psxNorm(o.tour) + " ", i = ILES.find(i => k.includes(" " + i.cle + " ")); p.tour = i ? i.nom : "?"; p.dest = null; if (!i && o.tour !== "?") notes.push("tour de « " + o.tour.slice(0, 40) + " » : pas encore disponible"); }
+    return { p, notes, dit:{ jour:typeof o.jour === "number", act:true } };
+  } finally { clearTimeout(t); }
+}
+
+// ---------- météo réelle : 7 jours, au départ, à mi-route et à l'arrivée ----------
+async function meteo(pts) {
+  const P = [pts[0], pts[Math.floor(pts.length / 2)], pts[pts.length - 1]], g = (P, k) => P.map(p => (+p[k]).toFixed(3)).join(",");
+  const lis = async u => { const r = await fetch(u); if (!r.ok) throw new Error("HTTP " + r.status); const j = await r.json(); return Array.isArray(j) ? j : [j]; };
+  const sea = P.slice(1).map(p => marineQueryPoint({ lat:p[0], lon:p[1] })).map(q => [q.lat, q.lon]);
+  const [A, B] = await Promise.all([lis(`https://api.open-meteo.com/v1/forecast?latitude=${g(P, 0)}&longitude=${g(P, 1)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code,visibility&wind_speed_unit=kn&timezone=auto&forecast_days=7`),
+    lis(`https://marine-api.open-meteo.com/v1/marine?latitude=${g(sea, 0)}&longitude=${g(sea, 1)}&hourly=wave_height&timezone=auto&forecast_days=7`).catch(() => null)]);
+  const F = A.map(x => x.hourly).filter(h => h && h.wind_speed_10m && h.wind_speed_10m.some(v => v != null)); if (!F.length) throw new Error("prévision vide");
+  const W = (B || []).map(x => x.hourly && x.hourly.wave_height).filter(w => w && w.some(v => v != null));
+  const lin = (T, j, h) => { const x = j * 24 + h, i = Math.floor(x), a = T[i], b = T[i + 1]; return a == null ? null : b == null ? a : a + (b - a) * (x - i); }, mx = L => { L = L.filter(v => v != null); return L.length ? Math.max(...L) : null; };
+  return { t:Date.now(), vent:(j, h) => mx(F.map(f => lin(f.wind_speed_10m, j, h))), raf:(j, h) => mx(F.map(f => lin(f.wind_gusts_10m || [], j, h))), mer:(j, h) => mx(W.map(w => lin(w, j, h))), dir:(j, h) => { const f = F[F.length - 1].wind_direction_10m; return f[Math.round(j * 24 + h)] ?? f[j * 24 + 12] ?? 0; },
+    code:(j, h) => Math.max(...F.map(f => (f.weather_code || [])[Math.round(j * 24 + h)] || 0)), visi:(j, h) => { const v = F.map(f => (f.visibility || [])[Math.round(j * 24 + h)]).filter(v => v != null); return v.length ? Math.min(...v) : null; } };
+}
+function soleil(j, p) { const d0 = minuit(j), d = new Date(Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate(), 12)), s = sunTimes(p.lat, p.lon, d), f = h => (Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate()) + h * 36e5 - d0) / 36e5; return { lever:f(s.rise), coucher:f(s.set) }; }
+const MAR = {};
+function maree(j, p) {
+  const n = tideNear(p.lat, p.lon); if (!n) return null; const b = minuit(j).getTime(), k = n.st.n + b; if (MAR[k]) return MAR[k];
+  try {
+    const ex = tidePred(n.st).getExtremesPrediction({ start:new Date(b - 7 * 36e5), end:new Date(b + 31 * 36e5) }).map(e => ({ h:(e.time - b) / 36e5, v:e.level, pm:e.high })), med = isMed(p.lat, p.lon);
+    const at = h => { let i = ex.findIndex(e => e.h > h); if (i < 1) i = i < 0 ? ex.length - 1 : 1; const A = ex[i - 1], B = ex[i], f = (h - A.h) / (B.h - A.h); return { v:(A.v + B.v) / 2 + (A.v - B.v) / 2 * Math.cos(Math.PI * f), f, up:B.pm }; };
+    return MAR[k] = { st:n.st.n, ex, at, med, coef:med ? null : coefBrest(b + 12 * 36e5) };
+  } catch (e) { return null; }
+}
+
+// ---------- route : le routage de l'appli (trait de côte précis puis balises OpenSeaMap) ----------
+function boucle(ile) {   // enveloppe de l'île élargie de 0,45 mille
+  pickGrid([[ile.lat, ile.lon]]); const P = mProj([ile.lat, ile.lon]), R = ile.r * 1852, pts = [];
+  let T = LAND.map(poly => poly.map(P.xy)).filter(q => q.every(a => Math.hypot(a[0], a[1]) < R));
+  if (T.length && ile.nom !== "Les Glénan") {   // l'île elle-même et ses rochers proches, pas les îlots de la côte d'en face
+    const big = T.reduce((a, b) => b.length > a.length ? b : a); T = T.filter(q => q === big || q.some(a => big.some(b => Math.hypot(a[0] - b[0], a[1] - b[1]) < 700)));
+  }
+  for (const q of T) { for (const a of q) for (let k = 0; k < 12; k++) pts.push([a[0] + 830 * Math.cos(k * Math.PI / 6), a[1] + 830 * Math.sin(k * Math.PI / 6)]); }
+  if (!pts.length) return null; pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const x = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), demi = L => { const h = []; for (const p of L) { while (h.length > 1 && x(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
+  const H = demi(pts).concat(demi(pts.reverse())), out = []; for (const p of H) if (!out.length || Math.hypot(p[0] - out[out.length - 1][0], p[1] - out[out.length - 1][1]) > 700) out.push(p);
+  return out.reverse().map(P.ll).map(q => [+q[0].toFixed(5), +q[1].toFixed(5)]);   // sens des aiguilles d'une montre
+}
+async function tracer(p, tok) {   // rend { al, loop, notes } ; suit = promesse de la vérification des balises
+  const A = rspot(p.dep), a = [A.lat, A.lon]; if (RMODE !== "auto") setMode("auto"); clearAutoRoute(); ROUTE_INFO.dist = null; ROUTE_INFO.marks = null;
+  if (!p.tour) {
+    const B = rspot(p.dest), b = [B.lat, B.lon], path = shortestSeaPath(a, b); ROUTE.from = p.dep; ROUTE.to = p.dest; if (path.fail) return null; ROUTE.shown = true;
+    const fin = routeRefine(path, a, b), id = ROUTE_REF; let fini = false; const suite = fin.catch(() => {}).then(() => { fini = true; });
+    while (!fini && !ROUTE_INFO.pts) await new Promise(r => setTimeout(r, 60)); if (tok !== S.tok || id !== ROUTE_REF || !ROUTE_INFO.pts) return null;
+    return { al:ROUTE_INFO.pts, loop:null, suite, id };
+  }
+  const ile = ILES.find(i => i.nom === p.tour), ring = boucle(ile); if (!ring) return null;
+  let k = 0, bd = 1e9; ring.forEach((q, i) => { const d = distNM(a, q); if (d < bd) { bd = d; k = i; } });
+  const id = ++ROUTE_REF, B = ring[k], va = shortestSeaPath(a, B); if (va.fail) return null; const sv = await safeSeaPath(va, a, B, id); if (!sv || sv.fail || tok !== S.tok) return null;
+  const T = ring.slice(k).concat(ring.slice(0, k), [B]); let loop = [B];
+  for (let i = 1; i < T.length; i++) { const u = loop[loop.length - 1], w = T[i]; if (usableSea(w) || i === T.length - 1) { if (!onLand([u, w])) loop.push(w); else { const r = shortestSeaPath(u, w); if (r.fail) return null; loop.push(...r.pts.slice(1)); } } }
+  if ((await routeLandHits(loop, 0)).length || id !== ROUTE_REF) return null;
+  const al = sv.p.pts, pts = al.concat(loop.slice(1)); dessine(pts);
+  const suite = marksNear(pts).then(M => { if (id !== ROUTE_REF) return; if (!M) { ROUTE_INFO.marks = "⚠️ Serveur des balises saturé : tour tracé sans en tenir compte."; return; } const bad = [], n = markViolations(pts, M, bad); bad.forEach(m => routeLayers.push(L.circleMarker(m.p, { radius:12, color:"#facc15", weight:3, fill:false }).addTo(map).bindTooltip("⚠️ Balise peut-être passée du mauvais côté : vérifiez sur la carte marine"))); ROUTE_INFO.marks = (n ? "⚠️ " : "✅ ") + M.length + " balise(s) sur le trajet" + (n ? " · " + n + " douteuse(s), entourée(s) en jaune : vérifiez sur la carte" : ""); }).catch(() => {});
+  return { al, loop, suite, id };
+}
+function dessine(pts) { drawAutoRoute({ pts, ok:true, dist:Math.round(routeDistNM(pts)) }); ROUTE_INFO.dist = Math.round(routeDistNM(pts)); }
+function cadrer() {
+  const P = ROUTE_INFO.pts, pan = document.querySelector("#sortie .so-p"); if (!P || !pan || !S.ouvert) return; map.invalidateSize({ pan:false });
+  const m = document.getElementById("map").getBoundingClientRect(), q = pan.getBoundingClientRect(), mob = isMobile();
+  map.fitBounds(L.latLngBounds(P), { animate:false, paddingTopLeft:[mob ? 34 : Math.max(20, q.right - m.left + 30), 34], paddingBottomRight:[34, mob ? Math.max(20, m.bottom - q.top + 26) : 40] });
+}
+async function fonds(pts) {   // point le moins profond, hors des 500 premiers et derniers mètres (la grille de ~115 m y voit la terre)
+  let tot = 0, best = null, lu = 0; const sm = []; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(distNM(a, b) * 1852 / 60)); for (let k = 0; k < n; k++) sm.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
+  const cum = sm.map((p, i) => tot += i ? distNM(sm[i - 1], p) * 1852 : 0), G = new Map();
+  for (let i = 0; i < sm.length; i++) { if (cum[i] < 500 || tot - cum[i] < 500) continue; const la = Math.floor(sm[i][0] * 10) / 10, lo = Math.floor(sm[i][1] * 10) / 10, k = la + "," + lo; if (!G.has(k)) G.set(k, await bathyFetchGrid(la - .005, lo - .005, la + .105, lo + .105, 400).catch(() => null)); const g = G.get(k), v = g && gSample(g, sm[i][0], sm[i][1]); if (v == null || v > 3) continue; lu++; if (!best || v > best.v) best = { v, p:sm[i] }; }
+  return best && lu > sm.length * .5 ? { prof:-best.v, p:best.p } : null;
+}
+
+// ---------- plan de la journée ----------
+function vitesse(p, j, h, c) {
+  const X = S.wx, v = vit(p.act); if (p.act !== "voile") return v * ((X.mer(j, h) || 0) > 1.2 ? .75 : 1);
+  const w = X.vent(j, h), a = Math.abs((X.dir(j, h) - c + 540) % 360 - 180); if (w < 6) return Math.min(5, v); return Math.min(v * 1.15, v * (.35 + .06 * w)) * (a < 45 ? .62 : a < 60 ? .85 : 1);
+}
+const cap = (a, b) => bearingDeg(a, b);
+function trajet(P, p, j, h) { let t = 0; for (let i = 1; i < P.length; i++) t += distNM(P[i - 1], P[i]) / Math.max(1, vitesse(p, j, Math.min(23.9, h + t), cap(P[i - 1], P[i]))); return t; }
+function planifier(p, seul) {
+  const A = ACTS[p.act], X = S.wx, j = p.jour, { al, loop } = S.r, re = al.slice().reverse(), dep = rspot(p.dep), Sol = soleil(j, dep), M = maree(j, dep), but0 = !loop && rspot(p.dest), acces = distNM([dep.lat, dep.lon], al[0]) + (but0 ? distNM(al[al.length - 1], [but0.lat, but0.lon]) : 0), m = .15 + acces / 5, k = p.enf ? 2 : 0;
+  const lim = A.lim.map(x => x - k), rl = A.raf.map(x => x - k), wl = A.wave.map(x => x - (p.enf ? .2 : 0)), nuit = Sol.coucher - .25, fin = Math.min(p.nuit ? nuit : p.ret ?? 99, nuit, p.mom === "matin" ? 13 : 99);
+  const d0 = Math.max(Sol.lever - .25, p.mom === "apres-midi" ? 13 : 0, j === 0 ? heure() + .5 : 0), R = { p, al, loop, re, Sol, M, lim, nm:routeDistNM(al) + acces }, C = [];
+  if (p.start != null) { if (j || p.start >= heure()) C.push(p.start); } else for (let h = Math.ceil(d0 * 6) / 6; h < 20; h += 1 / 6) C.push(h);
+  let best = null;
+  for (let stay = p.nuit ? 0 : loop ? 1 : A.stay; stay >= (p.nuit || loop ? 0 : 1) && !best; stay -= .5) for (const h of C) {
+    const a = h + trajet(al, p, j, h) + m, fb = loop ? a + trajet(loop, p, j, a) : a, q = fb + stay, r = p.nuit ? a : q + trajet(re, p, j, q) + m; if (r > fin + .001) continue;
+    let mw = 0, sw = 0, n = 0, cur = 0; for (let x = h; x <= r; x += .5) { const w = X.vent(j, x); mw = Math.max(mw, w); sw += w; n++; } if (M && !M.med) for (let x = a; x < q; x += .5) cur += Math.sin(Math.PI * M.at(x).f) * (M.at(x).up ? 1 : .7) / Math.max(1, stay * 2);
+    const s = p.act === "voile" ? -Math.abs(sw / n - 13) - Math.abs((h + r) / 2 - 13) * .3 : -Math.max(0, mw - lim[0] + 2) * 2 + (p.act === "peche" ? cur * 6 : -Math.abs((a + q) / 2 - 13) * .8);
+    if (!best || s > best.s) best = { s, h, a, fb, q, r, stay };
+  }
+  const autre = () => { if (seul) return null; let b = null; for (let o = 0; o < 7; o++) if (o !== j) { const x = planifier(Object.assign({}, p, { jour:o }), true); if (!b || x.niv < b.niv) b = x; } return b; };
+  if (!best) {
+    const tard = j === 0 && heure() + 1.5 > nuit, t = trajet(al, p, j, 12) + (loop ? trajet(loop, p, j, 13) + trajet(re, p, j, 14) : 0), b = tard ? autre() : null;
+    return Object.assign(R, { niv:2, rien:true, trop:!tard, autre:b && b.niv < 2 ? b : null, titre:tard ? "Trop tard aujourd'hui" : "Trop long pour la journée", txt:tard ? `Le soleil se couche à ${hm(Sol.coucher)}.` : `Il faut environ ${duree(t)} ${loop ? "de navigation en tout" : "rien que pour l'aller"} à ${fr(vit(p.act), vit(p.act) % 1 ? 1 : 0)} nœuds, et le retour doit être fait ${fin < nuit ? "avant " + hm(fin) : "avant la nuit, à " + hm(Sol.coucher)}.` });
+  }
+  let mw = 0, mr = 0, mh = null, dir = 0, code = 0, vis = 1e9, mp = 0; for (let x = best.h; x <= best.r + .01; x += .25) { const w = X.vent(j, x), h = X.mer(j, x), v = X.visi(j, x); if (w > mw) { mw = w; dir = X.dir(j, x); } mr = Math.max(mr, X.raf(j, x) || 0); if (h != null) mh = Math.max(mh || 0, h); code = Math.max(code, X.code(j, x)); if (v != null) vis = Math.min(vis, v); }
+  let monte = null; const v0 = X.vent(j, best.h); for (let x = best.h; x < 22; x += .1) if (X.vent(j, x) > lim[0] + .5 && X.vent(j, x) > v0 + 3) { monte = x; break; }
+  const orage = code >= 95, brume = vis < 2000 || code === 45 || code === 48, mou = p.act === "voile" && mw < 8;
+  let niv = mw > lim[1] || mr > rl[1] || mh > wl[1] || orage ? 2 : mw > lim[0] || mr > rl[0] || mh > wl[0] || brume || mou || mh == null ? 1 : 0;
+  let txt = `Vent ${card(dir)}, ${Math.round(mw)}\u00a0nœuds au plus fort, rafales à ${Math.round(mr)}${mh == null ? "" : `, vagues de ${fr(mh)}\u00a0m`}.`;
+  if (niv === 2) txt += orage ? " Des orages sont prévus." : ` C'est trop pour ${p.act === "voile" ? "une sortie tranquille à la voile" : p.act === "peche" ? "pêcher en sécurité" : "une balade"}${p.enf ? " avec des enfants" : ""}.`; else { if (brume) txt += " Brouillard possible."; if (mou) txt += " Il faudra sans doute s'aider du moteur."; if (mw > lim[0] || mr > rl[0] || mh > wl[0]) txt += " Gardez de la marge."; if (mh == null) txt += " Hauteur des vagues inconnue ici."; if (monte && monte > best.r) txt += ` Le vent monte vers ${hm(monte)}, soyez rentrés avant.`; if (!p.nuit && p.ret > nuit) txt += ` Le soleil se couche à ${hm(Sol.coucher)}, j'ai donc avancé votre retour.`; }
+  const but = p.nuit ? null : Math.min(p.ret ?? 99, nuit, monte && monte > best.fb + .5 ? monte : 99), back = trajet(re, p, j, best.q) + m, lieu = loop ? nomTour(ILES.find(i => i.nom === p.tour)) : court(rspot(p.dest));
+  Object.assign(R, best, { niv, titre:["Favorable", "À surveiller", "Déconseillé"][niv], txt, back, monte, limite:but == null ? null : Math.max(best.q, but - back) }); if (niv) { const b = autre(); if (b && b.niv < niv) R.autre = b; }
+  const Lg = [], add = (h, t, d, c = "") => Lg.push({ h, t, d, c });
+  add(R.h, "Départ " + de(court(dep)), `${fr(R.nm)}\u00a0milles, ${duree(R.a - R.h)}, vent ${Math.round(v0)}\u00a0nœuds`);
+  if (loop) { add(R.a, "Début du tour", `${fr(routeDistNM(loop))}\u00a0milles, ${duree(R.fb - R.a)}, dans le sens des aiguilles d'une montre`); add(R.fb, "Le tour est bouclé", R.stay ? duree(R.stay) + " de pause possible" : "Pas de temps pour une pause"); }
+  else add(R.a, "Arrivée : " + lieu, p.nuit ? "Vous dormez sur place, le retour se prépare le lendemain" : duree(R.stay) + (p.act === "peche" ? " de pêche" : " sur place"));
+  if (!p.nuit) {
+    if (M && !M.med) { for (const e of M.ex) if (e.h > R.h + .2 && e.h < R.r + .5) add(e.h, `${e.pm ? "Pleine" : "Basse"} mer, ${fr(e.v)}\u00a0m`, "Le courant s'inverse", "info"); if (p.act === "peche") { const x = M.ex.slice(1).map((e, i) => (e.h + M.ex[i].h) / 2).find(x => x > R.a && x < R.q); if (x) add(x, "Mi-marée", "Le courant est au plus fort, souvent le bon moment", "info"); } }
+    if (!loop || R.stay) add(R.q, "On prend le chemin du retour", duree(back)); if (R.limite > R.q + .15) add(R.limite, "Dernier moment pour repartir", "Après, vous rentrez " + (but === monte ? "avec le vent qui monte" : but === nuit ? "de nuit" : "en retard"), "stop");
+    add(R.r, "Retour " + au(court(dep)), `Vent ${Math.round(X.vent(j, R.r))}\u00a0nœuds`);
+  }
+  if (monte && monte > R.r) add(monte, "Le vent se renforce", "", "info"); add(Sol.coucher, "Coucher du soleil", "", "info"); R.L = Lg.sort((a, b) => a.h - b.h); return R;
+}
+
+// ---------- déroulement ----------
+async function preparer(txt, avant) {
+  txt = txt.trim(); if (!txt) return; S.q = txt; attente("Je lis votre demande…"); let r = null; const tok = ++S.tok;
+  if (aiKey() && navigator.onLine) try { r = await lireIA(txt, avant); S.ia = true; } catch (e) {} if (tok !== S.tok) return; if (!r) { r = lire(txt, avant); S.ia = false; }
+  S.p = r.p; S.notes = r.notes; S.sup = []; S.choix = null; if (!avant && !r.dit.jour) S.sup.push(nomJour(r.p.jour).toLowerCase()); if (!avant && !r.dit.act) S.sup.push(ACTS[r.p.act].n.toLowerCase()); return completer(tok);
+}
+async function completer(tok = ++S.tok) {   // complète ce qui manque, en le disant
+  const p = S.p; attente("Je prépare la sortie…"); const dDit = !!p.dep;
+  if (!p.dep) { const c = await departConnu(), but = p.dest ? rspot(p.dest) : p.tour && p.tour !== "?" ? ILES.find(i => i.nom === p.tour) : null; if (tok !== S.tok) return; const pr = but && portProche([but.lat, but.lon].map((v, i) => v + (i ? 1e-4 : 0))); 
+    const loin = c && but && distNM([c.lat, c.lon], [but.lat, but.lon]) > 40; let d = c && !loin ? c : but ? pr : null;
+    if (d && p.dest === d.id) d = SPOTS.filter(s => s.kind === "port" && !s.osm && s.id !== p.dest && distNM([s.lat, s.lon], [but.lat, but.lon]) > 1.5).sort((a, b) => distNM([a.lat, a.lon], [but.lat, but.lon]) - distNM([b.lat, b.lon], [but.lat, but.lon]))[0];
+    if (!d) return choisir("dep"); p.dep = d.id; S.sup.push("départ " + de(court(d))); }
+  const D = rspot(p.dep); if (!D) { p.dep = null; return choisir("dep"); }
+  if (p.tour === "?") { const L = ILES.filter(i => distNM([D.lat, D.lon], [i.lat, i.lon]) < 45).sort((a, b) => distNM([D.lat, D.lon], [a.lat, a.lon]) - distNM([D.lat, D.lon], [b.lat, b.lon])); if (!L.length) { p.tour = null; S.notes.push("tour d'île : aucune île connue près " + de(court(D))); } else { p.tour = L[0].nom; S.choix = { k:"tour", t:"Quelle île ?", L:L.slice(0, 5).map(i => [i.nom, i.nom]) }; S.sup.push(nomTour(L[0]).replace(/^T/, "t")); } }
+  if (!p.tour && (!p.dest || p.dest === p.dep)) { const L = autour(D); if (!L.length) return choisir("dest"); p.dest = L[0].s.id; S.choix = { k:"dest", t:"Où voulez-vous aller ?", L:L.slice(0, 5).map(x => [x.s.id, court(x.s)]) }; S.sup.push("destination " + court(L[0].s)); }
+  if (dDit) { REG.dep = p.dep; garde(); }
+  attente("Je trace la route et je vérifie la côte…"); let r = null; try { r = await tracer(p, tok); } catch (e) { DEV.log.unshift({ t:Date.now(), m:"sortie : " + (e.message || e), w:"" }); } if (tok !== S.tok) return;
+  if (!r) return bloque("Route introuvable", "L'appli n'a pas trouvé de route sûre en mer pour ce trajet. Changez le départ ou l'arrivée, ou passez en manuel pour poser vos points.");
+  S.r = r; S.fond = undefined; attente("Je regarde la météo et les marées…");
+  try { S.wx = await meteo(r.loop ? r.al.concat(r.loop.slice(0, Math.ceil(r.loop.length / 2))) : r.al); } catch (e) { S.wx = null; } if (tok !== S.tok) return;
+  if (!S.wx) return bloque("Météo indisponible", "Sans prévision à jour, je ne donne pas d'avis sur cette sortie. La route est tracée sur la carte. Réessayez avec du réseau.", true);
+  SPEED = vit(p.act); S.R = planifier(p); rendre(); cadrer(); setTimeout(() => { if (tok === S.tok && S.vue === "plan") cadrer(); }, 400);
+  r.suite.then(() => { if (tok !== S.tok || r.id !== ROUTE_REF) return; if (!r.loop && ROUTE_INFO.pts) r.al = ROUTE_INFO.pts; r.vu = true; S.R = planifier(p); if (S.vue === "plan") { rendre(true); cadrer(); } return fonds(r.loop ? r.al.concat(r.loop) : r.al).catch(() => null).then(f => { if (tok !== S.tok) return; S.fond = f; if (S.vue === "plan") rendre(true); }); });
+}
+const change = o => { Object.assign(S.p, o); S.sup = []; S.notes = []; if (!o.garde) S.choix = null; delete S.p.garde; completer(); };
+const recalcule = o => { Object.assign(S.p, o); if (!S.wx || !S.r) return completer(); S.R = planifier(S.p); SPEED = vit(S.p.act); rendre(); };
+
+// ---------- écrans ----------
+const box = document.createElement("div"); box.id = "sortie"; box.hidden = true; document.body.appendChild(box);
+const btn = document.createElement("button"); btn.id = "sortieBtn"; btn.hidden = true; btn.onclick = () => ouvrir(); document.getElementById("mapwrap").appendChild(btn); L.DomEvent.disableClickPropagation(btn);
+const pose = (html, plan) => { box.innerHTML = `<section class="so-p${plan ? " plan" : ""}" role="region" aria-label="Préparer une sortie">${html}</section>`; };
+const PHR = ["Demain, pêche au bar à 4 depuis Concarneau, retour avant 18 h", "Samedi, tour de l'île de Groix", "Dimanche, voile de Marseille à Cassis"];
+function accueil() {
+  S.vue = "accueil"; S.tok++;
+  pose(`<div class="so-s"><div class="so-pad"><h2>Quelle sortie en mer ?</h2><form class="so-box" data-f="q"><textarea id="soQ" aria-label="Décrivez votre sortie" placeholder="Demain, pêche au bar à 4, retour avant 18 h">${esc(S.q)}</textarea><button class="so-go">Préparer</button></form>
+    <div class="so-acts">${Object.keys(ACTS).map(a => `<button data-a="${a}">${ic(a)}${ACTS[a].n}</button>`).join("")}</div><button class="so-man" data-man>Utiliser l'appli en manuel</button>
+    <label class="so-ck"><input type="checkbox" id="soOn" ${REG.on ? "checked" : ""}>Afficher cet écran au démarrage</label>${PHR.map(x => `<button class="so-ex" data-ex>${ic("fl")}<span>${x}</span></button>`).join("")}</div></div>`);
+}
+function attente(t) { S.vue = "attente"; pose(`<div class="so-pad" role="status"><h2>${t}</h2><p class="so-fine">${esc(S.q ? "« " + S.q.slice(0, 160) + " »" : "")}</p><button class="so-man" style="margin-top:14px" data-stop>Annuler</button></div>`); }
+function bloque(t, x, route) { S.vue = "bloque"; S.R = null; pose(`<div class="so-v v3"><b>${ic("v3")}${t}</b><p>${x}</p></div>${chips()}<div class="so-n">${notes()}</div>${pied(route)}`); if (route) { cadrer(); const k = S.tok; setTimeout(() => { if (k === S.tok && S.vue === "bloque") cadrer(); }, 400); } }
+const chips = () => { const p = S.p, D = rspot(p.dep), T = p.tour ? ILES.find(i => i.nom === p.tour) : null, B = p.dest && rspot(p.dest), v = vit(p.act), c = [["act", ACTS[p.act].n + (p.act === "peche" && p.esp ? " : " + p.esp : "")], ["jour", nomJour(p.jour)], ["dep", D ? (x => x[0].toUpperCase() + x.slice(1))(de(court(D))) : "Départ ?"], ["dest", T ? nomTour(T) : B ? court(B) : "Destination ?"], ["n", (p.n > 1 ? p.n + " personnes" : "Seul à bord") + (p.enf ? `, dont ${p.enf} enfant${p.enf > 1 ? "s" : ""}` : "")], ["ret", p.nuit ? "Nuit sur place" : p.ret != null ? "Retour avant " + hm(p.ret) : p.mom === "matin" ? "Le matin" : p.mom ? "L'après-midi" : "Retour avant la nuit"], ["v", fr(v, v % 1 ? 1 : 0) + " nœuds"]]; if (p.start != null) c.push(["start", "Départ à " + hm(p.start)]); return `<div class="so-ch">${c.map(x => `<button data-c="${x[0]}">${esc(x[1])}</button>`).join("")}</div>`; };
+const decales = () => { const L = [S.p.dep, S.p.dest].map(i => i && rspot(i)).filter(s => s && DECALES.has(s.name)).map(court); return L.length ? `<p class="non"><b>Position à vérifier :</b> ${esc(L.join(" et "))}. Le point de l'appli semble décalé de plusieurs milles, la distance et les horaires aussi.</p>` : ""; };
+const notes = () => (S.notes.length ? `<p class="non"><b>Je n'ai pas pu tenir compte de :</b> ${esc(S.notes.join(" ; "))}.</p>` : "") + (S.sup.length ? `<p><b>Non précisé, j'ai choisi :</b> ${esc(S.sup.join(", "))}.</p>` : "") + decales() + (S.choix ? `<div class="so-c"><b>${S.choix.t}</b>${S.choix.L.map(([v, n]) => `<button data-ck="${esc(v)}" aria-pressed="${v === S.p[S.choix.k]}">${esc(n)}</button>`).join("")}</div>` : "");
+const pied = ok => `<div class="so-f"><form data-f="r"><input id="soR" aria-label="Changer quelque chose" placeholder="« plutôt dimanche »" autocomplete="off"><button aria-label="Envoyer">${ic("fl")}</button></form><div><button data-man>Passer en manuel</button><button class="so-dep" data-go ${ok ? "" : "disabled"}>Partir</button></div></div>`;
+function rendre(garder) {
+  const R = S.R, p = S.p, sc = box.querySelector(".so-s"), y = garder && sc ? sc.scrollTop : 0, saisie = garder && $("#soR") ? $("#soR").value : "", foc = garder && document.activeElement && document.activeElement.id === "soR"; S.vue = "plan";
+  const alt = []; if (R.autre) alt.push(["jour", `${nomJour(R.autre.p.jour)} : ${R.autre.titre.toLowerCase()}`]); if (R.trop) { if (R.loop) alt.push(["tour", "Choisir une autre destination"]); else alt.push(["nuit", "Dormir sur place"]); if (p.start != null || p.ret != null || p.mom) alt.push(["libre", "Horaires libres"]); }
+  const conf = p.jour <= 2 ? "Prévision assez fiable" : p.jour <= 4 ? "Prévision à confirmer la veille" : "Simple tendance, à confirmer la veille", bal = S.r.vu ? (ROUTE_INFO.marks || "").replace(/(\d+)( [^·()]*?)?([a-zé]+)\(s\)([^·]*)/g, (m, n) => m.replace(/\(s\)/g, +n > 1 ? "s" : "")).replace(/0 balise de chenal prises? dans le bon sens/, "aucune balise de chenal").replace(/^✅ 0 balise sur/, "Aucune balise sur").replace(/balise de chenal prises/, "balise de chenal prise") : "Vérification des balises en cours…";
+  let F = S.fond === undefined ? "" : S.fond ? `Point le moins profond : environ ${fr(Math.max(0, S.fond.prof))} m au zéro des cartes.` : "Profondeurs de la route non vérifiées."; const T = R.M && !R.rien ? Math.min(R.M.at(R.h).v, R.M.at(R.r).v, ...R.M.ex.filter(e => e.h > R.h && e.h < R.r).map(e => e.v)) : 0, juste = S.fond && S.fond.prof + T < BATHY.draft + 1;
+  pose(`<div class="so-s"><div class="so-v v${R.niv}" role="status"><b>${ic("v" + R.niv)}${R.titre}</b><p>${R.txt}</p><small>${conf}.</small><div class="so-alt">${alt.map(a => `<button data-alt="${a[0]}">${a[1]}</button>`).join("")}</div></div>${chips()}<div class="so-n">${juste ? `<p class="non"><b>Haut-fond possible :</b> environ ${fr(Math.max(0, S.fond.prof))} m au zéro des cartes sur la route, pour un tirant d'eau de ${fr(BATHY.draft)} m. Regardez « À quelle heure ça passe ? ».</p>` : ""}${notes()}</div>
+    <div class="so-pad"><h3>Votre journée</h3><ol>${R.rien ? `<li class="info"><time>${hm(R.Sol.coucher)}</time><i></i><div><b>Coucher du soleil</b><span>Aucun horaire ne permet cette sortie. Touchez un critère ci-dessus pour le changer.</span></div></li>` : R.L.map(l => `<li class="${l.c}"><time>${hm(l.h)}</time><i></i><div><b>${esc(l.t)}</b>${l.d ? `<span>${l.d}</span>` : ""}</div></li>`).join("")}</ol><h3>Vent${R.M && !R.M.med ? " et marée" : ""}</h3><svg class="so-j" role="img"></svg></div>
+    ${[["route", "route", "Route et balises", bal.replace(/^[✅⚠️\s]+/u, "")], ["meteo", "vent", "Météo heure par heure", "Vent, rafales, houle, pluie"], ...(R.M && !R.M.med ? [["fonds", "maree", "À quelle heure ça passe ?", F || "Marée et tirant d'eau"]] : []), ...(p.act === "peche" ? [["fish", "peche", "Carte des coins de pêche", "Selon l'espèce, la marée et l'heure"]] : []), ...(p.tour ? [] : [["spot", "ancre", "Fiche du lieu", court(rspot(p.dest))]])].map(m => `<button class="so-m" data-m="${m[0]}">${ic(m[1])}<span><b>${m[2]}</b><small>${esc(m[3])}</small></span>${ic("ch")}</button>`).join("")}
+    <p class="so-fine" style="padding:10px 16px 16px">${S.ia ? "Demande comprise par l'IA" : "Demande lue par mots-clés"}. Météo Open-Meteo de ${hm(new Date(S.wx.t).getHours() + new Date(S.wx.t).getMinutes() / 60)}. Aide à la navigation : ne remplace pas les cartes marines officielles ni le jugement du chef de bord.</p></div>${pied(!R.rien)}`, true);
+  box.querySelector(".so-s").scrollTop = y; if (saisie) $("#soR").value = saisie; if (foc) $("#soR").focus({ preventScroll:true }); jour();
+}
+function jour() {
+  const s = box.querySelector(".so-j"), R = S.R; if (!s) return; const w = s.clientWidth || 340, j = S.p.jour, X = t => 4 + (t - 6) / 16 * (w - 8), M = R.M && !R.M.med ? R.M : null, V = []; for (let t = 6; t < 22; t++) V.push(S.wx.vent(j, t + .5) || 0); const mx = Math.max(30, ...V), H = v => v / mx * 58; let g = R.rien ? "" : `<rect x="${X(R.h)}" y="0" width="${Math.max(4, X(Math.min(22, R.r)) - X(R.h))}" height="152" rx="8" fill="#54C3C5" fill-opacity=".22"/>`;
+  V.forEach((v, i) => { g += `<rect x="${X(i + 6) + 2}" y="${84 - H(v)}" width="${(w - 8) / 16 - 4}" height="${H(v)}" rx="3" fill="${v > R.lim[0] + .5 ? "#BC604B" : "#2A9A9D"}"/>`; }); for (const i of [2, 8, 14]) g += `<text class="s" x="${X(i + 6.5)}" y="${78 - H(Math.max(V[i - 1], V[i], V[i + 1] || 0))}" text-anchor="middle">${Math.round(V[i])} nd</text>`;
+  if (M) { const v = M.ex.map(e => e.v), lo = Math.min(...v), hi = Math.max(...v), Y = v => 142 - (v - lo) / (hi - lo || 1) * 26; let d = ""; for (let t = 6; t <= 22; t += .25) d += (d ? "L" : "M") + X(t).toFixed(1) + " " + Y(M.at(t).v).toFixed(1); g += `<path d="${d}" fill="none" stroke="#5B8FB0" stroke-width="2.5"/>`; for (const e of M.ex) if (e.pm && e.h > 7.2 && e.h < 20.8) g += `<text class="s" x="${X(e.h)}" y="${Y(e.v) - 7}" text-anchor="middle">PM ${hm(e.h)}</text>`; }
+  for (const t of [8, 12, 16, 20]) g += `<text x="${X(t)}" y="170" text-anchor="middle">${t} h</text>`; s.setAttribute("viewBox", `0 0 ${w} 178`); s.setAttribute("aria-label", `Vent de ${Math.round(Math.min(...V))} à ${Math.round(Math.max(...V))} nœuds entre 6 h et 22 h`); s.innerHTML = g;
+}
+function choisir(k) {   // un seul critère à la fois
+  S.vue = "choix"; const p = S.p, tete = t => `<div class="so-t"><h2>${t}</h2>${S.R || S.r ? `<button class="so-r" data-x aria-label="Fermer">${ic("x")}</button>` : `<button class="so-r" data-home aria-label="Fermer">${ic("x")}</button>`}</div>`, o = (L, cur) => `<div class="so-o">${L.map(([v, t, s]) => `<button data-k="${k}" data-v='${esc(JSON.stringify(v))}' aria-pressed="${v === cur}"><span>${esc(t)}</span><small>${esc(s || "")}</small></button>`).join("")}</div>`; let h = "";
+  if (k === "act") h = tete("Quelle activité ?") + o(Object.keys(ACTS).map(a => [a, ACTS[a].n]), p.act);
+  else if (k === "jour") h = tete("Quel jour ?") + o([0, 1, 2, 3, 4, 5, 6].map(j => [j, nomJour(j), S.wx && S.R ? planifier(Object.assign({}, p, { jour:j }), true).titre : ""]), p.jour);
+  else if (k === "ret") h = tete("Rentrer avant") + o([[null, "La nuit"], [12, "12 h"], [14, "14 h"], [16, "16 h"], [18, "18 h"], [20, "20 h"]], p.ret);
+  else if (k === "v") h = tete("Vitesse du bateau") + `<p class="so-fine" style="margin-bottom:8px">En croisière, gardée pour vos prochaines sorties.</p>` + o((p.act === "voile" ? [4, 5, 5.5, 6, 7, 8] : [6, 10, 14, 18, 22, 26]).map(v => [v, fr(v, v % 1 ? 1 : 0) + " nœuds"]), vit(p.act));
+  else if (k === "n") { const c = (n, v, a) => `<div class="so-nb"><button class="so-r" data-${n}="-1" aria-label="${a} de moins">${ic("moins")}</button>${v}<button class="so-r" data-${n}="1" aria-label="${a} de plus">${ic("plus")}</button></div>`; h = tete("Qui vient ?") + "<h3>À bord</h3>" + c("n", p.n, "Une personne") + "<h3>Dont enfants</h3>" + c("e", p.enf, "Un enfant") + `<p class="so-fine">Avec des enfants, l'appli est plus prudente sur le vent et les vagues.</p>`; }
+  else { const D = p.dep && rspot(p.dep), L = k === "dep" ? [] : D ? ILES.filter(i => distNM([D.lat, D.lon], [i.lat, i.lon]) < 30).slice(0, 3).map(i => ["tour:" + i.nom, nomTour(i)]).concat(autour(D).slice(0, 12).map(x => [x.s.id, court(x.s), "environ " + fr(x.d, 0) + " milles"])) : []; h = tete(k === "dep" ? "D'où partez-vous ?" : "Où allez-vous ?") + `<input class="so-q" id="soL" data-l="${k}" placeholder="Tapez un port ou un lieu…" autocomplete="off" aria-label="Chercher un lieu">` + (k === "dep" ? `<button class="so-man" data-gps style="margin-bottom:10px">Le port le plus proche de moi</button>` : "") + `<div id="soLs">${o(L, p.dest)}</div>`; }
+  pose(`<div class="so-s"><div class="so-pad">${h}</div></div>`, true);
+}
+function chercher(i) { const q = psxNorm(i.value), k = i.dataset.l, L = q.length < 2 ? [] : SPOTS_AZ.filter(s => (!s.osm || s.kind === "port" || q.length > 3) && psxNorm(s.name).includes(q)).sort((a, b) => !!a.osm - !!b.osm).slice(0, 12); $("#soLs").innerHTML = `<div class="so-o">${L.map(s => `<button data-k="${k}" data-v='${esc(JSON.stringify(s.id))}'><span>${esc(court(s))}</span></button>`).join("") || (q.length < 2 ? "" : "<p>Aucun lieu trouvé.</p>")}</div>`; }
+
+function ouvrir() { S.ouvert = true; box.hidden = false; btn.hidden = true; document.body.classList.add("sortie"); sheetSet("closed"); if (S.R && ROUTE_INFO.pts && S.r && S.r.id === ROUTE_REF) { rendre(); cadrer(); } else accueil(); }
+function fermer() { S.ouvert = false; box.hidden = true; document.body.classList.remove("sortie"); btn.hidden = false; btn.textContent = S.R ? "Ma sortie" : "Préparer une sortie"; setTimeout(() => tutoShow("welcome"), 400); }
+function manuel() {   // la route proposée devient une suite de points à déplacer
+  const P = S.vue === "accueil" ? null : ROUTE_INFO.pts; S.tok++; if (P) { const pts = P.map(q => [+q[0].toFixed(5), +q[1].toFixed(5)]); setMode("manual"); MANUAL.pts = pts; S.R = null; fermer(); redrawManualRoute(); goTab("routage"); } else fermer();
+}
+box.addEventListener("submit", e => { e.preventDefault(); if (e.target.dataset.f === "q") preparer($("#soQ").value || $("#soQ").placeholder); else { const v = $("#soR").value; if (v.trim()) preparer(v, S.p); } });
+box.addEventListener("keydown", e => { if (e.target.id === "soQ" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.target.form.requestSubmit(); } });
+box.addEventListener("input", e => { if (e.target.id === "soL") chercher(e.target); });
+box.addEventListener("change", e => { if (e.target.id === "soOn") { REG.on = e.target.checked; garde(); } });
+box.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return; const d = b.dataset, p = S.p;
+  if (d.man !== undefined) manuel(); else if (d.stop !== undefined || d.home !== undefined) accueil(); else if (d.x !== undefined) { if (S.R) { rendre(); cadrer(); } else completer(); }
+  else if (d.a) { S.q = ""; S.p = Object.assign({}, VIDE, { act:d.a, esp:d.a === "peche" ? "bar" : null }); S.notes = []; S.sup = ["demain"]; S.choix = null; completer(); }
+  else if (d.ex !== undefined) preparer(b.textContent); else if (d.c) { if (d.c === "start") recalcule({ start:null }); else choisir(d.c); }
+  else if (d.ck) change({ [S.choix.k]:d.ck, garde:true }); else if (d.alt) ({ jour:() => recalcule({ jour:S.R.autre.p.jour }), nuit:() => recalcule({ nuit:true, ret:null }), libre:() => recalcule({ start:null, ret:null, mom:null }), tour:() => choisir("dest") })[d.alt]();
+  else if (d.n || d.e) { p.n = Math.max(1, Math.min(12, p.n + +(d.n || 0))); p.enf = Math.max(0, Math.min(p.n - 1, p.enf + +(d.e || 0))); if (S.wx && S.r) S.R = planifier(p); choisir("n"); }
+  else if (d.k) { const v = JSON.parse(d.v); if (d.k === "v") { REG.v[p.act] = v; garde(); recalcule({}); } else if (d.k === "dep") change({ dep:v }); else if (d.k === "dest") change(String(v).startsWith("tour:") ? { tour:v.slice(5), dest:null, nuit:false } : { dest:v, tour:null, nuit:false }); else recalcule(d.k === "ret" ? { ret:v, nuit:false, mom:null } : { [d.k]:v }); }
+  else if (d.gps !== undefined) { b.textContent = "Recherche de votre position…"; const g = await getUserPos(true), s = g && portProche([g.lat, g.lon]); if (s) change({ dep:s.id }); else b.textContent = g ? "Aucun port connu près de vous" : "Position indisponible : tapez un port"; }
+  else if (d.go !== undefined) { fermer(); routeGo(); }
+  else if (d.m) { const B = p.tour ? ILES.find(i => i.nom === p.tour) : rspot(p.dest); fermer(); if (d.m === "meteo") { const q = S.r.al[S.r.al.length - 1]; setMeteoPoint(q[0], q[1], p.tour || court(B), "spot"); goTab("meteo"); } else if (d.m === "spot") return selectSpot(B.id); else goTab(d.m === "route" ? "routage" : d.m); navShow(); }
+});
+window.addEventListener("resize", () => { if (S.ouvert && S.vue === "plan") { jour(); cadrer(); } });
+
+// ---------- branchements (sans modifier le reste de l'appli) ----------
+{ const _more = moreUi; moreUi = function () { _more(); const c = [...document.querySelectorAll("#panel .card")].find(x => /Paramètres/.test(x.textContent)); if (!c) return; const l = document.createElement("label"); l.className = "hcsw"; l.innerHTML = `<input type="checkbox" ${REG.on ? "checked" : ""}> Ouvrir l'appli sur « Quelle sortie en mer ? »`; l.firstChild.onchange = e => { REG.on = e.target.checked; garde(); }; c.insertBefore(l, c.querySelector(".hcsw")); }; }
+{ const _tuto = tutoShow; tutoShow = function (k, f) { return S.ouvert && !f ? false : _tuto(k, f); }; }   // le didacticiel attend que l'écran soit fermé
+window.SORTIE = { ouvrir, fermer, S, lire, chercheLieux, boucle, ILES, planifier };
+// jamais par-dessus une alarme de mouillage, une trace, une navigation ou un homme à la mer en cours
+const occupe = () => ANC.on || TRK.on || NAV.on || MOB.pt || lsGet("marwind_trk_cur", null);
+if (REG.on && !occupe()) ouvrir(); else { btn.hidden = false; btn.textContent = "Préparer une sortie"; }
+})();
+</script>
+<!-- ======================= MODE « SORTIE » : fin ======================= -->
 </body>
 </html>
