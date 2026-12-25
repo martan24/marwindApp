@@ -1985,7 +1985,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.26a";
+const APP_VERSION = "2026.12.26b";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -5948,7 +5948,7 @@ const FLECHE = '<path d="M4 11l16-7-7 16-2-7z"/>', MAISON = '<path d="M4 11l8-7 
 const onglet = (t, plein) => () => { goTab(t); if (isMobile()) sheetSet(plein ? "full" : "half"); else navShow(); for (const i of ["left", "panel"]) document.getElementById(i).scrollTop = 0; };
 // [clé, libellé, dessin, action, page entière ?, active ?] : « page entière » = sans carte derrière, sa croix ramène à l'accueil
 const TUILES = [
-  ["carte", "Carte", D.carte, () => sheetSet("closed")],
+  ["carte", "Carte", D.carte, () => sheetSet("closed"), false, () => TRK.on],
   ["routage", "Route", D.trace, onglet("routage")],
   ["nav", "Navigation", FLECHE, () => { sheetSet("closed"); navMode(true); }],
   ["meteo", "Météo", D.vent, onglet("meteo", true), true],
@@ -5978,7 +5978,7 @@ function dessine() {
   const u = authUser(), logo = document.querySelector("header .brand svg"), sortie = !!window.SORTIE;
   box.innerHTML = `<div class="ac-h">${logo ? logo.outerHTML.replace(/#173C56/g, "#fff").replace(/fill="#fff"(?=\/><path d="M2 88)/, 'fill="#173C56"') : ""}<b>MARWIND</b><time></time></div><div class="ac-s"><div class="ac-i"></div>
     <div class="ac-g">${sortie ? `<button class="ac-t ac-ia" data-k="sortie">${svg(D.ia)}<span>Demande IA<small>Décrivez votre sortie en une phrase</small></span></button>` : ""}<button class="ac-t" data-k="ia">${svg(D.question)}<span>Assistant</span></button>${tuiles().map(t => tuile(t[0] === "account" && !u ? [t[0], "Connexion", ...t.slice(2)] : t)).join("")}</div></div>
-    <button class="ac-mob" data-k="mob">${svg(D.bouee)}${MOB.pt ? "Fin de l'homme à la mer" : "Homme à la mer"}</button>`;
+    <button class="ac-mob" data-k="mob">${svg(D.bouee)}${MOB.pt ? "Voir l'homme à la mer" : "Homme à la mer"}</button>`;
   heure(); bandeau();
 }
 const heure = () => { const t = box.querySelector("time"); if (t) t.textContent = new Date().toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }); };
@@ -6002,7 +6002,7 @@ box.addEventListener("click", e => {
   const b = e.target.closest("[data-k]"); if (!b) return; const k = b.dataset.k;
   if (k === "bateau") return RV.ouvrir();   // la fiche s'ouvre par-dessus l'accueil
   fermer(); plein = false;
-  if (k === "sortie") SORTIE.ouvrir(); else if (k === "mob") { if (MOB.pt) mobOff(); else mobOn(); } else if (k === "ia") { plein = true; onglet("ia", true)(); }
+  if (k === "sortie") SORTIE.ouvrir(); else if (k === "mob") { if (MOB.pt) map.setView(MOB.pt, Math.max(map.getZoom(), 15)); else mobOn(); } else if (k === "ia") { plein = true; onglet("ia", true)(); }
   else { const t = tuiles().find(x => x[0] === k); plein = !!t[4]; t[3](); }
   if (k === "carte") setTimeout(() => tutoShow("welcome"), 400);
 });
@@ -6019,7 +6019,12 @@ document.querySelector("header .brand").addEventListener("click", ouvrir);
 { const _more = moreUi; moreUi = function () { _more(); const p = document.getElementById("panel"), m = p.querySelector(".menu"), c = [...p.querySelectorAll(".card")].find(x => /Paramètres/.test(x.textContent)); if (m) m.remove(); if (c) p.prepend(c); }; }   // la liste des fonctions est sur l'accueil
 { const _tuto = tutoShow; tutoShow = function (k, f) { return !box.hidden && !f ? false : _tuto(k, f); }; }
 TABNAMES.more = "Réglages";
-return { ouvrir, fermer, get ouvert() { return !box.hidden; } };
+// Toujours l'accueil à l'ouverture, même si une trace, un mouillage ou un homme à la mer est en cours (tout continue, l'accueil le signale).
+// Sur téléphone, l'appli reste souvent en mémoire : on y revient aussi après 5 min d'absence, sauf si quelque chose est en cours.
+const ABSENCE = 5 * 60 * 1000, enCours = () => ANC.on || TRK.on || NAV.on || MOB.pt || !document.getElementById("bateau")?.hidden; let parti = 0;
+document.addEventListener("visibilitychange", () => { if (document.hidden) parti = Date.now(); else if (parti && Date.now() - parti > ABSENCE && box.hidden && !enCours()) ouvrir(); });
+function demarrer() { ouvrir(); setTimeout(() => { if (!box.hidden) dessine(); }, 900); }   // redessiné une fois la trace en cours reprise
+return { demarrer, ouvrir, fermer, get ouvert() { return !box.hidden; } };
 })() : null;
 </script>
 <!-- ======================= ACCUEIL PAR ICÔNES : fin ======================= -->
@@ -6411,9 +6416,10 @@ if (!ACCUEIL) { const _more = moreUi; moreUi = function () { _more(); const c = 
 window.SORTIE = { affiner, ouvrir, fermer, S, lire, chercheLieux, boucle, ILES, planifier };
 // jamais par-dessus une alarme de mouillage, une trace, une navigation ou un homme à la mer en cours
 const occupe = () => ANC.on || TRK.on || NAV.on || MOB.pt || lsGet("marwind_trk_cur", null);
-if (ACCUEIL) { if (!occupe()) ACCUEIL.ouvrir(); } else if (REG.on && !occupe()) ouvrir(); else { btn.hidden = false; btn.textContent = "Préparer une sortie"; }
+if (ACCUEIL) { /* c'est l'accueil qui s'ouvre, voir en fin de page */ } else if (REG.on && !occupe()) ouvrir(); else { btn.hidden = false; btn.textContent = "Préparer une sortie"; }
 })();
 </script>
 <!-- ======================= MODE « SORTIE » : fin ======================= -->
+<script>if (ACCUEIL) ACCUEIL.demarrer();</script><!-- à garder en dernier : l'appli s'ouvre toujours sur l'accueil -->
 </body>
 </html>
