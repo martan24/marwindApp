@@ -1968,7 +1968,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.25a";
+const APP_VERSION = "2026.12.26a";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -5510,8 +5510,8 @@ const TUTO_STEPS = {
     ["⚓ Petit tour de l'appli", "Marwind est votre compagnon de pêche en bateau : ports, météo, marées, courants, route et coins de pêche, réunis sur une seule carte.<br><br>Ce petit guide vous montre l'essentiel. Chaque onglet aura ensuite sa propre explication, la première fois que vous l'ouvrez."],
     ["🗺️ La carte", "Déplacez-vous avec un doigt, zoomez avec deux doigts.<br>📍 recentre la carte sur votre position.<br><b>Appui long</b> (ou clic droit) sur la carte : signaler un danger à cet endroit.", ".fab"],
     ["⚠️ ➡️ Les boutons de la carte", "<b>⚠️</b> signale un danger (roche, filet, épave…) à votre position, pour prévenir les autres plaisanciers.<br><b>➡️</b> affiche les flèches de courant : leur sens et leur longueur indiquent la direction et la force (golfe du Morbihan compris).", ".rockbtn"],
-    ["🧭 Les onglets", "Changez d'outil avec la barre d'onglets : Ports, Météo, Route, Pêche…<br>Le bouton <b>⋯ Plus</b> donne accès aux autres onglets, et permet de choisir vos favoris (★) dans la barre.", "#bnav|#tabs"],
-    ["❓ Besoin d'un rappel ?", "Vous pourrez relancer ce didacticiel à tout moment depuis <b>⋯ Plus → Didacticiel</b>.<br><br>⚠️ Marwind est une aide à la navigation : elle ne remplace pas les cartes marines officielles. Bonne navigation !"]
+    ["🧭 Les onglets", "Changez d'outil avec la barre d'onglets : Ports, Météo, Route, Pêche…<br>Le bouton <b>Accueil</b> ramène à toutes les fonctions. Vos favoris (★) se choisissent dans <b>Réglages</b>.", "#bnav|#tabs"],
+    ["❓ Besoin d'un rappel ?", "Vous pourrez relancer ce didacticiel à tout moment depuis <b>Accueil → Réglages → Didacticiel</b>.<br><br>⚠️ Marwind est une aide à la navigation : elle ne remplace pas les cartes marines officielles. Bonne navigation !"]
   ],
   navily:[["⚓ Ports et mouillages", "Cherchez un port, une crique ou un mouillage par son nom, ou touchez-le sur la carte.<br>Pour chaque lieu : météo du moment, abri (✔ abrité ou ⚠️ exposé au vent), avis, et marées du jour avec le coefficient."]],
   meteo:[
@@ -5570,7 +5570,7 @@ function tutoGo(d) {
   if (done === "welcome") setTimeout(tutoPanel, 250);   // enchaîne sur l'onglet affiché, si le volet est ouvert
 }
 function tutoClose() { tutoHl(null); if (TUTO.el) TUTO.el.remove(); TUTO.el = null; TUTO.q = null; }
-function tutoStop() { TUTO.off = true; tutoSave(); tutoClose(); flashBanner("⚠️ Conseils masqués : relancez-les avec ⋯ Plus → Didacticiel"); }
+function tutoStop() { TUTO.off = true; tutoSave(); tutoClose(); flashBanner("⚠️ Conseils masqués : relancez-les avec Accueil → Réglages → Didacticiel"); }
 function tutoPanel() { const l = document.getElementById("left"); if (l && !l.classList.contains("hidden") && l.offsetParent !== null) tutoShow(TAB); }
 function tutoRestart() { TUTO.seen = {}; TUTO.off = false; tutoSave(); tutoClose(); tutoShow("welcome", true); }
 // chaque changement d'onglet : affiche l'explication la 1re fois (après l'accueil)
@@ -5896,6 +5896,116 @@ return { get b() { return BO; }, estVoile, GENERIQUE, MODELES, ouvrir, polaire, 
 })();
 </script>
 <!-- ======================= BATEAU ET POLAIRES : fin ======================= -->
+<!-- ======================= ACCUEIL PAR ICÔNES : début =======================
+     Première page de l'appli, comme sur un traceur de bord : une icône par fonction, on touche celle dont on a besoin.
+     On y revient par « Accueil » (barre du bas, onglets sur ordinateur) ou en touchant le logo.
+     - Tuiles, ordre et textes : tableau TUILES. Un nouvel onglet ajouté à ALLTABS apparaît tout seul à la fin.
+     - Le couper : mettre ACCUEIL_ACTIF à false (l'appli s'ouvre comme avant, avec ⋯ Plus). -->
+<style>
+  #accueil { position:fixed; inset:0; z-index:3900; background:linear-gradient(180deg,#173C56,#0B2233); color:#fff; display:flex; flex-direction:column; gap:10px; padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); font-family:Inter,system-ui,sans-serif; }
+  #accueil[hidden], #accueil [hidden] { display:none !important; }
+  #accueil > * { width:100%; max-width:760px; margin-left:auto; margin-right:auto; flex:none; }
+  #accueil button { font-family:inherit; color:inherit; border:0; cursor:pointer; touch-action:manipulation; } #accueil :focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  #accueil .ac-s { flex:1 1 0; min-height:0; overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:10px; scrollbar-width:none; } #accueil .ac-s > * { flex:none; }
+  #accueil .ac-h { display:flex; align-items:center; gap:10px; min-height:40px; } #accueil .ac-h svg { width:42px; height:35px; } #accueil .ac-h b { font-size:18px; font-weight:800; letter-spacing:.06em; flex:1; } #accueil .ac-h time { font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
+  #accueil .ac-i { display:flex; gap:6px; } #accueil .hudt { padding:6px 7px 7px; } #accueil .hudt .hv { font-size:16.5px; } #accueil .ac-i:empty { display:none; }
+  #accueil .hudt, body.dk #accueil .hudt { background:rgba(255,255,255,.1); color:#fff; box-shadow:none; border:0; } #accueil .hudt .hl, #accueil .hudt .hs { color:#C3D9E2; } #accueil .hudt.alert .hv { color:#FFB6A3; } #accueil .hudt .mwi { width:.85em; height:.85em; vertical-align:-.08em; stroke-width:2.6; }
+  #accueil .ac-s .ac-g { flex:1 0 auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:minmax(86px,1fr); gap:9px; }
+  #accueil .ac-t { position:relative; background:rgba(255,255,255,.1); border-radius:18px; padding:8px 4px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; font-size:14px; font-weight:700; line-height:1.15; text-align:center; overflow-wrap:anywhere; }
+  #accueil .ac-t:active { background:rgba(255,255,255,.24); } @media (hover:hover) { #accueil .ac-t:hover { background:rgba(255,255,255,.18); } }
+  #accueil .ac-t svg { width:36px; height:36px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; } #accueil .ac-t .a { stroke:#54C3C5; } #accueil .ac-t .p { fill:currentColor; stroke:none; } #accueil .ac-t .ap { fill:#54C3C5; stroke:none; }
+  #accueil .ac-t.on::after { content:""; position:absolute; top:10px; right:10px; width:11px; height:11px; border-radius:50%; background:#5CE0A0; }
+  #accueil .ac-ia { grid-column:span 2; flex-direction:row; gap:12px; justify-content:flex-start; text-align:left; padding:8px 14px; background:#54C3C5; color:#0F2C41; font-size:18px; font-weight:800; } #accueil .ac-ia:active { background:#7FD5D6; } #accueil .ac-ia .a { stroke:#0F2C41; } #accueil .ac-ia svg { width:42px; height:42px; flex:none; } #accueil .ac-ia small { display:block; font-size:13px; font-weight:600; margin-top:3px; }
+  @media (hover:hover) { #accueil .ac-ia:hover { background:#6BCFD0; } }
+  #accueil .ac-mob { min-height:52px; border-radius:16px; background:#B3412F; font-size:17px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:10px; } #accueil .ac-mob svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; }
+  @media (max-height:740px) { #accueil .ac-s .ac-g { grid-auto-rows:minmax(68px,1fr); } #accueil .ac-t { gap:4px; padding:5px 4px; } #accueil .ac-t svg { width:30px; height:30px; } }
+  @media (min-width:700px) { #accueil .ac-s { flex:0 1 auto; } #accueil .ac-s .ac-g { flex:none; grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:116px; } }
+  @media (max-height:520px) and (orientation:landscape) { #accueil > * { max-width:none; } #accueil .ac-s .ac-g { grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:minmax(70px,1fr); } }
+  header .brand { cursor:pointer; }
+</style>
+<script>
+"use strict";
+const ACCUEIL_ACTIF = true;   // false : pas d'accueil par icônes
+const ACCUEIL = ACCUEIL_ACTIF && typeof L !== "undefined" ? (() => {
+const FLECHE = '<path d="M4 11l16-7-7 16-2-7z"/>', MAISON = '<path d="M4 11l8-7 8 7v9H4z"/><path class="a" d="M9.5 20v-6h5v6"/>', D = MWI.D;
+const onglet = (t, plein) => () => { goTab(t); if (isMobile()) sheetSet(plein ? "full" : "half"); else navShow(); for (const i of ["left", "panel"]) document.getElementById(i).scrollTop = 0; };
+// [clé, libellé, dessin, action, page entière ?, active ?] : « page entière » = sans carte derrière, sa croix ramène à l'accueil
+const TUILES = [
+  ["carte", "Carte", D.carte, () => sheetSet("closed")],
+  ["routage", "Route", D.trace, onglet("routage")],
+  ["nav", "Navigation", FLECHE, () => { sheetSet("closed"); navMode(true); }],
+  ["meteo", "Météo", D.vent, onglet("meteo", true), true],
+  ["marees", "Marées", D.pleine, () => { onglet("meteo", true)(); versMarees(); }, true],
+  ["navily", "Ports", D.ancre, onglet("navily")],
+  ["anc", "Ancre", D.cercle, onglet("anc"), false, () => ANC.on],
+  ["fish", "Pêche", D.hamecon, onglet("fish")],
+  ["ais", "Bateaux", D.navire, onglet("ais")],
+  ["fonds", "Fonds", D.sonde, onglet("fonds")],
+  ["bateau", "Mon bateau", D.voilier, () => RV.ouvrir()],
+  ["social", "Communauté", D.groupe, onglet("social", true), true],
+  ["data", "Hors ligne", D.recevoir, onglet("data", true), true],
+  ["account", "Compte", D.personne, onglet("account", true), true],
+  ["more", "Réglages", D.reglages, onglet("more", true), true]
+];
+const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+let plein = false, jeton = 0;   // plein : la page ouverte vient de l'accueil et occupe tout l'écran
+const box = document.createElement("div"); box.id = "accueil"; box.hidden = true; box.setAttribute("role", "region"); box.setAttribute("aria-label", "Accueil"); document.body.appendChild(box);
+
+function tuiles() {
+  const connus = new Set(TUILES.map(t => t[0]).concat("ia", "dev")), L = TUILES.filter(t => t[0] !== "bateau" || (typeof RV !== "undefined" && RV));
+  for (const t of Object.keys(ALLTABS)) if (!connus.has(t) || (t === "dev" && isDev())) L.push([t, ALLTABS[t][1], D[MWI.E[ALLTABS[t][0].replace("\uFE0F", "")]] || D.menu, onglet(t, true), true]);
+  return L;
+}
+const tuile = ([k, n, d, , , on]) => `<button class="ac-t${on && on() ? " on" : ""}" data-k="${k}"${on && on() ? ` aria-label="${n}, en marche"` : ""}>${svg(d)}<span>${n}</span></button>`;
+function dessine() {
+  const u = authUser(), logo = document.querySelector("header .brand svg"), sortie = !!window.SORTIE;
+  box.innerHTML = `<div class="ac-h">${logo ? logo.outerHTML.replace(/#173C56/g, "#fff").replace(/fill="#fff"(?=\/><path d="M2 88)/, 'fill="#173C56"') : ""}<b>MARWIND</b><time></time></div><div class="ac-s"><div class="ac-i"></div>
+    <div class="ac-g">${sortie ? `<button class="ac-t ac-ia" data-k="sortie">${svg(D.ia)}<span>Demande IA<small>Décrivez votre sortie en une phrase</small></span></button>` : ""}<button class="ac-t" data-k="ia">${svg(D.question)}<span>Assistant</span></button>${tuiles().map(t => tuile(t[0] === "account" && !u ? [t[0], "Connexion", ...t.slice(2)] : t)).join("")}</div></div>
+    <button class="ac-mob" data-k="mob">${svg(D.bouee)}${MOB.pt ? "Fin de l'homme à la mer" : "Homme à la mer"}</button>`;
+  heure(); bandeau();
+}
+const heure = () => { const t = box.querySelector("time"); if (t) t.textContent = new Date().toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }); };
+const bandeau = () => { const z = box.querySelector(".ac-i"), h = document.getElementById("hud"); if (z && h) z.innerHTML = h.hidden ? "" : h.innerHTML; };   // mêmes chiffres que le bandeau de la carte
+new MutationObserver(() => { if (!box.hidden) bandeau(); }).observe(document.getElementById("hud"), { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:["hidden"] });
+setInterval(() => { if (!box.hidden) heure(); }, 5000);
+
+function versMarees(tok = ++jeton, n = 0) {   // la carte « Marées » n'existe qu'une fois la météo chargée
+  const c = TAB === "meteo" && [...document.querySelectorAll("#panel .card")].find(x => /^\s*Marées/.test((x.querySelector("h3") || x).textContent.replace(/[^\p{L}\s]/gu, "")));
+  if (c) c.scrollIntoView({ block:"start" }); if (tok === jeton && TAB === "meteo" && n < 30 && !(c && n > 8)) setTimeout(() => { if (tok === jeton) versMarees(tok, n + 1); }, 300);
+}
+["touchstart", "wheel", "pointerdown"].forEach(e => document.getElementById("left").addEventListener(e, () => { jeton++; }, { passive:true, capture:true }));
+
+function ouvrir() {
+  if (window.SORTIE && SORTIE.S.ouvert) SORTIE.fermer(); qaOpen(false); jeton++; plein = false; sheetSet("closed");
+  dessine(); box.hidden = false; document.getElementById("app").inert = true;
+}
+function fermer() { box.hidden = true; document.getElementById("app").inert = false; setTimeout(() => { if (map) map.invalidateSize(); }, 60); }
+box.addEventListener("click", e => {
+  const h = e.target.closest("[data-h]"); if (h) { const o = document.querySelector(`#hud [data-h="${h.dataset.h}"]`); fermer(); if (o) o.click(); return; }
+  const b = e.target.closest("[data-k]"); if (!b) return; const k = b.dataset.k;
+  if (k === "bateau") return RV.ouvrir();   // la fiche s'ouvre par-dessus l'accueil
+  fermer(); plein = false;
+  if (k === "sortie") SORTIE.ouvrir(); else if (k === "mob") { if (MOB.pt) mobOff(); else mobOn(); } else if (k === "ia") { plein = true; onglet("ia", true)(); }
+  else { const t = tuiles().find(x => x[0] === k); plein = !!t[4]; t[3](); }
+  if (k === "carte") setTimeout(() => tutoShow("welcome"), 400);
+});
+document.getElementById("sheetClose").addEventListener("click", () => { if (plein && isMobile()) ouvrir(); });
+document.querySelector("header .brand").addEventListener("click", ouvrir);
+
+// ---------- branchements ----------
+{ const _nav = navBuild; navBuild = function () {   // « Accueil » remplace « ⋯ Plus »
+  _nav(); const m = document.querySelector('#bnav [data-n="more"]'); if (m) m.remove();
+  const h = document.createElement("button"); h.dataset.n = "home"; h.onclick = ouvrir; h.innerHTML = `<span><svg class="nico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${MAISON}</svg></span><small>Accueil</small>`; document.getElementById("bnav").prepend(h);
+  const p = document.querySelector('#tabs [data-tab="more"]'), t = h.cloneNode(true); t.innerHTML = h.querySelector("svg").outerHTML + " Accueil"; delete t.dataset.n; t.onclick = ouvrir; document.getElementById("tabs").prepend(t); if (p) p.lastChild.data = " Réglages";
+}; navBuild(); }
+{ const _go = navGo; navGo = function (n) { plein = false; _go(n); }; }
+{ const _more = moreUi; moreUi = function () { _more(); const p = document.getElementById("panel"), m = p.querySelector(".menu"), c = [...p.querySelectorAll(".card")].find(x => /Paramètres/.test(x.textContent)); if (m) m.remove(); if (c) p.prepend(c); }; }   // la liste des fonctions est sur l'accueil
+{ const _tuto = tutoShow; tutoShow = function (k, f) { return !box.hidden && !f ? false : _tuto(k, f); }; }
+TABNAMES.more = "Réglages";
+return { ouvrir, fermer, get ouvert() { return !box.hidden; } };
+})() : null;
+</script>
+<!-- ======================= ACCUEIL PAR ICÔNES : fin ======================= -->
 <!-- ======================= MODE « SORTIE » : début =======================
      Écran d'ouverture : on décrit sa sortie en une phrase, l'appli répond avec ses propres données (route, balises, météo, marées, fonds).
      Tout le mode tient dans ce bloc et ne modifie rien ailleurs.
@@ -6216,8 +6326,8 @@ const PHR = ["Demain, pêche au bar à 4 depuis Concarneau, retour avant 18 h", 
 function accueil() {
   S.vue = "accueil"; S.tok++;
   pose(`<div class="so-s"><div class="so-pad"><h2>Quelle sortie en mer ?</h2><form class="so-box" data-f="q"><textarea id="soQ" aria-label="Décrivez votre sortie" placeholder="Demain, pêche au bar à 4, retour avant 18 h">${esc(S.q)}</textarea><button class="so-go">Préparer</button></form>
-    <div class="so-acts">${Object.keys(ACTS).map(a => `<button data-a="${a}">${ic(a)}${ACTS[a].n}</button>`).join("")}</div><button class="so-man" data-man>Utiliser l'appli en manuel</button>
-    <label class="so-ck"><input type="checkbox" id="soOn" ${REG.on ? "checked" : ""}>Afficher cet écran au démarrage</label>${PHR.map(x => `<button class="so-ex" data-ex>${ic("fl")}<span>${x}</span></button>`).join("")}</div></div>`);
+    <div class="so-acts">${Object.keys(ACTS).map(a => `<button data-a="${a}">${ic(a)}${ACTS[a].n}</button>`).join("")}</div>${ACCUEIL ? `<button class="so-man" data-acc>Retour à l'accueil</button>` : `<button class="so-man" data-man>Utiliser l'appli en manuel</button>
+    <label class="so-ck"><input type="checkbox" id="soOn" ${REG.on ? "checked" : ""}>Afficher cet écran au démarrage</label>`}${PHR.map(x => `<button class="so-ex" data-ex>${ic("fl")}<span>${x}</span></button>`).join("")}</div></div>`);
 }
 function attente(t) { S.vue = "attente"; pose(`<div class="so-pad" role="status"><h2>${t}</h2><p class="so-fine">${esc(S.q ? "« " + S.q.slice(0, 160) + " »" : "")}</p><button class="so-man" style="margin-top:14px" data-stop>Annuler</button></div>`); }
 function bloque(t, x, route) { S.vue = "bloque"; S.R = null; pose(`<div class="so-v v3"><b>${ic("v3")}${t}</b><p>${x}</p></div>${chips()}<div class="so-n">${notes()}</div>${pied(route)}`); if (route) { cadrer(); const k = S.tok; setTimeout(() => { if (k === S.tok && S.vue === "bloque") cadrer(); }, 400); } }
@@ -6256,7 +6366,7 @@ function choisir(k) {   // un seul critère à la fois
 function chercher(i) { const q = psxNorm(i.value), k = i.dataset.l, L = q.length < 2 ? [] : SPOTS_AZ.filter(s => (!s.osm || s.kind === "port" || q.length > 3) && psxNorm(s.name).includes(q)).sort((a, b) => !!a.osm - !!b.osm).slice(0, 12); $("#soLs").innerHTML = `<div class="so-o">${L.map(s => `<button data-k="${k}" data-v='${esc(JSON.stringify(s.id))}'><span>${esc(court(s))}</span></button>`).join("") || (q.length < 2 ? "" : "<p>Aucun lieu trouvé.</p>")}</div>`; }
 
 function ouvrir() { S.ouvert = true; box.hidden = false; btn.hidden = true; document.body.classList.add("sortie"); sheetSet("closed"); if (S.R && ROUTE_INFO.pts && S.r && S.r.id === ROUTE_REF) { rendre(); cadrer(); } else accueil(); }
-function fermer() { S.ouvert = false; box.hidden = true; document.body.classList.remove("sortie"); btn.hidden = false; btn.textContent = S.R ? "Ma sortie" : "Préparer une sortie"; setTimeout(() => tutoShow("welcome"), 400); }
+function fermer() { S.ouvert = false; box.hidden = true; document.body.classList.remove("sortie"); btn.hidden = !!ACCUEIL && !S.R; btn.textContent = S.R ? "Ma sortie" : "Préparer une sortie"; setTimeout(() => tutoShow("welcome"), 400); }
 function manuel() {   // la route proposée devient une suite de points à déplacer
   const P = S.vue === "accueil" ? null : S.nav && S.nav.al ? (S.r.loop ? S.r.al.concat(S.r.loop.slice(1)) : S.r.al) : ROUTE_INFO.pts; S.tok++; if (P) { const pts = P.map(q => [+q[0].toFixed(5), +q[1].toFixed(5)]); setMode("manual"); MANUAL.pts = pts; S.R = null; fermer(); redrawManualRoute(); goTab("routage"); } else fermer();
 }
@@ -6266,7 +6376,7 @@ box.addEventListener("input", e => { if (e.target.id === "soL") chercher(e.targe
 box.addEventListener("change", e => { if (e.target.id === "soOn") { REG.on = e.target.checked; garde(); } });
 box.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return; const d = b.dataset, p = S.p;
-  if (d.man !== undefined) manuel(); else if (d.stop !== undefined || d.home !== undefined) accueil(); else if (d.x !== undefined) { if (S.R) { rendre(); cadrer(); } else completer(); }
+  if (d.acc !== undefined) ACCUEIL.ouvrir(); else if (d.man !== undefined) manuel(); else if (d.stop !== undefined || d.home !== undefined) accueil(); else if (d.x !== undefined) { if (S.R) { rendre(); cadrer(); } else completer(); }
   else if (d.a) { S.q = ""; S.p = Object.assign({}, VIDE, { act:d.a, esp:d.a === "peche" ? "bar" : null }); S.notes = []; S.sup = ["demain"]; S.choix = null; completer(); }
   else if (d.ex !== undefined) preparer(b.textContent); else if (d.c) { if (d.c === "start") recalcule({ start:null }); else if (d.c === "v" && typeof RV !== "undefined" && RV) RV.ouvrir(bateauChoisi); else choisir(d.c); }
   else if (d.ck) change({ [S.choix.k]:d.ck, garde:true }); else if (d.alt) ({ jour:() => recalcule({ jour:S.R.autre.p.jour }), nuit:() => recalcule({ nuit:true, ret:null }), libre:() => recalcule({ start:null, ret:null, mom:null }), tour:() => choisir("dest") })[d.alt]();
@@ -6279,12 +6389,12 @@ box.addEventListener("click", async e => {
 window.addEventListener("resize", () => { if (S.ouvert && S.vue === "plan") { jour(); cadrer(); } });
 
 // ---------- branchements (sans modifier le reste de l'appli) ----------
-{ const _more = moreUi; moreUi = function () { _more(); const c = [...document.querySelectorAll("#panel .card")].find(x => /Paramètres/.test(x.textContent)); if (!c) return; const l = document.createElement("label"); l.className = "hcsw"; l.innerHTML = `<input type="checkbox" ${REG.on ? "checked" : ""}> Ouvrir l'appli sur « Quelle sortie en mer ? »`; l.firstChild.onchange = e => { REG.on = e.target.checked; garde(); }; c.insertBefore(l, c.querySelector(".hcsw")); }; }
+if (!ACCUEIL) { const _more = moreUi; moreUi = function () { _more(); const c = [...document.querySelectorAll("#panel .card")].find(x => /Paramètres/.test(x.textContent)); if (!c) return; const l = document.createElement("label"); l.className = "hcsw"; l.innerHTML = `<input type="checkbox" ${REG.on ? "checked" : ""}> Ouvrir l'appli sur « Quelle sortie en mer ? »`; l.firstChild.onchange = e => { REG.on = e.target.checked; garde(); }; c.insertBefore(l, c.querySelector(".hcsw")); }; }
 { const _tuto = tutoShow; tutoShow = function (k, f) { return S.ouvert && !f ? false : _tuto(k, f); }; }   // le didacticiel attend que l'écran soit fermé
 window.SORTIE = { affiner, ouvrir, fermer, S, lire, chercheLieux, boucle, ILES, planifier };
 // jamais par-dessus une alarme de mouillage, une trace, une navigation ou un homme à la mer en cours
 const occupe = () => ANC.on || TRK.on || NAV.on || MOB.pt || lsGet("marwind_trk_cur", null);
-if (REG.on && !occupe()) ouvrir(); else { btn.hidden = false; btn.textContent = "Préparer une sortie"; }
+if (ACCUEIL) { if (!occupe()) ACCUEIL.ouvrir(); } else if (REG.on && !occupe()) ouvrir(); else { btn.hidden = false; btn.textContent = "Préparer une sortie"; }
 })();
 </script>
 <!-- ======================= MODE « SORTIE » : fin ======================= -->
