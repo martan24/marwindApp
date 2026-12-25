@@ -6415,5 +6415,173 @@ if (ACCUEIL) { if (!occupe()) ACCUEIL.ouvrir(); } else if (REG.on && !occupe()) 
 })();
 </script>
 <!-- ======================= MODE « SORTIE » : fin ======================= -->
+<!-- ======================= SORTIES PUBLIQUES : début =======================
+     Rendre sa sortie publique, trouver celle d'un autre, demander à s'y joindre. Base partagée : supabase-sorties.sql, même projet Supabase
+     que les dangers signalés (ROCK_DB_BAKED). Tant qu'aucune base n'est réglée, rien ne s'affiche.
+     Ne quittent jamais l'appareil : la position du bateau ou du départ (seulement un secteur, à 10 km près), la route, le GPS, le nom et l'e-mail du compte.
+     - Le couper pour tout le monde : mettre PARTAGE_ACTIF à false ci-dessous.
+     - L'enlever : supprimer tout ce qui se trouve entre « début » et « fin ». -->
+<style>
+  #partage { position:fixed; inset:0; z-index:4700; background:rgba(10,28,51,.55); display:flex; align-items:flex-end; justify-content:center; font-size:16px; line-height:1.4; color:var(--navy); }
+  #partage[hidden] { display:none; }
+  #partage .sp-p { background:#fff; width:100%; max-width:560px; max-height:calc(100dvh - 30px); border-radius:22px 22px 0 0; display:flex; flex-direction:column; overflow:hidden; }
+  #partage .sp-s { overflow-y:auto; overscroll-behavior:contain; padding:18px 16px; } #partage .sp-t { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; }
+  #partage h2 { font-size:24px; line-height:1.15; font-weight:800; letter-spacing:-.02em; } #partage h3 { font-size:17px; font-weight:800; margin:20px 0 4px; }
+  #partage button, .sp button { font:700 15px Inter,system-ui,sans-serif; color:inherit; cursor:pointer; touch-action:manipulation; } #partage :focus-visible, .sp :focus-visible { outline:3px solid #1B7F83; outline-offset:2px; }
+  #partage .sp-x { width:44px; height:44px; border-radius:50%; border:0; background:var(--mist); font-size:20px; flex:none; }
+  #partage label.f { display:block; font-size:14px; font-weight:600; margin-top:12px; } #partage input:not([type=checkbox]), #partage textarea { display:block; width:100%; box-sizing:border-box; font:400 16px/1.4 Inter,system-ui,sans-serif; color:inherit; background:none; min-height:46px; padding:10px 12px; border:1.5px solid #A9C2C6; border-radius:12px; margin-top:4px; } #partage textarea { min-height:74px; resize:vertical; }
+  #partage .sp-n, .sp .sp-n { font-size:14px; color:var(--muted); } #partage .sp-c { display:flex; gap:10px; align-items:flex-start; min-height:44px; font-size:15px; margin-top:14px; } #partage .sp-c input { width:22px; height:22px; flex:none; accent-color:#1B7F83; }
+  #partage .sp-q { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:52px; } #partage .sp-q div { display:flex; align-items:center; gap:14px; font-size:20px; font-weight:800; } #partage .sp-q button { width:44px; height:44px; border-radius:50%; border:0; background:var(--mist); font-size:22px; }
+  #partage .sp-e { background:#FBE9C2; color:#173C56; border-radius:12px; padding:10px 12px; margin-top:12px; font-size:15px; } #partage .sp-e:empty { display:none; }
+  #partage .sp-f { border-top:1px solid var(--mist); padding:10px 12px max(10px,env(safe-area-inset-bottom)); } #partage .sp-f button { width:100%; min-height:50px; border:0; border-radius:14px; background:var(--navy); color:#fff; font-size:16px; } #partage .sp-f button:disabled { opacity:.5; } #partage .sp-f .dur { background:#A04A36; }
+  #partage .sp-g { display:grid; gap:8px; margin-top:8px; } #partage .sp-g button { min-height:48px; border-radius:12px; border:1.5px solid #A9C2C6; background:none; text-align:left; padding:8px 14px; } #partage .sp-g button[aria-pressed=true] { background:var(--navy); border-color:var(--navy); color:#fff; }
+  .sp { font-size:15px; line-height:1.4; } .sp h3 { margin-bottom:2px; } .sp .sp-l { border-top:1px solid #DCE9E8; padding:12px 0; } .sp .sp-l b { font-size:16px; } .sp .sp-l p { margin:2px 0; } .sp .sp-l q { font-style:italic; quotes:"« " " »"; overflow-wrap:anywhere; }
+  .sp .sp-b { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; } .sp .sp-b button { min-height:44px; border-radius:12px; padding:0 14px; border:1.5px solid #A9C2C6; background:none; } .sp .sp-b .ok { background:var(--navy); border-color:var(--navy); color:#fff; } .sp .sp-lk { border:0 !important; padding:0 6px !important; text-decoration:underline; font-weight:600 !important; background:none; min-height:44px; }
+  .sp .sp-s { background:var(--foam); border-radius:12px; padding:8px 12px; margin-top:8px; } .sp .sp-et { font-weight:700; color:#1E7A4E; } .sp .sp-et.non { color:#A04A36; } .sp .sp-et.att { color:#8A5A00; }
+  #sortie .sp-pub { display:block; width:calc(100% - 32px); margin:6px 16px 14px; min-height:50px; border-radius:14px; background:var(--turq); color:#173C56; font-weight:700; font-size:16px; }
+  #spAvis { position:fixed; z-index:4800; left:12px; right:12px; top:max(12px,env(safe-area-inset-top)); max-width:520px; margin:0 auto; background:var(--navy); color:#fff; border:2px solid #fff; border-radius:16px; box-shadow:0 6px 22px rgba(23,60,86,.4); padding:10px 8px 10px 14px; display:flex; align-items:center; gap:8px; font-size:15px; } #spAvis span { flex:1; } #spAvis button { min-height:44px; min-width:44px; border:0; background:none; color:#fff; font:700 15px Inter,system-ui,sans-serif; cursor:pointer; }
+  @media (min-width:700px) { #partage { align-items:center; } #partage .sp-p { border-radius:22px; } }
+  body.dk #partage { color:#C3D3DC; } body.dk #partage .sp-p { background:#0E1E2B; } body.dk #partage .sp-x, body.dk #partage .sp-q button { background:#24506F; } body.dk #partage .sp-f button:not(.dur), body.dk #partage .sp-g button[aria-pressed=true], body.dk .sp .sp-b .ok, body.dk #spAvis, body.dk #spAvis button { color:#0A1620; } body.dk #partage .sp-n, body.dk .sp .sp-n { color:#9DB4C0; } body.dk #partage .sp-f, body.dk .sp .sp-l { border-color:#1C3447; } body.dk .sp .sp-s { background:#173246; } body.dk .sp .sp-et { color:#5CE0A0; } body.dk .sp .sp-et.non { color:#F0A08C; } body.dk .sp .sp-et.att { color:#F2C14E; }
+</style>
+<script>
+"use strict";
+const PARTAGE_ACTIF = true;   // false : pas de sorties publiques
+const PARTAGE = PARTAGE_ACTIF ? (() => {
+const CLE = "marwind_sp_session", REG = Object.assign({ pseudo:"", vu:"", suivi:false }, lsGet("marwind_sp", {})), garde = () => lsSet("marwind_sp", REG);
+const D = { liste:null, moi:null, err:"", t:0, charge:false };
+const maj = s => s && s[0].toUpperCase() + s.slice(1), pl = (n, m) => n + " " + m + (n > 1 ? "x" : "");
+const quand = j => maj(new Date(j + "T12:00").toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" })), moment = m => m === "matin" ? "départ le matin" : "départ l'après-midi", hh = x => new Date(x).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }).replace(":", " h ");
+const trajet = o => `${esc(o.secteur)} → ${esc(o.dest)}`;
+
+// ---------- échanges avec la base. Session anonyme : un identifiant au hasard, sans nom ni e-mail, créé à la première action ----------
+let SES = lsGet(CLE, null), attenteSes = null;
+if (!SES && KEEP) KEEP.get({ key:CLE }).then(r => { if (!SES && r && r.value) { SES = JSON.parse(r.value); veille(); } }).catch(() => {});
+const poseSes = s => { SES = s; lsSet(CLE, s); if (KEEP) (s ? KEEP.set({ key:CLE, value:JSON.stringify(s) }) : KEEP.remove({ key:CLE })).catch(() => {}); };
+async function appel(chemin, corps, jeton) {
+  const db = rockDb(); if (!db) throw new Error("Partage pas encore activé"); let r;
+  try { r = await fetch(db.url + chemin, { method:"POST", signal:AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined, headers:Object.assign({ apikey:db.key, "Content-Type":"application/json" }, jeton ? { Authorization:"Bearer " + jeton } : {}), body:JSON.stringify(corps) }); }
+  catch (e) { throw new Error("Pas de réseau, réessayez"); }
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+  if (!r.ok) { const e = new Error(r.status === 429 ? "Trop de demandes à la fois, réessayez dans un moment" : r.status >= 500 || !j ? "Service indisponible, réessayez plus tard" : j.message || j.msg || "Refusé"); e.status = r.status; throw e; }
+  return j;
+}
+const depuis = j => ({ a:j.access_token, r:j.refresh_token, fin:Date.now() + (j.expires_in || 3600) * 1000 });
+function session(creer) {   // un seul renouvellement à la fois, sinon le jeton est refusé
+  if (SES && SES.fin > Date.now() + 60000) return Promise.resolve(SES.a);
+  if (!attenteSes) attenteSes = (async () => {
+    if (SES) try { poseSes(depuis(await appel("/auth/v1/token?grant_type=refresh_token", { refresh_token:SES.r }))); return SES.a; } catch (e) { if (e.status !== 400 && e.status !== 401 && e.status !== 403) throw e; poseSes(null); }
+    return null;
+  })().finally(() => { attenteSes = null; });
+  return attenteSes.then(a => a || (creer ? (attenteSes = appel("/auth/v1/signup", { data:{} }).then(j => { if (!j || !j.access_token) throw new Error("Connexion impossible"); poseSes(depuis(j)); return SES.a; }).finally(() => { attenteSes = null; })) : null));
+}
+const rpc = async (f, o = {}, creer = true) => appel("/rest/v1/rpc/" + f, o, await session(creer));
+
+async function charge(force) {
+  if (!rockDb() || D.charge || (!force && Date.now() - D.t < 30000)) return; D.charge = true;
+  try { D.liste = await rpc("sp_liste", {}, false); D.moi = SES ? await rpc("sp_miennes", {}, false) : null; D.err = ""; } catch (e) { D.err = e.message; }
+  D.t = Date.now(); D.charge = false; if (D.moi) { REG.suivi = !!(D.moi.publiees.length || D.moi.demandees.length); garde(); } greffe();
+}
+
+// ---------- fenêtre ----------
+const dlg = document.createElement("div"); dlg.id = "partage"; dlg.hidden = true; dlg.setAttribute("role", "dialog"); dlg.setAttribute("aria-modal", "true"); document.body.appendChild(dlg);
+let AGIR = null, F = null, RETOUR = null; const $q = s => dlg.querySelector(s), val = k => ($q(`[name=${k}]`) || { value:"" }).value.trim();
+function montre(titre, corps, bouton, agir, dur) {
+  if (dlg.hidden) RETOUR = document.activeElement; AGIR = agir; dlg.hidden = false; dlg.setAttribute("aria-label", titre);
+  dlg.innerHTML = `<form class="sp-p" novalidate><div class="sp-s"><div class="sp-t"><h2>${titre}</h2><button class="sp-x" type="button" data-x aria-label="Fermer">✕</button></div>${corps}<div class="sp-e" role="alert"></div></div><div class="sp-f"><button class="${dur ? "dur" : ""}">${bouton}</button></div></form>`; $q(".sp-x").focus({ preventScroll:true });
+}
+function ferme() { dlg.hidden = true; dlg.innerHTML = ""; AGIR = F = null; if (RETOUR && RETOUR.isConnected) RETOUR.focus({ preventScroll:true }); }
+const erreur = t => { const e = $q(".sp-e"); if (e) { e.textContent = t; e.scrollIntoView({ block:"nearest" }); } };
+dlg.addEventListener("submit", async e => { e.preventDefault(); const b = $q(".sp-f button"), t = b.textContent, a = AGIR; if (b.disabled) return; erreur(""); b.disabled = true; b.textContent = "Envoi…"; try { await a(); } catch (x) { if (AGIR === a) erreur(x.message || "Échec"); } if (b.isConnected) { b.disabled = false; b.textContent = t; } });
+dlg.addEventListener("click", e => {
+  if (e.target === dlg) return; const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+  if (d.x !== undefined) ferme(); else if (d.nb) { const [k, n] = d.nb.split(":"); F[k] = Math.max(0, Math.min(10, F[k] + +n)); $q(`[data-v=${k}]`).textContent = F[k]; } else if (d.g) { F.genre = d.g; dlg.querySelectorAll("[data-g]").forEach(x => x.setAttribute("aria-pressed", x === b)); }
+});
+dlg.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); return ferme(); } if (e.key !== "Tab") return; const L = [...dlg.querySelectorAll("button, input, textarea")].filter(x => !x.disabled); if (e.shiftKey && document.activeElement === L[0]) { e.preventDefault(); L[L.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === L[L.length - 1]) { e.preventDefault(); L[0].focus(); } });
+const champ = (k, t, v, o = "") => `<label class="f">${t}<input name="${k}" value="${esc(v || "")}" autocomplete="off" ${o}></label>`, zone = (k, t, p, n, v = "") => `<label class="f">${t}<textarea name="${k}" maxlength="${n}" placeholder="${esc(p)}">${esc(v)}</textarea></label>`;
+const accord = () => `<label class="sp-c"><input type="checkbox" name="accord"><span>J'ai 18 ans ou plus. Je reste responsable de mon bateau et de ma décision de partir. À bord, on partage au plus les frais de la sortie : faire payer davantage est interdit.</span></label>`;
+const verifie = () => { if (val("pseudo").length < 2) throw new Error("Choisissez un pseudo"); if (!$q("[name=accord]").checked) throw new Error("Cochez la case avant de continuer"); REG.pseudo = val("pseudo"); garde(); };
+
+// ---------- publier ----------
+const GOLFE = s => s.lat > 47.535 && s.lat < 47.68 && s.lon > -2.98 && s.lon < -2.68;
+function secteur(s) {   // jamais le nom ni le point exact du départ
+  if (GOLFE(s)) return { nom:"Golfe du Morbihan", lat:47.6, lon:-2.8 };
+  let b = null, m = 1e9; for (const x of SPOTS) if (x.kind === "port" && !x.osm && !x.bateau) { const d = distNM([s.lat, s.lon], [x.lat, x.lon]); if (d < m) { m = d; b = x; } }
+  return { nom:b ? "Secteur de " + b.name.replace(/\s*\(.*$/, "") : "", lat:+s.lat.toFixed(1), lon:+s.lon.toFixed(1) };
+}
+function publier() {
+  const S = SORTIE.S, p = S.p, R = S.R, dep = rspot(p.dep), bu = p.dest && rspot(p.dest), sec = secteur(dep), b = typeof RV !== "undefined" && RV && RV.b, voile = b ? b.type === "voile" : p.act === "voile"; if (!dep) return;
+  const j = new Date(), t0 = new Date(j.getFullYear(), j.getMonth(), j.getDate() + p.jour, 0, Math.round(R.h * 60)), hv = String(t0.getHours()).padStart(2, "0") + ":" + String(t0.getMinutes()).padStart(2, "0"), jour = quand(t0.toLocaleDateString("sv-SE"));
+  const dest = p.tour ? "Tour : " + p.tour : bu && !bu.pt && !bu.bateau ? bu.name : bu ? secteur(bu).nom : "", type = (voile ? "Voilier" : "Bateau à moteur") + (b && b.loa ? ", " + Math.round(b.loa) + " m" : ""), retour = p.nuit ? "" : "Retour prévu vers " + hh(new Date(t0.getTime() + (R.r - R.h) * 36e5));
+  F = { bateaux:3, bord:0 }; const nb = (k, t) => `<div class="sp-q"><span>${t}</span><div><button type="button" data-nb="${k}:-1" aria-label="Moins">−</button><span data-v="${k}" aria-live="polite">${F[k]}</span><button type="button" data-nb="${k}:1" aria-label="Plus">+</button></div></div>`;
+  montre("Rendre ma sortie publique", `<p><b>${jour}, ${moment(t0.getHours() < 12 ? "matin" : "apres-midi")}</b></p>${R.niv === 2 ? `<div class="sp-e">L'appli déconseille cette sortie avec la météo prévue. D'autres bateaux vont vous suivre : pensez à changer de jour.</div>` : ""}
+    <h3>Visible par tout le monde</h3>${champ("pseudo", "Votre pseudo", REG.pseudo, 'maxlength="24" placeholder="Pas votre nom complet"')}${champ("secteur", "Secteur de départ", sec.nom, 'maxlength="60"')}${champ("dest", "Destination", dest.slice(0, 60), 'maxlength="60"')}${champ("bateau", "Type de bateau", type, 'maxlength="40"')}
+    ${nb("bateaux", "Autres bateaux acceptés")}${nb("bord", "Places à mon bord")}${zone("mot", "Un mot aux autres (facultatif)", "Ex. : 2 h de pause sur la plage, allure tranquille", 200)}
+    <h3>Réservé aux personnes que vous acceptez</h3>${champ("heure", "Heure de départ", hv, 'type="time" required')}${zone("rdv", "Rendez-vous", "Ex. : 10 h devant Port-Navalo, VHF 72. Donnez un lieu public, pas votre mouillage.", 300)}${b && b.nom ? `<p class="sp-n" style="margin-top:8px">Votre bateau : ${esc(b.nom)}. ${retour ? retour + "." : ""}</p>` : retour ? `<p class="sp-n" style="margin-top:8px">${retour}.</p>` : ""}
+    <h3>Jamais envoyé</h3><p class="sp-n">La position de votre bateau, votre route, votre GPS, votre nom et votre e-mail. L'annonce s'efface après la sortie.</p>${accord()}`, "Publier la sortie", async () => {
+    verifie(); if (!F.bateaux && !F.bord) throw new Error("Prévoyez au moins une place"); if (!val("heure")) throw new Error("Indiquez l'heure de départ"); const [h, m] = val("heure").split(":").map(Number), t = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate(), h, m);
+    await rpc("sp_publier", { o:{ pseudo:val("pseudo"), act:p.act, secteur:val("secteur"), dest:val("dest"), lat:sec.lat, lon:sec.lon, bateau:val("bateau"), bateaux:F.bateaux, bord:F.bord, mot:val("mot"), heure:t.toISOString(), rdv:val("rdv"), p_bateau:b && b.nom || "", retour } });
+    ferme(); await charge(true); vaVoir();
+  });
+}
+
+// ---------- se joindre, répondre, modifier ----------
+function joindre(o) {
+  F = { genre:o.reste_bateaux > 0 ? "bateau" : "bord" }; const g = (k, t) => `<button type="button" data-g="${k}" aria-pressed="${F.genre === k}">${t}</button>`;
+  montre("Demander à venir", `<p><b>${trajet(o)}</b><br>${quand(o.jour)}, ${moment(o.moment)}, avec ${esc(o.pseudo)}</p><div class="sp-g">${o.reste_bateaux > 0 ? g("bateau", "Je viens avec mon bateau") : ""}${o.reste_bord > 0 ? g("bord", "J'embarque à son bord") : ""}</div>${champ("pseudo", "Votre pseudo", REG.pseudo, 'maxlength="24"')}${zone("mot", `Message à ${esc(o.pseudo)}`, "Ex. : First Class 8, deux à bord, habitués du golfe", 300)}<p class="sp-n" style="margin-top:10px">Seul l'organisateur lit ce message. S'il accepte, vous verrez l'heure exacte et le rendez-vous. Vérifiez vous-même la météo avant de partir.</p>${accord()}`, "Envoyer ma demande", async () => {
+    verifie(); await rpc("sp_demander", { s:o.id, pseudo:val("pseudo"), genre:F.genre, mot:val("mot") }); ferme(); await charge(true); vaVoir(); });
+}
+function modifier(o) {
+  const t = new Date(o.heure); montre("Heure et rendez-vous", `<p>Les personnes acceptées verront le changement en ouvrant l'appli. Si le départ approche, prévenez-les aussi autrement.</p>${champ("heure", "Heure de départ", String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0"), 'type="time" required')}${zone("rdv", "Rendez-vous", "Un lieu public, pas votre mouillage", 300, o.rdv)}`, "Enregistrer", async () => {
+    const [h, m] = val("heure").split(":").map(Number); if (!isFinite(h)) throw new Error("Indiquez l'heure de départ"); t.setHours(h, m, 0, 0); await rpc("sp_modifier", { s:o.id, heure:t.toISOString(), rdv:val("rdv") }); ferme(); charge(true); });
+}
+const confirme = (titre, texte, bouton, f, o = {}) => montre(titre, `<p>${texte}</p>`, bouton, async () => { await rpc(f, o); if (f === "sp_effacer_tout") { poseSes(null); D.moi = null; REG.pseudo = ""; REG.suivi = false; garde(); } ferme(); charge(true); }, true);
+const signaler = (s, d, nom) => montre("Signaler et bloquer", `<p>${esc(nom)} ne verra plus vos sorties, vous ne verrez plus les siennes, et vos demandes communes sont supprimées.</p>${zone("motif", "Que s'est-il passé ? (facultatif)", "", 200)}`, "Signaler et bloquer", async () => { await rpc("sp_signaler", { s, d, motif:val("motif") }); ferme(); charge(true); }, true);
+
+// ---------- liste, en haut de « Communauté » ----------
+const ici = () => { try { const c = map.getCenter(); return [c.lat, c.lng]; } catch (e) { return [47.6, -2.8]; } };
+function carteListe() {
+  const M = D.moi, bt = (a, t, c = "") => `<button data-sp="${a}" class="${c}">${t}</button>`; let h = "";
+  if (M && M.publiees.length) h += `<div class="card sp"><h3>Mes sorties publiques</h3>${M.publiees.map(o => `<div class="sp-l"><b>${trajet(o)}</b><p>${quand(o.jour)}, ${hh(o.heure)}</p><p class="sp-n">Reste ${pl(o.reste_bateaux, "bateau")} et ${o.reste_bord} place${o.reste_bord > 1 ? "s" : ""} à bord. Rendez-vous : ${esc(o.rdv || "à préciser")}</p>${o.masquee ? `<p class="sp-et non">Masquée après plusieurs signalements</p>` : ""}
+    ${o.demandes.map(d => `<div class="sp-s"><b>${esc(d.pseudo)}</b> ${d.genre === "bord" ? "veut embarquer à votre bord" : "vient avec son bateau"}${d.mot ? `<br><q>${esc(d.mot)}</q>` : ""}${d.etat === "oui" ? `<p class="sp-et">Accepté</p>` : ""}<div class="sp-b">${d.etat === "oui" ? bt("non:" + d.id, "Retirer") : bt("oui:" + d.id, "Accepter", "ok") + bt("non:" + d.id, "Refuser")}${bt(`sigd:${o.id}:${d.id}`, "Signaler", "sp-lk")}</div></div>`).join("") || `<p class="sp-n">Pas encore de demande.</p>`}<div class="sp-b">${bt("mod:" + o.id, "Heure et rendez-vous")}${bt("ann:" + o.id, "Annuler la sortie")}</div></div>`).join("")}</div>`;
+  if (M && M.demandees.length) h += `<div class="card sp"><h3>Mes demandes</h3>${M.demandees.map(o => `<div class="sp-l"><b>${trajet(o)}</b><p>${quand(o.jour)}, ${o.heure ? hh(o.heure) : moment(o.moment)}, avec ${esc(o.pseudo)}</p>${o.annulee ? `<p class="sp-et non">Sortie annulée</p>` : o.etat === "oui" ? `<p class="sp-et">Vous êtes accepté</p><div class="sp-s">Rendez-vous : ${esc(o.rdv || "pas encore précisé")}${o.bateau ? `<br>Bateau : ${esc(o.bateau)}` : ""}${o.retour ? `<br>${esc(o.retour)}` : ""}</div>` : o.etat === "non" ? `<p class="sp-et non">Demande non retenue</p>` : `<p class="sp-et att">En attente de réponse</p>`}${o.annulee || o.etat === "non" ? "" : `<div class="sp-b">${bt("ret:" + o.id, o.etat === "oui" ? "Je ne viens plus" : "Retirer ma demande")}${bt("sig:" + o.id, "Signaler", "sp-lk")}</div>`}</div>`).join("")}</div>`;
+  const c = ici(), L = (D.liste || []).filter(o => !o.mienne && !o.demande).map(o => Object.assign({ d:distNM(c, [+o.lat, +o.lon]) }, o)), pres = L.filter(o => o.d < 40), V = pres.length ? pres : L.sort((a, b) => a.d - b.d).slice(0, 20);
+  h += `<div class="card sp"><h3>Sorties à rejoindre</h3><p class="sp-n">${pres.length || !L.length ? "Autour de la carte affichée, pour les 14 prochains jours." : "Rien près de la carte affichée. Voici les plus proches."}</p>${D.err ? `<p class="sp-et non" role="alert">${esc(D.err)}</p>` : ""}${V.map(o => { const plein = o.reste_bateaux < 1 && o.reste_bord < 1; return `<div class="sp-l"><b>${trajet(o)}</b><p>${quand(o.jour)}, ${moment(o.moment)}</p><p class="sp-n">${o.act === "peche" ? "Pêche, " : ""}${esc(o.bateau)}, par ${esc(o.pseudo)}. ${plein ? "Complet" : [o.reste_bateaux > 0 ? "Encore " + pl(o.reste_bateaux, "bateau") : "", o.reste_bord > 0 ? `${o.reste_bord} place${o.reste_bord > 1 ? "s" : ""} à bord` : ""].filter(Boolean).join(", ")}.</p>${o.mot ? `<p><q>${esc(o.mot)}</q></p>` : ""}<div class="sp-b">${plein ? "" : bt("join:" + o.id, "Demander à venir", "ok")}${bt("sig:" + o.id, "Signaler", "sp-lk")}</div></div>`; }).join("") || (D.liste ? `<p style="margin-top:8px">Aucune sortie pour le moment. Préparez la vôtre avec « Demande IA », puis touchez « Rendre ma sortie publique ».</p>` : D.err ? "" : `<p role="status" style="margin-top:8px">Recherche des sorties…</p>`)}
+    <div class="sp-b">${bt("maj", "Actualiser")}${SES ? bt("tout", "Effacer mes données de partage", "sp-lk") : ""}</div></div>`;
+  return h;
+}
+function greffe() {
+  if (TAB !== "social" || !rockDb()) return; const p = document.getElementById("panel"); let z = document.getElementById("spZone"); if (!z) { z = document.createElement("div"); z.id = "spZone"; p.prepend(z); } z.innerHTML = carteListe();
+}
+document.getElementById("panel").addEventListener("click", async e => {
+  const b = e.target.closest("[data-sp]"); if (!b) return; const [a, id, d] = b.dataset.sp.split(":"), M = D.moi || { publiees:[], demandees:[] }, tous = (D.liste || []).concat(M.demandees), o = tous.find(x => x.id === id), mien = M.publiees.find(x => x.id === id);
+  if (a === "maj") { b.disabled = true; b.textContent = "…"; await charge(true); greffe(); } else if (a === "join") joindre(o); else if (a === "mod") modifier(mien); else if (a === "sig") signaler(id, null, o.pseudo); else if (a === "sigd") signaler(id, d, mien.demandes.find(x => x.id === d).pseudo);
+  else if (a === "oui" || a === "non") { b.disabled = true; try { await rpc("sp_repondre", { d:id, ok:a === "oui" }); await charge(true); } catch (x) { await charge(true); D.err = x.message; greffe(); avis(x.message); } }
+  else if (a === "ann") confirme("Annuler la sortie ?", "Elle disparaît de la liste. Les personnes acceptées la verront annulée en ouvrant l'appli : prévenez-les aussi autrement si le départ approche.", "Annuler la sortie", "sp_annuler", { s:id });
+  else if (a === "ret") confirme("Ne plus venir ?", "Votre place est rendue. L'organisateur ne reçoit pas d'alerte.", "Je ne viens plus", "sp_retirer", { s:id });
+  else if (a === "tout") confirme("Effacer mes données de partage ?", "Vos sorties publiques, vos demandes et votre identifiant de partage sont supprimés pour de bon. Le reste de l'appli ne change pas.", "Tout effacer", "sp_effacer_tout");
+});
+function vaVoir() { if (window.SORTIE && SORTIE.S.ouvert) SORTIE.fermer(); if (typeof ACCUEIL !== "undefined" && ACCUEIL && ACCUEIL.ouvert) ACCUEIL.fermer(); goTab("social"); if (isMobile()) sheetSet("full"); else navShow(); for (const i of ["left", "panel"]) document.getElementById(i).scrollTop = 0; }
+
+// ---------- nouvelles : l'appli n'envoie pas de notification, elle regarde à l'ouverture puis toutes les 5 minutes ----------
+function avis(t) { let a = document.getElementById("spAvis"); if (a) a.remove(); a = document.createElement("div"); a.id = "spAvis"; a.setAttribute("role", "status"); a.innerHTML = `<span>${esc(t)}</span><button data-voir>Voir</button><button aria-label="Fermer">✕</button>`; a.onclick = e => { const b = e.target.closest("button"); if (!b) return; a.remove(); if (b.dataset.voir !== undefined) vaVoir(); }; document.body.appendChild(a); }
+async function veille() {
+  if (!REG.suivi || !SES || !rockDb() || document.hidden || !navigator.onLine) return; await charge(true); const M = D.moi; if (!M) return;
+  const n = M.publiees.reduce((s, o) => s + o.demandes.filter(d => d.etat === "attente").length, 0), c = M.demandees.filter(o => o.annulee || o.etat !== "attente"), cle = JSON.stringify([M.publiees.map(o => o.demandes.map(d => d.id + d.etat)), M.demandees.map(o => [o.id, o.etat, o.annulee, o.heure, o.rdv])]);
+  if (cle === REG.vu) return; REG.vu = cle; garde(); if (TAB === "social" && !document.getElementById("left").classList.contains("hidden") || !dlg.hidden) return;
+  if (n) avis(n > 1 ? n + " personnes veulent se joindre à votre sortie" : "Une personne veut se joindre à votre sortie"); else if (c.length) avis("Du nouveau sur une sortie que vous avez demandée");
+}
+setInterval(veille, 300000); setTimeout(veille, 3000); document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - D.t > 60000) veille(); });
+
+// ---------- branchements (sans modifier le reste de l'appli) ----------
+{ const _r = renderPanel; renderPanel = function () { _r(); if (TAB === "social" && rockDb()) { greffe(); charge(); } }; }
+function bouton() {   // sous le plan de la sortie, une fois celle-ci calculée
+  const z = document.querySelector("#sortie .so-s"), S = window.SORTIE && SORTIE.S; if (!z || z.querySelector(".sp-pub") || !rockDb() || !S || S.vue !== "plan" || !S.R || S.R.rien) return;
+  const b = document.createElement("button"); b.className = "sp-pub"; b.type = "button"; b.textContent = "Rendre ma sortie publique"; b.onclick = e => { e.stopPropagation(); publier(); }; const l = [...z.querySelectorAll(".so-fine")].pop(); if (l && l.parentNode === z) z.insertBefore(b, l); else z.append(b);
+}
+{ const s = document.getElementById("sortie"); if (s) new MutationObserver(bouton).observe(s, { childList:true, subtree:true }); }
+return { D, charge, veille, publier, secteur, vaVoir };
+})() : null;
+</script>
+<!-- ======================= SORTIES PUBLIQUES : fin ======================= -->
 </body>
 </html>
