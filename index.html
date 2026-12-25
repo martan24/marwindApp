@@ -279,6 +279,18 @@
   .th-rues { background:repeating-linear-gradient(45deg,#f4efe6 0 7px,#e9dfcf 7px 9px), #f4efe6; box-shadow:inset -30px -20px 0 #b9d3e6; }
   .th-carto { background:linear-gradient(135deg,#f2efe9 0 45%,#d4e4ec 46%); }
   .th-osm { background:linear-gradient(135deg,#f2efe9 0 30%,#cde5c3 31% 45%,#aad3df 46%); }
+  .mwl-views { grid-template-columns:repeat(4,1fr); gap:6px; } .mwl-views .mwl-th { height:48px; } .mwl-views small { font-size:9.5px; line-height:1.2; }
+  .th-vnormal { background:radial-gradient(circle at 78% 24%, #FFD400 0 22%, transparent 23%), linear-gradient(160deg,#dbe9f4,#8fc0e6 60%,#2f72b8); }
+  .th-vwind { background:repeating-linear-gradient(115deg, transparent 0 9px, rgba(255,255,255,.75) 9px 11px), linear-gradient(135deg,#3b82c4,#41b6a0 35%,#e6c84a 65%,#d0603e); }
+  .th-vdepth { background:repeating-radial-gradient(circle at 20% 15%, transparent 0 9px, rgba(23,60,86,.5) 9px 10px), linear-gradient(135deg,#d6eef7,#7cc0e0 45%,#2b6ea8 80%,#173C56); }
+  .th-vfish { background:radial-gradient(circle at 30% 35%, #e0457b 0 14%, #e0603e 15% 26%, transparent 40%), radial-gradient(circle at 72% 70%, #e0603e 0 12%, transparent 30%), linear-gradient(135deg,#3f7fc0,#5aa9d6); }
+  body.calques #qa, body.calques .fab { visibility:hidden; } @media (max-width:799px) { body.calques #mvBar, body.calques .leaflet-bottom { visibility:hidden; } } .wvlegend:empty { display:none; } .mwl-grid { align-items:start; }
+  .mwl-set { margin-top:10px; font-size:13px; } .mwl-set:empty { display:none; } .mwl-set summary { cursor:pointer; font-weight:700; padding:8px 0; } .mwl-set select { width:100%; }
+  #mvBar { position:absolute; z-index:1001; left:10px; right:76px; bottom:10px; max-width:460px; min-height:56px; display:flex; align-items:center; gap:10px; padding:6px 12px 6px 8px; background:#fff; color:var(--navy); border-radius:16px; box-shadow:0 3px 14px rgba(23,60,86,.3); }
+  #mvBar[hidden], #mvBar [hidden] { display:none; } #mvBar div { flex:1; min-width:0; } #mvBar b { display:block; font-size:14px; } #mvBar input { width:100%; margin:4px 0 0; padding:0; accent-color:var(--turqd); display:block; }
+  #mvBar button { border:0; cursor:pointer; background:var(--mist); color:var(--navy); border-radius:12px; min-width:44px; min-height:44px; font:700 13px Inter,system-ui,sans-serif; padding:0 8px; }
+  #mapwrap.mvbar .leaflet-bottom { margin-bottom:70px; } #mapwrap.mvbar #sortieBtn, #mapwrap.mvbar #sortieAnn { bottom:134px; } body.dk #mvBar { background:#11232F; color:#C3D3DC; } body.dk #mvBar button { background:#24506F; color:#DCE7EC; }
+  body.navmode #mvBar, body.sortie #mvBar { display:none; }
   .mwl-h2 { font-size:13px; font-weight:700; margin:14px 0 6px; padding-top:12px; border-top:1px solid var(--mist); }
   .mwl-o { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; cursor:pointer; } .mwl-o b { display:block; font-size:13px; } .mwl-o small { display:block; font-size:11px; color:var(--muted); }
   input.sw { appearance:none; -webkit-appearance:none; width:44px !important; height:26px; min-height:0 !important; padding:0; border:none; border-radius:99px; background:#C9D6D8; position:relative; cursor:pointer; flex:none; transition:background .15s; box-shadow:none !important; }
@@ -537,6 +549,7 @@ const MWI = (() => {
       <button id="clearRoute" onclick="clearAllRoutes()" title="Effacer le routage et naviguer librement">✕ Effacer le routage</button>
       <div id="hud" hidden></div>
       <div id="map"></div>
+      <div id="mvBar" hidden role="group" aria-label="Heure affichée sur la carte"><button data-p aria-label="Faire défiler les heures">▶️</button><div><b></b><input type="range" min="0" max="48" step="1" value="0" aria-label="Heure affichée"></div><button data-n>Maintenant</button></div>
       <div id="navx"><button id="navRecenter" hidden onclick="navFollow(true)">◎ Recentrer</button><button id="navQuit" onclick="navMode(false)">✕ Quitter la navigation</button></div>
       <div id="qa"><div id="qaMenu" hidden></div><button id="qaBtn" aria-label="Actions rapides" title="Actions rapides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <button id="fabLoc" class="fab" onclick="locateMe()" title="Ma position" aria-label="Ma position">📍</button>
@@ -1142,17 +1155,6 @@ async function meteoDiag() {
   await get("Vent, 3 points à la fois (carte des flèches)", `https://api.open-meteo.com/v1/forecast?latitude=${P.lat},${P.lat + 0.3},${P.lat - 0.3}&longitude=${P.lon},${P.lon},${P.lon}&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&timezone=auto&forecast_days=3${mp}`, j => Array.isArray(j) ? `${j.length} points reçus ; ` + hv(j[0].hourly) : "réponse inattendue (pas une liste de points)");
   await get("Houle / niveau marin", `https://marine-api.open-meteo.com/v1/marine?latitude=${P.lat}&longitude=${P.lon}&hourly=wave_height,sea_level_height_msl&forecast_days=3&timezone=auto`, j => { const w = (j.hourly.wave_height || []).filter(x => x !== null).length, t = (j.hourly.sea_level_height_msl || []).filter(x => x !== null).length; return `${w} valeurs de houle, ${t} de niveau de mer` + (w ? "" : " (point trop près de la côte pour le modèle de houle ?)"); });
   D.lines.push("ℹ️ Marées : calcul local (hors ligne), indépendant d'Open-Meteo."); D.busy = false; renderPanel();
-}
-// défilement automatique des heures : les flèches de courant (et le vent, la marée) évoluent au fil de la marée
-function meteoStop() { clearInterval(METEO.play); METEO.play = 0; if (TAB === "meteo") renderPanel(); }
-function meteoPlay() {
-  const D = METEO.data; if (!D) return; if (!CUR.on) curSet(true);
-  const max = Math.min(71, D.wind.length - 1);
-  METEO.play = setInterval(() => {
-    const hh = document.getElementById("mHour"); if (TAB !== "meteo" || !hh || !METEO.data) { meteoStop(); return; }
-    hh.value = METEO.hour >= max ? 0 : METEO.hour + 1; hh.oninput({ target:hh });
-  }, 900);
-  renderPanel();
 }
 function clearWind() { METEO.windAuto = false; wvOff(); windLayers.forEach(l => map.removeLayer(l)); windLayers = []; renderPanel(); }
 // les flèches suivent la zone affichée : on recharge quand on sort de la zone chargée ou qu'on change nettement de zoom
@@ -1905,7 +1907,7 @@ async function fishNew(file) {
 }
 function fishPlace() {   // repositionner en touchant la carte
   const d = FISH.draft; if (!d) return; FISH.placing = true; flashBanner("📍 Touchez la carte à l'endroit exact de la prise");
-  const narrow = window.innerWidth < 800; if (narrow) $("#left").classList.add("hidden"); setTimeout(() => map.invalidateSize(), 60);
+  sheetSet("closed"); setTimeout(() => map.invalidateSize(), 60);
   map.once("click", e => { FISH.placing = false; d.lat = e.latlng.lat; d.lon = e.latlng.lng; d.posSrc = "placée sur la carte"; if ($("#left").classList.contains("hidden")) togglePanel(); fishUi(); fishEnv(d); });
 }
 async function fishSave() {
@@ -1921,7 +1923,7 @@ async function fishSave() {
 function fishEdit(id) { const r = FISH.list.find(x => x.id === id); if (!r) return; FISH.draft = Object.assign({}, r, { userSp:true }); FISH.view = null; fishUi(); }
 async function fishDelete(id) { if (!confirm("Supprimer cette prise ?")) return; try { await fDelRec(id); } catch (e) {} FISH.list = FISH.list.filter(x => x.id !== id); FISH.all = FISH.all.filter(x => x.id !== id); FISH.view = null; fishMarkers(); fishUi(); }
 function fishOpen(id) { FISH.view = id; FISH.draft = null; goTab("fish"); if ($("#left").classList.contains("hidden")) togglePanel(); const el = document.getElementById("panel"); if (el) el.scrollTop = 0; }
-function fishShow(id) { const r = FISH.list.find(x => x.id === id); if (!r) return; if (window.innerWidth < 800) $("#left").classList.add("hidden"); setTimeout(() => { map.invalidateSize(); map.setView([r.lat, r.lon], Math.max(map.getZoom(), 14), { animate:true }); if (!map.hasLayer(FISH.layer)) FISH.layer.addTo(map); if (FISH.mk[id]) FISH.mk[id].openPopup(); }, 80); }
+function fishShow(id) { const r = FISH.list.find(x => x.id === id); if (!r) return; sheetSet("closed"); setTimeout(() => { map.invalidateSize(); map.setView([r.lat, r.lon], Math.max(map.getZoom(), 14), { animate:true }); if (!map.hasLayer(FISH.layer)) FISH.layer.addTo(map); if (FISH.mk[id]) FISH.mk[id].openPopup(); }, 80); }
 function fishMarkers() {
   FISH.layer.clearLayers(); FISH.mk = {}; if (!map.getPane("fish")) map.createPane("fish").style.zIndex = 650;
   FISH.list.forEach(r => {
@@ -1971,21 +1973,20 @@ function fishUi() {
       <button class="btn" style="margin-top:8px" onclick="fishShow('${r.id}')">🗺️ Voir sur la carte</button>
       <div style="display:flex;gap:6px;margin-top:4px"><button class="btn" style="background:#5E7A8C" onclick="fishEdit('${r.id}')">✏️ Modifier</button><button class="btn" style="background:#B3412F" onclick="fishDelete('${r.id}')">🗑️ Supprimer</button></div></div>`;
   } else {
-    h += zoneCardHtml();
     h += `<div class="card"><h3>🎣 Pêche</h3>
-      <button class="btn" onclick="fishPickFile(true)">📸 Photographier une prise</button><button class="btn" style="background:#5E7A8C;margin-top:4px" onclick="fishPickFile(false)">🖼️ Choisir une photo de la galerie</button></div>`;
+      <button class="btn" onclick="fishPickFile(true)">📸 Photographier une prise</button><button class="btn" style="background:#5E7A8C;margin-top:4px" onclick="fishPickFile(false)">🖼️ Choisir une photo de la galerie</button><button class="btn" style="background:#5E7A8C;margin-top:4px" onclick="sheetSet('closed');mvSet('fish');MV.open(true)">🎯 Voir la carte des coins de pêche</button></div>`;
     const ins = fishInsights();
     if (ins.length) h += `<div class="card"><h3>🧭 Où retourner</h3>${ins.map(x => `<div style="font-size:12px;margin:6px 0"><b>${esc(x.k)}</b> (${x.n} prises) : ${x.parts.map(esc).join(" · ")}<br>📍 Meilleur coin : ${x.best.length} prise${x.best.length > 1 ? "s" : ""} ${esc(x.bp)} <a href="#" onclick="fishShow('${x.best[0].id}');return false" style="color:#173C56">voir</a></div>`).join("")}</div>`;
     h += FISH.list.length ? `<div class="muted nt" style="font-size:12px;margin:8px 4px 4px">${FISH.list.length} prise${FISH.list.length > 1 ? "s" : ""}, de la plus récente à la plus ancienne</div>` +
       FISH.list.map(r => `<div class="card" style="display:flex;gap:10px;cursor:pointer;padding:8px" onclick="fishOpen('${r.id}')"><img src="${fUrl(r, "thumb")}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;flex:none"><div style="min-width:0"><b>${esc(r.species)}</b>${r.size ? " · " + r.size + " cm" : ""}<br><span style="font-size:11px" class="muted">${fDate(r.ts)}</span><br><span style="font-size:11px">${esc(fPlace(r.lat, r.lon))}</span><br><span style="font-size:11px" class="muted">${chips(r)}</span></div></div>`).join("")
       : (FISH.ready ? `<div class="muted" style="text-align:center;margin:20px">Aucune prise pour l'instant.</div>` : "");
   }
-  p.innerHTML = h; p.scrollTop = keep; zoneBind(p);
+  p.innerHTML = h; p.scrollTop = keep;
   const ts = p.querySelector("#fTs"); if (ts) ts.onchange = () => { const v = new Date(ts.value).getTime(); if (isFinite(v) && FISH.draft) { FISH.draft.ts = v; fishEnv(FISH.draft); } };
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.26d";
+const APP_VERSION = "2026.12.26e";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -2079,7 +2080,7 @@ window.addEventListener("unhandledrejection", e => { DEV.log.unshift({ t:Date.no
 { const f0 = window.fetch.bind(window); window.fetch = (...a) => DEV.offline ? Promise.reject(new TypeError("hors ligne simulé (espace développeur)")) : f0(...a); }
 // ---- interface mobile : barre du bas, feuille coulissante, accès rapide ----
 
-const TABNAMES = { ais:"Bateaux (AIS)", navily:"Ports et mouillages", meteo:"Météo & marées", routage:"Routage", social:"Communauté", fonds:"Fonds marins", data:"Données hors ligne", fish:"Pêche", anc:"Alarme de mouillage", ia:"Assistant IA", more:"Menu", account:"Mon compte", dev:"Espace développeur" };
+const TABNAMES = { ais:"Bateaux (AIS)", navily:"Ports et mouillages", meteo:"Météo & marées", routage:"Routage", social:"Communauté", fonds:"À quelle heure ça passe ?", data:"Données hors ligne", fish:"Pêche", anc:"Alarme de mouillage", ia:"Assistant IA", more:"Menu", account:"Mon compte", dev:"Espace développeur" };
 const isMobile = () => window.innerWidth < 800;
 function sheetSet(st) {
   const L = $("#left"); L.classList.toggle("hidden", st === "closed"); L.classList.toggle("full", st === "full");
@@ -2096,7 +2097,7 @@ function sheetBind() {
   const h = $("#sheetH"); if (!h) return; let y0 = null;
   h.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; }, { passive:true });
   h.addEventListener("touchend", e => { if (y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; const full = $("#left").classList.contains("full");
-    if (dy > 50) sheetSet(full ? "half" : "closed"); else if (dy < -50) sheetSet("full"); else sheetSet(full ? "half" : "full"); }, { passive:true });
+    if (document.body.classList.contains("page")) return; if (dy > 50) sheetSet(full ? "half" : "closed"); else if (dy < -50) sheetSet("full"); else sheetSet(full ? "half" : "full"); }, { passive:true });
   $("#sheetClose").onclick = () => sheetSet("closed");
 }
 let MEMK = null;
@@ -2360,11 +2361,11 @@ async function rockDbSave() {
   devUi();
 }
 // ================== barre d'onglets personnalisable ==================
-const ALLTABS = { navily:["⚓", "Ports"], routage:["🧭", "Route"], meteo:["🌬️", "Météo"], fish:["🎣", "Pêche"], anc:["⚓", "Ancre"], ais:["🚢", "Bateaux"], fonds:["🌊", "Fonds"], social:["👥", "Communauté"], data:["📥", "Hors ligne"], ia:["🤖", "Assistant"], account:["👤", "Compte"], dev:["🛠️", "Dév"] };
+const ALLTABS = { navily:["⚓", "Ports"], routage:["🧭", "Route"], meteo:["🌬️", "Météo"], fish:["🎣", "Pêche"], anc:["⚓", "Ancre"], ais:["🚢", "Bateaux"], fonds:["⏱️", "Passage"], social:["👥", "Communauté"], data:["📥", "Hors ligne"], ia:["🤖", "Assistant"], account:["👤", "Compte"], dev:["🛠️", "Dév"] };
 const FAV_MAX = 5; let FAVS = ["navily", "routage", "meteo", "anc"];
 function favsLoad() { try { const a = JSON.parse(localStorage.getItem("marwind_favs") || "null"); if (Array.isArray(a)) FAVS = a.filter(x => ALLTABS[x]).slice(0, FAV_MAX); } catch (e) {} }
 function favsSave() { try { localStorage.setItem("marwind_favs", JSON.stringify(FAVS)); } catch (e) {} }
-const NAVICO = {anc:'<circle cx="12" cy="12" r="9" stroke-dasharray="3.2 2.6"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 12l5.5-4.5"/>',carte:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',navily:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 10h8"/><path d="M4 13a8 8 0 0 0 16 0"/>',routage:'<path d="M4 11l16-7-7 16-2-7z"/>',meteo:'<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3 3 0 0 0 7 18z"/><path d="M17 3v2M21.5 6.5l-1.5 1.5"/>',fish:'<path d="M3 12c3-5 9-6 13-3l5-3-1.5 6L21 18l-5-3c-4 3-10 2-13-3z"/><circle cx="8" cy="11" r=".8" fill="currentColor"/>',ais:'<path d="M3 15l2 5h14l2-5z"/><path d="M6 15V9h12v6M12 9V4"/>',fonds:'<path d="M2 8c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1M2 14c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1M2 20c2.5-2 5-2 7.5 0s5 2 7.5 0"/>',social:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',data:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',ia:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',account:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',dev:'<path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L3.5 17.5l3 3 5.8-5.8a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.4-.6-.6-2.4z"/>',more:'<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'};
+const NAVICO = {anc:'<circle cx="12" cy="12" r="9" stroke-dasharray="3.2 2.6"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 12l5.5-4.5"/>',carte:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',navily:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 10h8"/><path d="M4 13a8 8 0 0 0 16 0"/>',routage:'<path d="M4 11l16-7-7 16-2-7z"/>',meteo:'<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3 3 0 0 0 7 18z"/><path d="M17 3v2M21.5 6.5l-1.5 1.5"/>',fish:'<path d="M3 12c3-5 9-6 13-3l5-3-1.5 6L21 18l-5-3c-4 3-10 2-13-3z"/><circle cx="8" cy="11" r=".8" fill="currentColor"/>',ais:'<path d="M3 15l2 5h14l2-5z"/><path d="M6 15V9h12v6M12 9V4"/>',fonds:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6"/>',social:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',data:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',ia:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',account:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',dev:'<path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L3.5 17.5l3 3 5.8-5.8a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.4-.6-.6-2.4z"/>',more:'<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'};
 const navIco = n => NAVICO[n] ? `<svg class="nico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NAVICO[n]}</svg>` : "";
 function navBuild() {
   const items = [["carte", "🗺️", "Carte"], ...FAVS.filter(t => t !== "dev" || isDev()).map(t => [t, ALLTABS[t][0], ALLTABS[t][1]]), ["more", "⋯", "Plus"]];
@@ -2518,22 +2519,76 @@ function mwLayers(bases, overs) {
   const C = L.control({ position:"topright" });
   C.onAdd = () => {
     const w = L.DomUtil.create("div", "mwl"); L.DomEvent.disableClickPropagation(w); L.DomEvent.disableScrollPropagation(w);
-    w.innerHTML = `<button class="mwl-btn" title="Fonds de carte et calques" aria-label="Fonds de carte et calques">${MWL_ICO}</button><div class="mwl-pan" hidden><div class="mwl-h"><b>Fond de carte</b><button class="mwl-x" aria-label="Fermer">✕</button></div><div class="mwl-grid"></div><div class="mwl-h2">Calques</div><div class="mwl-ov"></div></div>`;
-    const pan = w.querySelector(".mwl-pan"), grid = w.querySelector(".mwl-grid"), ov = w.querySelector(".mwl-ov");
-    const draw = () => {
+    w.innerHTML = `<button class="mwl-btn" title="Fonds de carte et calques" aria-label="Fonds de carte et calques">${MWL_ICO}</button><div class="mwl-pan" hidden><div class="mwl-h"><b>Vue de la carte</b><button class="mwl-x" aria-label="Fermer">✕</button></div><div class="mwl-grid mwl-views"></div><div class="mwl-set"></div><div class="mwl-h2">Calques</div><div class="mwl-ov"></div><div class="mwl-h2">Fond de carte</div><div class="mwl-grid mwl-bases"></div></div>`;
+    const pan = w.querySelector(".mwl-pan"), grid = w.querySelector(".mwl-bases"), vg = w.querySelector(".mwl-views"), ov = w.querySelector(".mwl-ov"), st = w.querySelector(".mwl-set");
+    const on = ly => ly.get ? ly.get() : map.hasLayer(ly);
+    const draw = () => { const cv = mvCur();
+      vg.innerHTML = MV_LIST.map(([k, n, sub]) => `<button class="mwl-b${cv === k ? " on" : ""}" data-v="${k}"><span class="mwl-th th-v${k}"></span><span class="mwl-n">${n}</span><small>${sub}</small></button>`).join("");
       grid.innerHTML = bases.map(([k, n, sub, ly]) => `<button class="mwl-b${map.hasLayer(ly) ? " on" : ""}" data-k="${k}"><span class="mwl-th th-${k}"></span><span class="mwl-n">${n}</span>${sub ? `<small>${sub}</small>` : ""}</button>`).join("");
-      ov.innerHTML = overs.map(([k, n, sub, ly]) => `<label class="mwl-o"><span><b>${n}</b><small>${sub}</small></span><input type="checkbox" class="sw" data-o="${k}" ${map.hasLayer(ly) ? "checked" : ""}></label>`).join("");
+      ov.innerHTML = overs.map(([k, n, sub, ly]) => `<label class="mwl-o"><span><b>${n}</b><small>${sub}</small></span><input type="checkbox" class="sw" data-o="${k}" ${on(ly) ? "checked" : ""}></label>`).join("");
     };
-    const open = o => { pan.hidden = !o; w.classList.toggle("open", o); if (o) draw(); };
+    const regl = () => {   // réglages de la vue choisie
+      const v = mvCur(); if (st.contains(document.activeElement) && document.activeElement.type === "number") return;
+      if (v === "wind") { st.innerHTML = `<label class="flab">Modèle de prévision</label><select id="mvModel">${MODELS.map(x => `<option value="${x.id}" ${x.id === METEO.model ? "selected" : ""}>${x.label}</option>`).join("")}</select>${METEO.gridErr ? `<p style="font-size:12px;color:#C0392B;margin-top:6px">⚠️ Vent réel indisponible : ${esc(METEO.gridErr.slice(0, 120))}</p>` : ""}`; st.querySelector("#mvModel").onchange = e => { METEO.model = e.target.value; METEO.data = null; showWindOnMap(true); }; }
+      else if (v === "fish") { st.innerHTML = zoneCardHtml(); zoneBind(st); }
+      else { const o = v === "depth" || !!(st.querySelector("details") || {}).open; st.innerHTML = `<details ${o ? "open" : ""}><summary>Réglages des profondeurs</summary><div></div></details>`; bathyCtl(st.querySelector("div")); }
+    };
+    const open = o => { pan.hidden = !o; MV.pan = o; document.body.classList.toggle("calques", o); w.classList.toggle("open", o); if (o) { draw(); regl(); } mvBarre(); };
+    MV.open = open; MV.reglages = () => { if (!pan.hidden && !["wind", "fish"].includes(mvCur())) regl(); };
+    MV.redraw = () => { if (!pan.hidden) { draw(); regl(); } mvBarre(); };
+    vg.onclick = e => { e.stopPropagation(); const b = e.target.closest("[data-v]"); if (b) mvSet(b.dataset.v); };
     w.querySelector(".mwl-btn").onclick = () => open(pan.hidden);
     w.querySelector(".mwl-x").onclick = () => open(false);
-    grid.onclick = e => { const b = e.target.closest("[data-k]"); if (!b) return; const nb = bases.find(x => x[0] === b.dataset.k); if (!nb || map.hasLayer(nb[3])) return;
+    grid.onclick = e => { e.stopPropagation(); const b = e.target.closest("[data-k]"); if (!b) return; const nb = bases.find(x => x[0] === b.dataset.k); if (!nb || map.hasLayer(nb[3])) return;
       bases.forEach(x => { if (map.hasLayer(x[3])) map.removeLayer(x[3]); }); nb[3].addTo(map); map.fire("baselayerchange", { layer:nb[3], name:nb[1] }); draw(); };
-    ov.onchange = e => { const o = overs.find(x => x[0] === e.target.dataset.o); if (!o) return; if (e.target.checked) { o[3].addTo(map); map.fire("overlayadd", { layer:o[3], name:o[1] }); } else { map.removeLayer(o[3]); map.fire("overlayremove", { layer:o[3], name:o[1] }); } };
+    ov.onchange = e => { const o = overs.find(x => x[0] === e.target.dataset.o); if (!o) return; if (o[3].set) { o[3].set(e.target.checked); return; } if (e.target.checked) { o[3].addTo(map); map.fire("overlayadd", { layer:o[3], name:o[1] }); } else { map.removeLayer(o[3]); map.fire("overlayremove", { layer:o[3], name:o[1] }); } };
     map.on("click", () => open(false));
     return w;
   };
   C.addTo(map);
+}
+// ---- vues de la carte (bouton calques) : normale, vent, profondeurs, coins de pêche ----
+var MV_LIST = [["normal", "Normale", "carte du moment"], ["wind", "Vent", "force et sens"], ["depth", "Profondeurs", "couleurs + isobathes"], ["fish", "Pêche", "coins à poisson"]];
+var MV = { depth:false, prevBase:null, saved:null, redraw:null, reglages:null, open:null, pan:false, bar:false, h:0, play:0 };   // h : heures d'avance affichées sur la carte
+// ---- barre des heures : une seule heure pour tout ce qui bouge sur la carte (vent, courant, marée sur les fonds, coins de pêche) ----
+function mvBarreOn() { return MV.bar || MV.h > 0 || WV.on || ZONE.on; }
+let mvTb = 0;
+function mvHeure(h, fin) {
+  MV.h = h; ZONE.h = h; BATHY.off = h; mvSync(); curDraw();
+  if (fin && BATHY.on && BATHY.mode === "nav" && BATHY.tide) { clearTimeout(mvTb); mvTb = setTimeout(() => { if (BATHY.layer) bathyBuild(); else bathyEnsure(); }, 150); }
+  if (ZONE.on) zoneCompute(); mvBarre();
+}
+function mvSync() { METEO.hour = new Date().getHours() + MV.h; if (METEO.grid && METEO.windAuto) drawWindArrows(); }   // les prévisions commencent à minuit, heure locale
+function mvBarre() {
+  const b = document.getElementById("mvBar"); if (!b) return; const on = mvBarreOn(); b.hidden = !on; document.getElementById("mapwrap").classList.toggle("mvbar", on); if (!on) { clearInterval(MV.play); MV.play = 0; return; }
+  const t = new Date(Date.now() + MV.h * 36e5); b.querySelector("b").textContent = MV.h ? t.toLocaleString("fr-FR", { weekday:"short", hour:"2-digit" }) + " (+" + MV.h + " h)" : "Maintenant";
+  b.querySelector("input").value = MV.h; const p = b.querySelector("[data-p]"); p.textContent = MV.play ? "⏸" : "▶️"; p.setAttribute("aria-label", MV.play ? "Arrêter le défilement" : "Faire défiler les heures"); b.querySelector("[data-n]").hidden = !MV.h;
+}
+function mvBarreInit() {
+  const b = document.getElementById("mvBar"), i = b.querySelector("input"); L.DomEvent.disableClickPropagation(b); L.DomEvent.disableScrollPropagation(b); let raf = 0;
+  i.oninput = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => mvHeure(+i.value)); }; i.onchange = () => mvHeure(+i.value, true);
+  b.querySelector("[data-n]").onclick = () => { clearInterval(MV.play); MV.play = 0; mvHeure(0, true); };
+  b.querySelector("[data-p]").onclick = () => { if (MV.play) { clearInterval(MV.play); MV.play = 0; } else MV.play = setInterval(() => { if (!document.hidden) mvHeure(MV.h >= 48 ? 0 : MV.h + 1, true); }, 1000); mvBarre(); };
+}
+function mvCur() { return WV.on ? "wind" : ZONE.on ? "fish" : MV.depth ? "depth" : "normal"; }
+function mvDepthOff() {
+  if (!MV || !MV.depth) return; MV.depth = false;
+  if (MV.saved) { BATHY.on = MV.saved.on; BATHY.iso = MV.saved.iso; MV.saved = null; }
+  if (MV.prevBase && BASEL[MV.prevBase]) setBase(MV.prevBase); MV.prevBase = null;
+  bathyBuild(); if (BATHY.open) bathyUi();
+}
+function mvSet(v) {
+  if (!map || v === mvCur()) { if (MV.redraw) MV.redraw(); return; }
+  if (WV.on || METEO.windAuto) clearWind();
+  if (ZONE.on) zoneOff();
+  mvDepthOff();
+  if (v === "wind") { mvSync(); showWindOnMap(true); }
+  else if (v === "fish") { ZONE.pin = true; ZONE.h = MV.h; zoneOn(); }
+  else if (v === "depth") {
+    MV.depth = true; MV.saved = { on:BATHY.on, iso:BATHY.iso }; MV.prevBase = wvPrevBase();
+    BATHY.on = true; BATHY.iso = true; if (BASEL && BASEL.clair) setBase("clair"); bathyBuild(); if (BATHY.open) bathyUi();
+  }
+  if (MV.redraw) MV.redraw();
 }
 // ================== bandeau « en mer » : vent, marée, bateau (vitesse/cap GPS), prochain point ==================
 const HUD = { on:true, pos:null, gps:null, watch:null, met:null, metAt:0, metKey:"", tide:null, tideKey:"" };
@@ -3001,7 +3056,7 @@ function initMap() {
   // CARTO / OSM refusent parfois les requêtes sans origine (page ouverte depuis un fichier, aperçu intégré) et renvoient une tuile grise : on la détecte et on bascule
   map.on("baselayerchange", e => { for (const n in BASEL) if (BASEL[n] === e.layer) { try { localStorage.setItem("marwind_base", n); } catch (x) {} } if (e.layer === osm || e.layer === carto) planCheck(e.layer); });
   mwLayers([["uni", "Carte marine", "hors ligne", uni], ["clair", "Plan clair", "idéal profondeurs", clair], ["planign", "Plan IGN", "", planign], ["orthoign", "Photo IGN", "aérienne", orthoign], ["sat", "Satellite", "", sat], ["rues", "Plan rues", "Esri", rues], ["carto", "Plan CARTO", "", carto], ["osm", "Plan OSM", "", osm]],
-    [["seamark", "Balises OpenSeaMap", "Bouées, chenaux, phares", seamark], ["fish", "Mes prises", "Mon carnet de pêche", FISH.layer]]);
+    [["seamark", "Balises OpenSeaMap", "Bouées, chenaux, phares", seamark], ["fish", "Mes prises", "Mon carnet de pêche", FISH.layer], ["cur", "Courants", "Flèches de courant de marée", { get:() => CUR.on, set:on => curSet(on) }], ["hr", "Barre des heures", "Avancer le vent, le courant et la marée", { get:mvBarreOn, set:on => { MV.bar = on; if (!on) mvHeure(0, true); mvBarre(); } }]]);
   L.control.scale({ metric:true, imperial:false }).addTo(map);
   setTimeout(() => { try { const c = JSON.parse(localStorage.getItem("marwind_trk_cur") || "null"); if (c && c.pts) { TRK.cur = c; TRK.on = true; trkGpsRestart(); trkDraw(); trkWake(); } } catch (e) {} }, 400);
   setTimeout(nativeUpdate, 2500); setTimeout(() => { hudInit(); qaInit(); ancInit(); map.on("dragstart", () => { if (NAV.on) navFollow(false); }); }, 300); favsLoad(); aisLoad(); navBuild(); aisInit(); sheetBind(); authChrome(); window.addEventListener("resize", authChrome);
@@ -3013,24 +3068,22 @@ function initMap() {
   map.on("zoomend", () => { document.getElementById("map").classList.toggle("zoomed", anchVisible()); });
   map.on("click", e => {
     if (PASS.pick) { passPick(e.latlng); return; }
+    if (METEO.pick) { const mar = METEO.pick === "marees"; METEO.pick = false; setMeteoPoint(e.latlng.lat, e.latlng.lng, "Point sélectionné sur la carte", "map"); goTab("meteo"); if ($("#left").classList.contains("hidden")) togglePanel(); if (mar && ACCUEIL) ACCUEIL.marees(); return; }
     if (BATHY.sound) { bathySound(e.latlng); return; }
     if (ROUTE.pick && RMODE === "auto") { routePickAt(e.latlng); return; }
     if (RMODE === "manual" && MANUAL.on) {
       addManualPoint(e.latlng.lat, e.latlng.lng);
     }
-    else if (TAB === "meteo") {
-      setMeteoPoint(e.latlng.lat, e.latlng.lng, "Point sélectionné sur la carte", "map");
-    }
   });
   map.on("moveend", windViewSync);
-  rocksInit(); curInit();
+  rocksInit(); curInit(); mvBarreInit();
 }
 
 
 // ================== PROFONDEURS : code couleur, isobathes et sonde (EMODnet Bathymetry, grille ~115 m, référence LAT) ==================
 let BASEL = null;
 const EMOD = "https://ows.emodnet-bathymetry.eu/wms", EMOD_WCS = "https://ows.emodnet-bathymetry.eu/wcs";
-const BATHY = { get open() { return typeof TAB !== "undefined" && (TAB === "fonds" || TAB === "data"); }, set open(v) {}, on:(() => { try { return localStorage.getItem("marwind_bathy") !== "0"; } catch (e) { return true; } })(), mode:"pale", op:0.8, iso:false, sound:false, tide:true, layer:null, isoL:null, isoG:null, navOv:null, rend:null, pseq:0, hid:null, draft:1.8, pilot:0.3, nErr:0, hNow:0, st:"", fail:false, el:null, grid:null, tok:0, msg:"", step:0 };
+const BATHY = { get open() { return typeof TAB !== "undefined" && (TAB === "fonds" || TAB === "data" || !!(MV && MV.pan)); }, set open(v) {}, on:(() => { try { return localStorage.getItem("marwind_bathy") !== "0"; } catch (e) { return true; } })(), mode:"pale", op:0.8, iso:false, sound:false, tide:true, layer:null, isoL:null, isoG:null, navOv:null, rend:null, pseq:0, hid:null, draft:1.8, pilot:0.3, nErr:0, hNow:0, st:"", fail:false, el:null, grid:null, tok:0, msg:"", step:0 };
 try { const d = parseFloat(localStorage.getItem("marwind_draft")); if (d > 0.3 && d < 8) BATHY.draft = d; } catch (e) {}
 // marge d'eau sous la quille (m) → couleur ; le dernier palier (null) = moins que le tirant d'eau
 function navc() {   // 4 couleurs seulement, calées sur VOTRE marge de sécurité (eau sous la quille = marée + profondeur – tirant d'eau)
@@ -3376,52 +3429,41 @@ function bathyOfflineBind(d) {
   const dl = (id, fn) => { const b = d.querySelector(id); if (b) b.onclick = fn; };
   dl("#bDlB", () => bathyDownload(...BPRE.bret)); dl("#bDlF", () => { if (confirm("Télécharger toute la façade Manche + Atlantique ? (~40 Mo, quelques minutes)")) bathyDownload(...BPRE.fac); }); dl("#bDlM", () => { if (confirm("Télécharger la Méditerranée et la Corse ? (~20 Mo, quelques minutes)")) bathyDownload(...BPRE.med); }); dl("#bDlX", () => { if (confirm("Effacer les fonds marins hors ligne ?")) bathyOfflineClear(); });
 }
-function bathyHrTxt() { const o = BATHY.off || 0, d = new Date(Date.now() + o * 36e5); return (o ? "🕒 " + passHm(d.getTime()) + (d.getDate() !== new Date().getDate() ? " demain" : "") + " (dans " + passDur(o * 60) + ")" : "🕒 Maintenant") + (BATHY.st ? " · marée " + passM(BATHY.hNow) + " m" : ""); }
 function bathyUi() {
   const c = BATHY.el;   // sur la carte : simple bouton qui ouvre l'onglet « Fonds » du volet (utilisable au doigt sur smartphone)
-  if (c) { c.innerHTML = `<button class="bt" id="bOpen">🌊 Profondeurs${BATHY.on || BATHY.iso ? " ✓" : ""}</button>`; c.querySelector("#bOpen").onclick = () => { if ($("#left").classList.contains("hidden")) togglePanel(); goTab("fonds"); }; }
+  if (c) { c.innerHTML = `<button class="bt" id="bOpen">🌊 Profondeurs${BATHY.on || BATHY.iso ? " ✓" : ""}</button>`; c.querySelector("#bOpen").onclick = () => { if (MV.open) MV.open(true); }; }
+  if (MV && MV.reglages) MV.reglages();
   if (TAB === "data") { dataUi(); return; }
   if (TAB !== "fonds") return;
-  const d = $("#panel"), keepScroll = d.scrollTop;
+  const d = $("#panel"), keepScroll = d.scrollTop; d.innerHTML = `<div id="passWrap"></div>`;
+  const pw = d.querySelector("#passWrap"); try { pw.innerHTML = passHtml(); passBind(pw); } catch (e) { pw.innerHTML = ""; console.error(e); }
+  d.scrollTop = keepScroll;
+}
+function bathyCtl(d) {   // réglages de la carte des fonds, dans le bouton calques
   const nav = BATHY.mode === "nav", pale = BATHY.mode === "pale";
   const legend = !BATHY.on ? "" : pale
     ? `<div class="nt" style="margin-top:6px">${CARTE.map(([l, c]) => `<div class="lg"><i style="background:${c};border:1px solid #64748b"></i>${l}</div>`).join("")}</div>`
     : nav
     ? `<div style="margin-top:6px">${navc().map(([m, c, l]) => `<div class="lg"><i style="background:${c}"></i>${l}</div>`).join("")}<div class="lg"><i style="background:${NAV_DRY[1]}"></i>${NAV_DRY[0]}</div><div class="muted nt" style="font-size:10px;margin-top:4px">Tirant d'eau ${BATHY.draft.toFixed(1)} m + marge de sécurité ${BATHY.pilot.toFixed(1)} m${BATHY.tide ? (BATHY.st ? " + marée " + (BATHY.hNow >= 0 ? "+" : "") + BATHY.hNow.toFixed(1) + " m (" + esc(BATHY.st) + (BATHY.off ? ", à " + passHm(Date.now() + BATHY.off * 36e5) : ", maintenant") + ")" : " (aucune station proche : marée ignorée)") : " · à basse mer (LAT)"}.</div></div>`
     : "";
-  d.innerHTML = `<div id="passWrap"></div><div class="bathyctl" style="width:auto;max-height:none;overflow:visible;border:none;background:none;padding:0;box-shadow:none;font-size:13px"><b>🌊 Carte des fonds</b>
+  d.innerHTML = `<div class="bathyctl" style="width:auto;max-height:none;overflow:visible;border:none;background:none;padding:0;box-shadow:none;font-size:13px">
     <label><input type="checkbox" id="bOn" ${BATHY.on ? "checked" : ""}> Code couleur des fonds</label>
     <label style="margin-left:18px"><input type="radio" name="bm" value="pale" ${pale ? "checked" : ""}> Carte marine : terre unie, fonds &lt; 50 m en détail</label>
     <label style="margin-left:18px"><input type="radio" name="bm" value="nav" ${nav ? "checked" : ""} ${BATHY.fail ? "disabled" : ""}> Navigation : où ça passe (tirant d'eau + marée)</label>
-    ${nav ? `<div style="margin-left:18px"><label>Tirant d'eau <input type="number" id="bDraft" min="0.3" max="8" step="0.1" value="${BATHY.draft}"> m</label><label>Marge de sécurité <input type="number" id="bPilot" min="0" max="3" step="0.1" value="${BATHY.pilot}"> m</label><label><input type="checkbox" id="bTide" ${BATHY.tide ? "checked" : ""}> avec la marée</label>${BATHY.tide ? `<label>Heure affichée <input type="range" id="bHr" min="0" max="24" step="0.25" value="${BATHY.off || 0}"></label><div style="font-size:13px;font-weight:700;margin:-2px 0 4px" id="bHrL">${bathyHrTxt()}</div>` : ""}</div>` : ""}
+    ${nav ? `<div style="margin-left:18px"><label>Tirant d'eau <input type="number" id="bDraft" min="0.3" max="8" step="0.1" value="${BATHY.draft}"> m</label><label>Marge de sécurité <input type="number" id="bPilot" min="0" max="3" step="0.1" value="${BATHY.pilot}"> m</label><label><input type="checkbox" id="bTide" ${BATHY.tide ? "checked" : ""}> avec la marée</label></div>` : ""}
     ${legend}
     <label>Opacité <input type="range" id="bOp" min="0.2" max="1" step="0.05" value="${BATHY.op}"></label>
     <label><input type="checkbox" id="bIso" ${BATHY.iso ? "checked" : ""}> Isobathes (précision selon le zoom)</label>
     <label><input type="checkbox" id="bSnd" ${BATHY.sound ? "checked" : ""}> 📏 Sonde : cliquer = profondeur ici</label>
-    <label><input type="checkbox" id="bCur" ${CUR.on ? "checked" : ""}> ➶ Flèches de courant (sens + force)</label>
-    <div style="margin:4px 0;display:flex;gap:4px;align-items:center"><span class="muted" style="font-size:11px">Fond :</span>
-      <button class="bt" data-base="uni" style="width:auto;padding:3px 8px;font-size:11px;background:#5E7A8C">Aucun fond</button>
-      <button class="bt" data-base="planign" style="width:auto;padding:3px 8px;font-size:11px;background:#5E7A8C">Plan IGN</button>
-      <button class="bt" data-base="clair" style="width:auto;padding:3px 8px;font-size:11px;background:#5E7A8C">Plan clair</button>
-      <button class="bt" data-base="rues" style="width:auto;padding:3px 8px;font-size:11px;background:#5E7A8C">Rues</button>
-      <button class="bt" data-base="sat" style="width:auto;padding:3px 8px;font-size:11px;background:#5E7A8C">Satellite</button></div>
-    ${BATHY.msg ? `` : ""}
-    ${bathyOfflineHtml()}
     </div>`;
-  bathyOfflineBind(d);
-  const pw = d.querySelector("#passWrap"); try { pw.innerHTML = passHtml(); passBind(pw); } catch (e) { pw.innerHTML = ""; console.error(e); }
   d.querySelector("#bOn").onchange = e => { BATHY.on = e.target.checked; try { localStorage.setItem("marwind_bathy", BATHY.on ? "1" : "0"); } catch (x) {} bathyBuild(); bathyUi(); };
   d.querySelectorAll("input[name=bm]").forEach(r => r.onchange = e => { BATHY.mode = e.target.value; BATHY.on = true; bathyBuild(); bathyUi(); });
   const bp = d.querySelector("#bPilot"); if (bp) bp.onchange = e => { const v = parseFloat(e.target.value); if (v >= 0 && v <= 3) { BATHY.pilot = v; try { localStorage.setItem("marwind_pilot", String(v)); } catch (x) {} } bathyBuild(); bathyUi(); };
   const bd = d.querySelector("#bDraft"); if (bd) bd.onchange = e => { const v = parseFloat(e.target.value); if (v > 0.3 && v < 8) { BATHY.draft = v; try { localStorage.setItem("marwind_draft", String(v)); } catch (x) {} } bathyBuild(); bathyUi(); };
   const bt = d.querySelector("#bTide"); if (bt) bt.onchange = e => { BATHY.tide = e.target.checked; bathyBuild(); bathyUi(); };
-  const bh = d.querySelector("#bHr"); if (bh) { bh.oninput = e => { BATHY.off = +e.target.value; const l = d.querySelector("#bHrL"); if (l) l.textContent = bathyHrTxt(); }; bh.onchange = () => { if (BATHY.layer) bathyBuild(); else bathyEnsure(); }; }
   d.querySelector("#bOp").oninput = e => { BATHY.op = +e.target.value; if (BATHY.layer) BATHY.layer.setOpacity(BATHY.op); if (BATHY.navOv) BATHY.navOv.setOpacity(BATHY.op); };
   d.querySelector("#bIso").onchange = e => { BATHY.iso = e.target.checked; bathyBuild(); bathyUi(); };
-  d.querySelector("#bCur").onchange = e => curSet(e.target.checked);
   d.querySelector("#bSnd").onchange = e => { BATHY.sound = e.target.checked; document.querySelector("#map").classList.toggle("soundmode", BATHY.sound); };
-  d.querySelectorAll("[data-base]").forEach(b => b.onclick = () => setBase(b.dataset.base));
-  d.scrollTop = keepScroll;
 }
 // tuile test (côte du Morbihan) lue dans un canvas : une vraie tuile de plan est colorée, la tuile « accès refusé » est grise
 function planCheck(layer) {
@@ -3930,7 +3972,7 @@ function declutterLabels(cand) {
 // Sources : profondeurs EMODnet Bathymetry (grille déjà utilisée par l'onglet Fonds), nature des fonds EMODnet Geology (Folk 5 classes),
 // courants + houle + température de l'eau Open-Meteo Marine (modèle Météo-France, marée incluse), vent/pression Open-Meteo, marée harmonique hors ligne.
 // Règles indicatives (savoir-faire de pêcheurs), pas une vérité scientifique : les seuils sont faciles à ajuster ci-dessous.
-var ZONE = { on:false, want:(() => { try { return localStorage.getItem("marwind_zone") !== "0"; } catch (e) { return true; } })(), sp:(() => { try { return localStorage.getItem("marwind_zone_sp") || "bar"; } catch (e) { return "bar"; } })(),
+var ZONE = { on:false, sp:(() => { try { return localStorage.getItem("marwind_zone_sp") || "bar"; } catch (e) { return "bar"; } })(),
   h:0, grid:null, sea:null, wx:null, ov:null, tok:0, pseq:0, msg:"", cond:null, score:null, curC:null, inited:false, seaBusy:false, wxBusy:false };
 const EMOG = "https://drive.emodnet-geology.eu/geoserver/gtk/wms";
 const SUBN = ["inconnu", "vase / sable vaseux", "sable", "graviers, cailloutis", "sédiments mélangés", "roche et blocs"];
@@ -4151,12 +4193,12 @@ function zoneOn() {
   if (!ZONE.inited) {
     ZONE.inited = true; map.createPane("zone").style.zIndex = 252;   // sous la terre jaune (255) : la terre n'est jamais colorée
     let t = null; map.on("moveend", () => { if (!ZONE.on) return; clearTimeout(t); t = setTimeout(zoneEnsure, 250); });
-    map.on("click", e => { if (ZONE.on && TAB === "fish" && !FISH.placing && !BATHY.sound) zonePopup(e.latlng); });
+    map.on("click", e => { if (ZONE.on && !FISH.placing && !BATHY.sound) zonePopup(e.latlng); });
   }
-  if (ZONE.on) return; if (WV.on) clearWind(); ZONE.on = true; bathyBuild(); zoneEnsure();
+  if (ZONE.on) return; if (WV.on) clearWind(); mvDepthOff(); ZONE.on = true; bathyBuild(); zoneEnsure(); if (MV && MV.redraw) MV.redraw();
 }
-function zoneOff() { if (!ZONE.on) return; ZONE.on = false; ZONE.tok++; zoneClearOv(); map.closePopup(); bathyBuild(); }
-function zoneTab(was, t) { if (t === "fish" && ZONE.want) zoneOn(); else if (t !== "fish" && was === "fish") zoneOff(); }
+function zoneOff() { ZONE.pin = false; if (!ZONE.on) return; ZONE.on = false; ZONE.tok++; zoneClearOv(); map.closePopup(); bathyBuild(); if (MV && MV.redraw) MV.redraw(); }
+function zoneTab() {}   // la carte des coins de pêche s'affiche depuis le bouton calques, plus depuis l'onglet
 
 // ---- « pourquoi ici ? » : détail au point touché ----
 function zonePopup(ll) {
@@ -4177,20 +4219,16 @@ function zoneWhen() { return ZONE.h ? new Date(zoneTs()).toLocaleString("fr-FR",
 function zoneCardHtml() {
   const zc = map ? map.getCenter() : { lat:48, lng:-3 }, zmed = isMed(zc.lat, zc.lng);
   const sps = Object.entries(ZRULES).filter(([k, r]) => !r.only || (r.only === "med") === zmed || k === ZONE.sp).map(([k, r]) => `<button class="bt" data-zsp="${k}" style="width:auto;padding:4px 10px;font-size:12px;${k === ZONE.sp ? "background:#173C56;color:#fff" : "background:#DCE9E8;color:#173C56"}">${r.label}</button>`).join("");
-  return `<div class="card" id="zCard"><h3>🎯 Carte des coins de pêche</h3>
-    <label class="trow"><input type="checkbox" id="zOn" ${ZONE.want ? "checked" : ""}> Colorer les fonds selon les chances de prise</label>
-    ${ZONE.want ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0">${sps}</div>
-    <div style="font-size:12px;margin-top:4px">Quand : <b id="zWhen">${zoneWhen()}</b></div>
-    <input type="range" id="zH" min="0" max="60" step="1" value="${ZONE.h}" style="width:100%">
+  return `<div id="zCard">
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0">${sps}</div>
     <div style="height:10px;border-radius:5px;background:${ZGRAD};margin-top:6px"></div>
     <div style="display:flex;justify-content:space-between;font-size:10px" class="muted"><span>peu probable</span><span>correct</span><span>tous les facteurs réunis</span></div>
     <div id="zMsg" style="font-size:11px;margin-top:4px"></div><div id="zCond"></div>
-    <div class="muted nt" style="font-size:10px;margin-top:6px;line-height:1.4">Touchez la carte pour savoir pourquoi un coin est bon. Estimation calculée (profondeurs et fonds EMODnet, courants et météo Open-Meteo, marée calculée) : ne remplace pas les cartes marines officielles. Respectez la réglementation (tailles, périodes, zones protégées).</div>` : ""}
+    <div class="muted nt" style="font-size:10px;margin-top:6px;line-height:1.4">Touchez la carte pour savoir pourquoi un coin est bon. Estimation calculée (profondeurs et fonds EMODnet, courants et météo Open-Meteo, marée calculée) : ne remplace pas les cartes marines officielles. Respectez la réglementation (tailles, périodes, zones protégées).</div>
     </div>`;
 }
 function zoneUi() {
-  if (TAB !== "fish") return; const box = document.getElementById("zCond"); if (!box) return;
-  const w = document.getElementById("zWhen"); if (w) w.textContent = zoneWhen();
+  const box = document.getElementById("zCond"); if (!box) return;
   const m = document.getElementById("zMsg"); if (m) m.innerHTML = esc(ZONE.msg) + (ZONE.seaErr ? `<div style="color:#C0392B">⚠️ Courants indisponibles (${esc(ZONE.seaErr)}) : estimés d'après la marée.</div>` : "");
   const C = ZONE.cond, R = ZRULES[ZONE.sp]; if (!C) { box.innerHTML = ""; return; }
   const dot = (f) => f == null ? "⚪" : f >= 0.75 ? "🟢" : f >= 0.45 ? "🟡" : "🔴", pct = Math.round(C.mult * 100);
@@ -4199,15 +4237,12 @@ function zoneUi() {
     <div class="muted" style="font-size:11px;margin-top:4px">Ce que cherche le ${R.label.toLowerCase()} : ${esc(R.tip)}</div>`;
 }
 function zoneBind(p) {
-  const on = p.querySelector("#zOn"); if (!on) return;
-  on.onchange = () => { ZONE.want = on.checked; try { localStorage.setItem("marwind_zone", ZONE.want ? "1" : "0"); } catch (e) {} if (ZONE.want) zoneOn(); else zoneOff(); fishUi(); };
   p.querySelectorAll("[data-zsp]").forEach(b => b.onclick = () => { ZONE.sp = b.dataset.zsp; try { localStorage.setItem("marwind_zone_sp", ZONE.sp); } catch (e) {} p.querySelectorAll("[data-zsp]").forEach(x => { const a = x.dataset.zsp === ZONE.sp; x.style.background = a ? "#173C56" : "#DCE9E8"; x.style.color = a ? "#fff" : "#173C56"; }); zoneCompute(); });
-  const h = p.querySelector("#zH"); if (h) { let raf = 0; h.oninput = () => { ZONE.h = +h.value; const w = document.getElementById("zWhen"); if (w) w.textContent = zoneWhen(); cancelAnimationFrame(raf); raf = requestAnimationFrame(zoneCompute); }; }
   zoneUi();
 }
 // ================== ➶ COURANTS SUR LA CARTE : flèches jaugées (sens = orientation, force = remplissage + longueur) ==================
 // Open-Meteo Marine (modèle Météo-France, marée incluse, maille ~8 km). Direction = sens VERS lequel porte le courant.
-// L'heure suit le curseur de l'onglet Météo (ou celui de l'onglet Pêche) ; sinon l'heure actuelle.
+// L'heure suit la barre des heures de la carte (MV.h) ; sinon l'heure actuelle.
 var CUR = { on:(() => { try { return localStorage.getItem("marwind_cur") !== "0"; } catch (e) { return true; } })(), data:null, busy:false, layer:null, btn:null, err:"", MAX:3 };
 async function curFetch(S, W, N, E) {
   let step = Math.max(0.04, Math.min(N - S, (E - W) * 0.7) / 9), pts;
@@ -4232,9 +4267,7 @@ async function curFetch(S, W, N, E) {
   return { view:[S, W, N, E], zoom:map.getZoom(), at:Date.now(), pts:out };
 }
 function curTs() {
-  if (TAB === "fish" && typeof ZONE !== "undefined" && ZONE && ZONE.on) return zoneTs();
-  const D = METEO.data; if (TAB === "meteo" && D && D.times && D.times[METEO.hour]) { const t = new Date(D.times[METEO.hour]).getTime(); if (isFinite(t)) return t; }
-  return Date.now();
+  if (!MV || !MV.h) return Date.now(); const t = new Date(); t.setMinutes(0, 0, 0); return t.getTime() + MV.h * 36e5;
 }
 function curIcon(v, d) {   // flèche creuse de 44 px, remplie depuis la queue selon la force (pleine à 3 nœuds), un peu plus longue quand ça porte fort
   const f = Math.max(0.06, Math.min(1, v / CUR.MAX)), L0 = 30 + 14 * f, H = 14, sh = 3.2, hd = 9, fx = (L0 - 1) * f + 1;
@@ -4295,7 +4328,7 @@ async function curEnsure(force) {
   catch (e) { CUR.err = String(e.message || e); if (!CUR.data) flashBanner("⚠️ Courants indisponibles (" + CUR.err.slice(0, 60) + ")"); }
   CUR.busy = false; curDraw();
 }
-function curSet(on) { CUR.on = on; try { localStorage.setItem("marwind_cur", on ? "1" : "0"); } catch (e) {} if (CUR.btn) CUR.btn.classList.toggle("on", on); if (on) curEnsure(); else curDraw(); if (TAB === "fonds") bathyUi(); }
+function curSet(on) { CUR.on = on; try { localStorage.setItem("marwind_cur", on ? "1" : "0"); } catch (e) {} if (CUR.btn) CUR.btn.classList.toggle("on", on); if (on) curEnsure(); else curDraw(); }
 function curInit() {
   map.createPane("curp").style.zIndex = 620; CUR.layer = L.layerGroup().addTo(map);
   const C = L.control({ position:"topleft" }); C.onAdd = () => {
@@ -4313,7 +4346,7 @@ var WV = { on:false, prevBase:null, ov:null, cv:null, ctx:null, f:null, parts:[]
 function wvPrevBase() { for (const k in BASEL || {}) if (map.hasLayer(BASEL[k])) return k; return null; }
 function wvOn() {
   if (WV.on) return; WV.on = true;
-  if (ZONE.on) zoneOff();
+  if (ZONE.on) zoneOff(); mvDepthOff();
   if (!map.getPane("windv")) {
     map.createPane("windv").style.zIndex = 252;   // sous la terre, qui devient un voile sombre : les côtes restent lisibles
     const cv = WV.cv = L.DomUtil.create("canvas", "wvparts", map.getContainer()); WV.ctx = cv.getContext("2d");
@@ -4324,14 +4357,14 @@ function wvOn() {
   WV.prevBase = wvPrevBase(); if (BASEL && BASEL.clair) setBase("clair");
   document.getElementById("map").classList.add("windview");
   windLayers.forEach(l => map.removeLayer(l)); windLayers = [];
-  landSync(); bathyBuild(); wvDraw();
+  landSync(); bathyBuild(); wvDraw(); if (MV && MV.redraw) MV.redraw();
 }
 function wvOff() {
   if (!WV.on) return; WV.on = false; cancelAnimationFrame(WV.raf); WV.raf = 0;
   if (WV.ov) { map.removeLayer(WV.ov); WV.ov = null; } if (WV.ctx) WV.ctx.clearRect(0, 0, WV.cv.width, WV.cv.height);
   document.getElementById("map").classList.remove("windview"); if (WV.legend) WV.legend.innerHTML = "";
   if (WV.prevBase && BASEL[WV.prevBase]) setBase(WV.prevBase); else landSync();
-  bathyBuild();
+  bathyBuild(); if (MV && MV.redraw) MV.redraw();
 }
 // champ de vent sur une grille d'écran (1 maille = 12 px) : interpolation inverse-distance des points du modèle
 function wvField() {
@@ -4713,9 +4746,9 @@ function renderPanel() {
     }
     p.innerHTML = `
       <div class="card">
-        <h3>🌬️ Météo maritime</h3>
-        <p class="muted" style="margin:6px 0 4px">Modèle de prévision</p>
-        <select id="mModel">${MODELS.map(x => `<option value="${x.id}" ${x.id === METEO.model ? "selected" : ""}>${x.label}</option>`).join("")}</select>
+        <h3><span class="pg-vent">🌬️ Météo maritime</span><span class="pg-maree">📍 Lieu</span></h3>
+        <div class="pg-vent"><p class="muted" style="margin:6px 0 4px">Modèle de prévision</p>
+        <select id="mModel">${MODELS.map(x => `<option value="${x.id}" ${x.id === METEO.model ? "selected" : ""}>${x.label}</option>`).join("")}</select></div>
         <p class="muted nt" style="margin:8px 0 4px">Point météo : vent, houle et marée sont calculés au <b>même point</b></p>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <button class="btn" id="mGps" style="margin:0;${METEO.src === "gps" ? "outline:2px solid #54C3C5" : ""}">${METEO.gpsBusy ? "⏳ Localisation…" : "📍 Ma position"}</button>
@@ -4724,13 +4757,14 @@ function renderPanel() {
             (ROUTE_INFO.pts || []).map((q, i) => `<option value="a:${i}" ${METEO.src === "wp" && METEO.wpRef && METEO.wpRef.kind === "a" && METEO.wpRef.i === i ? "selected" : ""}>${esc(wpCoord("a", i).name)} (route auto)</option>`).join("")}</select>
         </div>
         ${METEO.gpsErr ? `<p style="font-size:11px;color:#C98400;margin:6px 0 0">⚠️ ${esc(METEO.gpsErr)}</p>` : ""}
-        <p class="muted" style="margin:8px 0 4px">ou un port / une crique (ou clic sur la carte)</p>
+        <p class="muted" style="margin:8px 0 4px">ou un port / une crique</p>
         <select id="mSpot" data-search="Tapez un port ou un lieu…"><option value="">— Choisir un lieu —</option>${SPOTS_AZ.filter(s=>!s.osm).map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select>
+        <button class="btn" id="mPick" style="background:#5E7A8C;margin-top:6px">🗺️ Choisir le point sur la carte</button>
         <p class="muted" style="margin-top:8px" id="mCoords">${{ gps:"📍 GPS", wp:"📌 Waypoint", map:"🖱️ Clic carte", spot:"⚓ Lieu" }[METEO.src] || "📍"} · ${METEO.point.lat.toFixed(3)}°N ${Math.abs(METEO.point.lon).toFixed(3)}°${METEO.point.lon < 0 ? "O" : "E"} · ${esc(METEO.point.name)}</p>
         <p class="muted nt" style="font-size:11px;margin:2px 0 0">${METEO.fetchedAt ? "Actualisé à " + new Date(METEO.fetchedAt).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }) + " · rechargé auto. toutes les 30 min " : ""}<button class="btn" id="mRef" style="margin:0 0 0 4px;padding:2px 8px;font-size:11px;width:auto;display:inline-block">🔄</button></p>
       </div>
-      ${METEO.loading || !D ? `<div class="card"><p class="muted">Chargement des prévisions pour ce point…</p></div>` : `
-      <div class="card">
+      ${METEO.loading || !D ? `<div class="card pg-vent"><p class="muted">Chargement des prévisions pour ce point…</p></div>` : `
+      <div class="card pg-vent">
         <h3>${h === nowIdx(D) ? "Conditions actuelles" : "Prévision"}</h3>
         <span class="chip ${D.ok ? "free" : "prem"}">${D.ok ? mod.label : "⚠️ Simulation — pas d'accès réseau"}</span>
         <div class="wgrid" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px">
@@ -4745,20 +4779,10 @@ function renderPanel() {
         </div>
         
         <input id="mHour" type="range" min="0" max="${Math.min(71, D.wind.length - 1)}" value="${h}" style="width:100%">
-        <button class="btn" id="mPlay" style="background:${METEO.play ? "#BC604B" : "#5E7A8C"};margin-top:4px">${METEO.play ? "⏸ Arrêter le défilement" : "▶️ Faire défiler les heures (courants, marée, vent)"}</button>
       </div>
-      ${wgCard(D, mod)}`}
-      <div class="card"><h3>🌊 Marées — ${esc(METEO.point.name)}</h3>
+      <div class="pg-vent">${wgCard(D, mod)}</div>`}
+      <div class="card pg-maree"><h3>🌊 Marées — ${esc(METEO.point.name)}</h3>
         ${tideHtml}
-      </div>
-      <div class="card"><h3>Carte du vent</h3>
-        
-        <button class="btn" onclick="showWindOnMap()">🌬️ Afficher le vent sur la carte</button>
-        <button class="btn" style="background:#B3412F" onclick="clearWind()">Quitter la vue vent</button>
-        
-        
-        ${METEO.gridErr ? `<p style="font-size:11px;color:#C0392B;margin-top:6px">⚠️ Dernière erreur du vent réel : ${esc(METEO.gridErr.slice(0, 160))}</p>` : ""}
-        ${METEO.grid ? `` : ""}
       </div>
       `;
     $("#mModel").onchange = e => { METEO.model = e.target.value; METEO.data = null; loadMeteoPoint(); if (METEO.windAuto) showWindOnMap(); };
@@ -4766,6 +4790,7 @@ function renderPanel() {
       const s = SPOTS.find(x => x.id === e.target.value); if (!s) return;
       setMeteoPoint(s.lat, s.lon, s.name, "spot");
     };
+    $("#mPick").onclick = () => { METEO.pick = document.body.dataset.page || "meteo"; sheetSet("closed"); flashBanner("📍 Touchez la carte pour choisir le point météo"); };
     const bg = $("#mGps"); if (bg) bg.onclick = () => useGps(true);
     const bw = $("#mWp"); if (bw) bw.onchange = e => { if (!e.target.value) return; const [k, i] = e.target.value.split(":"); wpWeather(k, +i); };
     const br = $("#mRef"); if (br) br.onclick = () => refreshMeteo();
@@ -4780,7 +4805,6 @@ function renderPanel() {
         if (METEO.grid) drawWindArrows(); curDraw();
       };
       hh.onchange = () => renderPanel();
-      const pl = $("#mPlay"); if (pl) pl.onclick = () => { if (METEO.play) meteoStop(); else meteoPlay(); };
     }
   }
   else if (TAB === "routage") {
@@ -5534,9 +5558,8 @@ const TUTO_STEPS = {
   ],
   navily:[["⚓ Ports et mouillages", "Cherchez un port, une crique ou un mouillage par son nom, ou touchez-le sur la carte.<br>Pour chaque lieu : météo du moment, abri (✔ abrité ou ⚠️ exposé au vent), avis, et marées du jour avec le coefficient."]],
   meteo:[
-    ["🌬️ Météo & marées", "Choisissez le point météo : <b>📍 Ma position</b>, un port, un waypoint de votre route, ou touchez simplement la carte.<br>Vous obtenez vent, rafales, houle, température, pluie et la courbe de marée. Le modèle de prévision se change en haut."],
-    ["▶️ Voir l'évolution", "Faites glisser le curseur des heures, ou touchez <b>▶️ Faire défiler les heures</b> : le vent, la marée et les flèches de courant de la carte avancent ensemble."],
-    ["🌬️ La vue vent", "<b>Afficher le vent sur la carte</b> colore la mer selon la force du vent, avec des particules animées qui montrent sa direction. Touchez <b>Quitter la vue vent</b> pour revenir à la carte normale."]
+    ["🌬️ Météo & marées", "Choisissez le point météo : <b>📍 Ma position</b>, un port, un waypoint de votre route, ou un point choisi sur la carte.<br>Vous obtenez vent, rafales, houle, température, pluie et la courbe de marée. Le modèle de prévision se change en haut."],
+    ["▶️ Voir l'évolution", "Faites glisser le curseur des heures pour lire la prévision heure par heure.<br>Pour voir le vent sur la carte : <b>Carte</b>, puis le bouton calques en haut à droite, vue <b>Vent</b>."]
   ],
   routage:[
     ["🧭 Préparer une route", "<b>🤖 Auto</b> : choisissez un départ et une arrivée, l'appli trace le chemin le plus court par la mer en évitant la terre.<br><b>✏️ Manuel</b> : touchez la carte pour poser vos propres waypoints."],
@@ -5545,19 +5568,17 @@ const TUTO_STEPS = {
   social:[["👥 Communauté", "Créez ou rejoignez un groupe de bateaux (même port d'attache, bateaux similaires…) pour partager vos sorties avec d'autres plaisanciers."]],
   fonds:[
     ["⏱️ À quelle heure ça passe ?", "Choisissez un port, un point délicat ou votre route : l'appli donne l'heure exacte à partir de laquelle vous pouvez entrer à la marée montante, et jusqu'à quelle heure sortir à la marée descendante, avec votre tirant d'eau."],
-    ["🌊 Carte des fonds", "Le mode <b>Navigation</b> colore la carte en 4 couleurs : bleu = large, vert = ça passe, orange = très juste, rouge = ne passe pas. Le curseur <b>Heure affichée</b> montre la carte dans 1 h, 2 h…"],
-    ["📏 Outils", "<b>Sonde</b> : touchez la carte pour connaître la profondeur à cet endroit.<br><b>Isobathes</b> : lignes de même profondeur.<br><b>➶ Flèches de courant</b> : sens et force du courant."]
+    ["🌊 Carte des fonds", "Les profondeurs, la sonde et les isobathes se règlent sur la <b>Carte</b>, avec le bouton calques en haut à droite. Le mode <b>Navigation</b> montre où ça passe avec votre tirant d'eau."]
   ],
   data:[["📥 Hors ligne", "En mer, le réseau est rare. Téléchargez à l'avance la carte (et les fonds) de votre zone de navigation : elle restera disponible sans connexion.<br>Vous voyez ici la place utilisée et pouvez supprimer les anciennes cartes."]],
   fish:[
     ["🎣 Carnet de pêche", "<b>📸 Photographiez une prise</b> : l'espèce est proposée automatiquement, la position et les conditions (marée, vent…) sont enregistrées. Retrouvez vos coins dans <b>Où retourner</b>."],
-    ["🎯 Carte des coins de pêche", "Cochez <b>Colorer les fonds</b> puis choisissez une espèce (bar, lieu, maquereau, dorade…). Du bleu (peu probable) au rouge et au rose (tous les facteurs réunis)."],
-    ["⏳ Choisir le moment", "Le curseur <b>Quand</b> avance dans les prochaines heures : la carte se met à jour avec la marée, le courant et la météo prévus.<br>Touchez un coin coloré pour savoir <b>pourquoi</b> il est bon. Respectez la réglementation (tailles, périodes, zones)."]
+    ["🎯 Carte des coins de pêche", "Sur la <b>Carte</b>, touchez le bouton calques en haut à droite puis la vue <b>Pêche</b> : choisissez l'espèce, et l'heure avec la barre en bas de la carte.<br>Touchez un coin coloré pour savoir <b>pourquoi</b> il est bon. Respectez la réglementation (tailles, périodes, zones)."]
   ],
   ais:[["🚢 Bateaux autour de vous", "Affichez en direct les navires équipés d'un émetteur AIS (cargos, pêcheurs, plaisance…). Filtrez par type, et touchez un bateau pour voir son nom, sa vitesse et sa destination."]],
   ia:[["🤖 Assistant", "Posez vos questions en langage courant : « où m'abriter ? », « quel créneau pour sortir demain ? »…<br>L'assistant connaît votre port, la météo, votre route et vos groupes. Les boutons proposent des questions toutes prêtes."]],
   account:[["👤 Mon compte", "Créez un compte pour sauvegarder vos prises et vos réglages.<br>Renseignez votre bateau, son <b>tirant d'eau</b> (utilisé par la carte des fonds) et votre port d'attache. Vous pouvez aussi exporter vos données."]],
-  more:[["⋯ Menu", "Tous les onglets sont ici. Avec les étoiles ★ de <b>Ma barre</b>, choisissez jusqu'à 5 favoris pour la barre du bas et changez leur ordre avec ▲ ▼.<br>Le bouton <b>Didacticiel</b> relance ce guide."]]
+  more:[["⚙️ Réglages", "Avec les étoiles ★ de <b>Ma barre</b>, choisissez jusqu'à 5 favoris pour la barre du bas et changez leur ordre avec ▲ ▼.<br>Le bouton <b>Didacticiel</b> relance ce guide."]]
 };
 const TUTO = { seen:{}, off:false, q:null, i:0, el:null, hl:null };
 function tutoLoad() { try { const o = JSON.parse(localStorage.getItem("marwind_tuto") || "{}"); TUTO.seen = o.seen || {}; TUTO.off = !!o.off; } catch (e) {} }
@@ -6037,46 +6058,60 @@ return { get b() { return BO; }, estVoile, GENERIQUE, MODELES, ouvrir, polaire, 
   @media (min-width:700px) { #accueil .ac-s { flex:0 1 auto; } #accueil .ac-s .ac-g { flex:none; grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:116px; } }
   @media (max-height:520px) and (orientation:landscape) { #accueil > * { max-width:none; } #accueil .ac-s .ac-g { grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:minmax(70px,1fr); } }
   header .brand { cursor:pointer; }
+  /* pages d'information : plein écran, sans carte */
+  .pg-b { display:none; } body.page header, body.page #tabs, body.page #bnav, body.page #sheetClose, body.page #sheetH .grab { display:none !important; }
+  body.page #left { position:fixed; inset:0; z-index:3000; width:auto; height:auto !important; border:0; border-radius:0; box-shadow:none; transition:none; }
+  body.page #sheetH { display:flex; align-items:center; gap:10px; background:#173C56; color:#fff; cursor:default; padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left)); }
+  body.page #sheetH b { flex:1; text-align:center; font-size:17px; line-height:1.2; }
+  body.page #sheetH .pg-b, #acRetour { display:flex; align-items:center; gap:6px; width:auto; height:auto; min-height:44px; padding:0 13px; border:0; border-radius:14px; background:#24506F; color:#fff; font:700 14px Inter,system-ui,sans-serif; cursor:pointer; }
+  .pg-b svg, #acRetour svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none; } .pg-b .a, #acRetour .a { stroke:currentColor; }
+  body.page #panel { width:100%; max-width:820px; margin:0 auto; padding-bottom:calc(16px + env(safe-area-inset-bottom)); }
+  body[data-page=meteo] .pg-maree, body[data-page=marees] .pg-vent { display:none; }
+  #acRetour { position:fixed; z-index:4100; top:calc(5px + env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); } body:not(.sortie) #acRetour { display:none; } body.sortie #acctBtn { visibility:hidden; }
 </style>
 <script>
 "use strict";
 const ACCUEIL_ACTIF = true;   // false : pas d'accueil par icônes
 const ACCUEIL = ACCUEIL_ACTIF && typeof L !== "undefined" ? (() => {
 const FLECHE = '<path d="M4 11l16-7-7 16-2-7z"/>', MAISON = '<path d="M4 11l8-7 8 7v9H4z"/><path class="a" d="M9.5 20v-6h5v6"/>', D = MWI.D;
-const onglet = (t, plein) => () => { goTab(t); if (isMobile()) sheetSet(plein ? "full" : "half"); else navShow(); for (const i of ["left", "panel"]) document.getElementById(i).scrollTop = 0; };
-// [clé, libellé, dessin, action, page entière ?, active ?] : « page entière » = sans carte derrière, sa croix ramène à l'accueil
+// onglets qui n'ont pas besoin de la carte : une page entière. Ce qui se superpose à la carte est dans le bouton calques.
+const PAGES = new Set(["meteo", "fish", "fonds", "social", "data", "ia", "account", "more", "dev"]);
+let marees = false;   // page « Marées » : l'onglet météo, réduit à la marée
+const voirMarees = () => { marees = true; page(); };
+const onglet = t => () => { goTab(t); navShow(); for (const i of ["left", "panel"]) document.getElementById(i).scrollTop = 0; };
+const carte = () => { if (PAGES.has(TAB)) goTab("navily"); sheetSet("closed"); };
+// [clé, libellé, dessin, action, active ?]
 const TUILES = [
-  ["carte", "Carte", D.carte, () => sheetSet("closed")],
+  ["carte", "Carte", D.carte, carte, () => TRK.on],
   ["routage", "Route", D.trace, onglet("routage")],
-  ["nav", "Navigation", FLECHE, () => { sheetSet("closed"); navMode(true); }],
-  ["meteo", "Météo", D.vent, onglet("meteo", true), true],
-  ["marees", "Marées", D.pleine, () => { onglet("meteo", true)(); versMarees(); }, true],
+  ["nav", "Navigation", FLECHE, () => { carte(); navMode(true); }],
+  ["meteo", "Météo", D.vent, onglet("meteo")],
+  ["marees", "Marées", D.pleine, () => { onglet("meteo")(); voirMarees(); }],
   ["navily", "Ports", D.ancre, onglet("navily")],
-  ["anc", "Ancre", D.cercle, onglet("anc"), false, () => ANC.on],
+  ["anc", "Ancre", D.cercle, onglet("anc"), () => ANC.on],
   ["fish", "Pêche", D.hamecon, onglet("fish")],
   ["ais", "Bateaux", D.navire, onglet("ais")],
-  ["fonds", "Fonds", D.sonde, onglet("fonds")],
+  ["fonds", "Passage", D.chrono, onglet("fonds")],
   ["bateau", "Mon bateau", D.voilier, () => RV.ouvrir()],
-  ["social", "Communauté", D.groupe, onglet("social", true), true],
-  ["data", "Hors ligne", D.recevoir, onglet("data", true), true],
-  ["account", "Compte", D.personne, onglet("account", true), true],
-  ["more", "Réglages", D.reglages, onglet("more", true), true]
+  ["social", "Communauté", D.groupe, onglet("social")],
+  ["data", "Hors ligne", D.recevoir, onglet("data")],
+  ["account", "Compte", D.personne, onglet("account")],
+  ["more", "Réglages", D.reglages, onglet("more")]
 ];
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-let plein = false, jeton = 0;   // plein : la page ouverte vient de l'accueil et occupe tout l'écran
 const box = document.createElement("div"); box.id = "accueil"; box.hidden = true; box.setAttribute("role", "region"); box.setAttribute("aria-label", "Accueil"); document.body.appendChild(box);
 
 function tuiles() {
   const connus = new Set(TUILES.map(t => t[0]).concat("ia", "dev")), L = TUILES.filter(t => t[0] !== "bateau" || (typeof RV !== "undefined" && RV));
-  for (const t of Object.keys(ALLTABS)) if (!connus.has(t) || (t === "dev" && isDev())) L.push([t, ALLTABS[t][1], D[MWI.E[ALLTABS[t][0].replace("\uFE0F", "")]] || D.menu, onglet(t, true), true]);
+  for (const t of Object.keys(ALLTABS)) if (!connus.has(t) || (t === "dev" && isDev())) L.push([t, ALLTABS[t][1], D[MWI.E[ALLTABS[t][0].replace("\uFE0F", "")]] || D.menu, onglet(t)]);
   return L;
 }
-const tuile = ([k, n, d, , , on]) => `<button class="ac-t${on && on() ? " on" : ""}" data-k="${k}"${on && on() ? ` aria-label="${n}, en marche"` : ""}>${svg(d)}<span>${n}</span></button>`;
+const tuile = ([k, n, d, , on]) => `<button class="ac-t${on && on() ? " on" : ""}" data-k="${k}"${on && on() ? ` aria-label="${n}, en marche"` : ""}>${svg(d)}<span>${n}</span></button>`;
 function dessine() {
   const u = authUser(), logo = document.querySelector("header .brand svg"), sortie = !!window.SORTIE;
   box.innerHTML = `<div class="ac-h">${logo ? logo.outerHTML.replace(/#173C56/g, "#fff").replace(/fill="#fff"(?=\/><path d="M2 88)/, 'fill="#173C56"') : ""}<b>MARWIND</b><time></time></div><div class="ac-s"><div class="ac-i"></div>
     <div class="ac-g">${sortie ? `<button class="ac-t ac-ia" data-k="sortie">${svg(D.ia)}<span>Demande IA<small>Décrivez votre sortie en une phrase</small></span></button>` : ""}<button class="ac-t" data-k="ia">${svg(D.question)}<span>Assistant</span></button>${tuiles().map(t => tuile(t[0] === "account" && !u ? [t[0], "Connexion", ...t.slice(2)] : t)).join("")}</div></div>
-    <button class="ac-mob" data-k="mob">${svg(D.bouee)}${MOB.pt ? "Fin de l'homme à la mer" : "Homme à la mer"}</button>`;
+    <button class="ac-mob" data-k="mob">${svg(D.bouee)}${MOB.pt ? "Voir l'homme à la mer" : "Homme à la mer"}</button>`;
   heure(); bandeau();
 }
 const heure = () => { const t = box.querySelector("time"); if (t) t.textContent = new Date().toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }); };
@@ -6084,40 +6119,50 @@ const bandeau = () => { const z = box.querySelector(".ac-i"), h = document.getEl
 new MutationObserver(() => { if (!box.hidden) bandeau(); }).observe(document.getElementById("hud"), { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:["hidden"] });
 setInterval(() => { if (!box.hidden) heure(); }, 5000);
 
-function versMarees(tok = ++jeton, n = 0) {   // la carte « Marées » n'existe qu'une fois la météo chargée
-  const c = TAB === "meteo" && [...document.querySelectorAll("#panel .card")].find(x => /^\s*Marées/.test((x.querySelector("h3") || x).textContent.replace(/[^\p{L}\s]/gu, "")));
-  if (c) c.scrollIntoView({ block:"start" }); if (tok === jeton && TAB === "meteo" && n < 30 && !(c && n > 8)) setTimeout(() => { if (tok === jeton) versMarees(tok, n + 1); }, 300);
+function page() {   // page entière dès qu'un onglet sans carte est ouvert
+  const on = PAGES.has(TAB) && !left.classList.contains("hidden"); if (!on && document.body.classList.contains("page")) mvSync(); document.body.classList.toggle("page", on);
+  if (!on) { delete document.body.dataset.page; return; }
+  document.body.dataset.page = TAB === "meteo" && marees ? "marees" : TAB; document.getElementById("sheetT").textContent = TAB !== "meteo" ? TABNAMES[TAB] || "" : marees ? "Marées" : "Météo";
 }
-["touchstart", "wheel", "pointerdown"].forEach(e => document.getElementById("left").addEventListener(e, () => { jeton++; }, { passive:true, capture:true }));
+const left = document.getElementById("left"), tete = document.getElementById("sheetH");
+const bouton = (n, d, f) => { const b = document.createElement("button"); b.className = "pg-b"; b.innerHTML = svg(d) + n; b.onclick = f; return b; };
+tete.prepend(bouton("Accueil", MAISON, () => ouvrir())); tete.append(bouton("Carte", D.carte, carte));
+new MutationObserver(page).observe(left, { attributes:true, attributeFilter:["class"] });
+const retour = document.createElement("button"); retour.id = "acRetour"; retour.innerHTML = svg(MAISON) + "Accueil"; retour.onclick = () => ouvrir(); document.body.appendChild(retour);   // sur la demande de sortie
 
 function ouvrir() {
-  if (window.SORTIE && SORTIE.S.ouvert) SORTIE.fermer(); qaOpen(false); jeton++; plein = false; sheetSet("closed");
+  if (window.SORTIE) SORTIE.lache();
+  if (window.SORTIE && SORTIE.S.ouvert) SORTIE.fermer(); qaOpen(false); METEO.pick = false; if (MV.open) MV.open(false); sheetSet("closed");
   dessine(); box.hidden = false; document.getElementById("app").inert = true;
 }
 function fermer() { box.hidden = true; document.getElementById("app").inert = false; setTimeout(() => { if (map) map.invalidateSize(); }, 60); }
 box.addEventListener("click", e => {
-  const h = e.target.closest("[data-h]"); if (h) { const o = document.querySelector(`#hud [data-h="${h.dataset.h}"]`); fermer(); if (o) o.click(); return; }
+  const h = e.target.closest("[data-h]"); if (h) { const k = h.dataset.h, o = document.querySelector(`#hud [data-h="${k}"]`); fermer(); if (o) o.click(); return; }
   const b = e.target.closest("[data-k]"); if (!b) return; const k = b.dataset.k;
   if (k === "bateau") return RV.ouvrir();   // la fiche s'ouvre par-dessus l'accueil
-  fermer(); plein = false;
-  if (k === "sortie") SORTIE.ouvrir(); else if (k === "mob") { if (MOB.pt) mobOff(); else mobOn(); } else if (k === "ia") { plein = true; onglet("ia", true)(); }
-  else { const t = tuiles().find(x => x[0] === k); plein = !!t[4]; t[3](); }
+  fermer();
+  if (k === "sortie") SORTIE.ouvrir(); else if (k === "mob") { if (MOB.pt) map.setView(MOB.pt, Math.max(map.getZoom(), 15)); else mobOn(); } else if (k === "ia") onglet("ia")(); else tuiles().find(x => x[0] === k)[3]();
   if (k === "carte") setTimeout(() => tutoShow("welcome"), 400);
 });
-document.getElementById("sheetClose").addEventListener("click", () => { if (plein && isMobile()) ouvrir(); });
 document.querySelector("header .brand").addEventListener("click", ouvrir);
 
 // ---------- branchements ----------
 { const _nav = navBuild; navBuild = function () {   // « Accueil » remplace « ⋯ Plus »
   _nav(); const m = document.querySelector('#bnav [data-n="more"]'); if (m) m.remove();
   const h = document.createElement("button"); h.dataset.n = "home"; h.onclick = ouvrir; h.innerHTML = `<span><svg class="nico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${MAISON}</svg></span><small>Accueil</small>`; document.getElementById("bnav").prepend(h);
-  const p = document.querySelector('#tabs [data-tab="more"]'), t = h.cloneNode(true); t.innerHTML = h.querySelector("svg").outerHTML + " Accueil"; delete t.dataset.n; t.onclick = ouvrir; document.getElementById("tabs").prepend(t); if (p) p.lastChild.data = " Réglages";
+  const p = document.querySelector('#tabs [data-tab="more"]'), t = h.cloneNode(true); t.innerHTML = h.querySelector("svg").outerHTML + " Accueil"; delete t.dataset.n; t.onclick = () => ouvrir(); document.getElementById("tabs").prepend(t); if (p) p.lastChild.data = " Réglages";
 }; navBuild(); }
-{ const _go = navGo; navGo = function (n) { plein = false; _go(n); }; }
+{ const _go = goTab; goTab = function (t) { marees = false; if (t !== "meteo") METEO.pick = false; _go(t); page(); }; }
+{ const _hud = document.getElementById("hud"); _hud.addEventListener("click", e => { const b = e.target.closest('[data-h="maree"]'); if (b) setTimeout(voirMarees); }); }
 { const _more = moreUi; moreUi = function () { _more(); const p = document.getElementById("panel"), m = p.querySelector(".menu"), c = [...p.querySelectorAll(".card")].find(x => /Paramètres/.test(x.textContent)); if (m) m.remove(); if (c) p.prepend(c); }; }   // la liste des fonctions est sur l'accueil
 { const _tuto = tutoShow; tutoShow = function (k, f) { return !box.hidden && !f ? false : _tuto(k, f); }; }
 TABNAMES.more = "Réglages";
-return { ouvrir, fermer, get ouvert() { return !box.hidden; } };
+// Toujours l'accueil à l'ouverture, même si une trace, un mouillage ou un homme à la mer est en cours (tout continue, l'accueil le signale).
+// Sur téléphone, l'appli reste souvent en mémoire : on y revient aussi après 5 min d'absence, sauf si quelque chose est en cours.
+const ABSENCE = 5 * 60 * 1000, enCours = () => ANC.on || TRK.on || NAV.on || MOB.pt || !document.getElementById("bateau")?.hidden; let parti = 0;
+document.addEventListener("visibilitychange", () => { if (document.hidden) parti = Date.now(); else if (parti && Date.now() - parti > ABSENCE && box.hidden && !enCours()) ouvrir(); });
+function demarrer() { ouvrir(); setTimeout(() => { if (!box.hidden) dessine(); }, 900); }   // redessiné une fois la trace en cours reprise
+return { marees:voirMarees, demarrer, ouvrir, fermer, get ouvert() { return !box.hidden; } };
 })() : null;
 </script>
 <!-- ======================= ACCUEIL PAR ICÔNES : fin ======================= -->
@@ -6573,6 +6618,7 @@ const ann = document.createElement("button"); ann.id = "sortieAnn"; ann.hidden =
 function surCarte(k) { S.pick = k; S.ouvert = false; box.hidden = true; document.body.classList.remove("sortie"); btn.hidden = true; ann.hidden = false; if (RMODE !== "auto") setMode("auto"); ROUTE.pick = k === "dest" ? "to" : "from"; updateBanner(); if (k === "bat") { const D = BAT ? [BAT.lat, BAT.lon] : (x => x && [x.lat, x.lon])(rspot(S.p.dep)); if (D) map.setView(D, 15, { animate:false }); flashBanner("Touchez l'endroit exact où votre bateau est amarré"); } setTimeout(() => map.invalidateSize(), 60); }
 function finCarte(id) { const k = S.pick; S.pick = null; ann.hidden = true; ROUTE.pick = null; updateBanner(); S.ouvert = true; box.hidden = false; document.body.classList.add("sortie"); if (k === "bat") { if (!id) return choisir("dep"); const q = rspot(id); batPose(q.lat, q.lon); return change({ dep:"bateau" }); } if (id) change(k === "dep" ? { dep:id } : { dest:id, tour:null }); else choisir(k); }
 ann.onclick = () => finCarte(null);
+function lache() { if (!S.pick) return; S.pick = null; ann.hidden = true; ROUTE.pick = null; updateBanner(); }   // retour à l'accueil pendant le choix : on l'abandonne
 { const _p = routePickAt; routePickAt = function (ll, id) { return S.pick ? finCarte(id || "pt:" + ll.lat.toFixed(5) + "," + ll.lng.toFixed(5)) : _p(ll, id); }; }
 function attente(t) { S.vue = "attente"; pose(`<div class="so-pad" role="status"><h2>${t}</h2><p class="so-fine">${esc(S.q ? "« " + S.q.slice(0, 160) + " »" : "")}</p><button class="so-man" style="margin-top:14px" data-stop>Annuler</button></div>`); }
 function bloque(t, x, route, encore) { S.vue = "bloque"; S.R = null; pose(`<div class="so-v v3"><b>${ic("v3")}${t}</b><p>${x}</p>${encore ? `<div class="so-alt"><button data-encore>Réessayer</button></div>` : ""}</div>${chips()}<div class="so-n">${notes()}</div>${pied(route)}`); if (route) { cadrer(); const k = S.tok; setTimeout(() => { if (k === S.tok && S.vue === "bloque") cadrer(); }, 400); } }
@@ -6647,13 +6693,14 @@ window.addEventListener("resize", () => { if (S.ouvert && S.vue === "plan") { jo
 // ---------- branchements (sans modifier le reste de l'appli) ----------
 if (!ACCUEIL) { const _more = moreUi; moreUi = function () { _more(); const c = [...document.querySelectorAll("#panel .card")].find(x => /Paramètres/.test(x.textContent)); if (!c) return; const l = document.createElement("label"); l.className = "hcsw"; l.innerHTML = `<input type="checkbox" ${REG.on ? "checked" : ""}> Ouvrir l'appli sur « Quelle sortie en mer ? »`; l.firstChild.onchange = e => { REG.on = e.target.checked; garde(); }; c.insertBefore(l, c.querySelector(".hcsw")); }; }
 { const _tuto = tutoShow; tutoShow = function (k, f) { return S.ouvert && !f ? false : _tuto(k, f); }; }   // le didacticiel attend que l'écran soit fermé
-window.SORTIE = { comprendre, preparer, affiner, ouvrir, fermer, S, lire, chercheLieux, boucle, ILES, planifier };
+window.SORTIE = { lache, comprendre, preparer, affiner, ouvrir, fermer, S, lire, chercheLieux, boucle, ILES, planifier };
 // jamais par-dessus une alarme de mouillage, une trace, une navigation ou un homme à la mer en cours
 setTimeout(batMontre, 0);
 const occupe = () => ANC.on || TRK.on || NAV.on || MOB.pt || lsGet("marwind_trk_cur", null);
-if (ACCUEIL) { if (!occupe()) ACCUEIL.ouvrir(); } else if (REG.on && !occupe()) ouvrir(); else { btn.hidden = false; btn.textContent = "Préparer une sortie"; }
+if (ACCUEIL) { /* c'est l'accueil qui s'ouvre, voir en fin de page */ } else if (REG.on && !occupe()) ouvrir(); else { btn.hidden = false; btn.textContent = "Préparer une sortie"; }
 })();
 </script>
 <!-- ======================= MODE « SORTIE » : fin ======================= -->
+<script>if (ACCUEIL) ACCUEIL.demarrer();</script><!-- à garder en dernier : l'appli s'ouvre toujours sur l'accueil -->
 </body>
 </html>
