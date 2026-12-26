@@ -353,17 +353,27 @@
   .hudt.anct .hl i { background:var(--turq); } .hudt.ancbad { background:#B3412F !important; color:#fff !important; } .hudt.ancbad .hl, .hudt.ancbad .hs { color:#FCE3DC !important; }
   /* ---- mode navigation plein écran ---- */
   #navx { display:none; }
-  body.navmode header, body.navmode #bnav, body.navmode #left, body.navmode #drawer, body.navmode #panelToggle { display:none !important; }
-  body.navmode #navx { display:flex; position:absolute; z-index:1003; left:50%; transform:translateX(-50%); bottom:calc(16px + env(safe-area-inset-bottom)); gap:8px; flex-wrap:wrap; justify-content:center; width:max-content; max-width:calc(100% - 20px); }
-  #navx [hidden] { display:none; } #navCarnet { background:#54C3C5; color:#173C56; }
-  #navx button { min-height:52px; padding:0 20px; border:none; border-radius:99px; font:700 15px Inter,system-ui,sans-serif; cursor:pointer; box-shadow:0 4px 14px rgba(23,60,86,.3); white-space:nowrap; }
-  #navQuit { background:var(--navy); color:#fff; } #navRecenter { background:#fff; color:var(--navy); } #navRecenter[hidden] { display:none; }
-  body.navmode #hud { top:calc(10px + env(safe-area-inset-top)); }
+  body.navmode header, body.navmode #bnav, body.navmode #left.hidden, body.navmode #drawer, body.navmode #panelToggle { display:none !important; }
+  body.navmode #navx { display:flex; position:absolute; z-index:1003; left:max(10px,env(safe-area-inset-left)); right:max(10px,env(safe-area-inset-right)); bottom:calc(34px + env(safe-area-inset-bottom)); gap:8px; align-items:center; pointer-events:none; }
+  /* barre du haut : Accueil, Quitter, Feuille de route, Carte */
+  #navb { display:none; } body.navmode #navb { display:flex; position:absolute; z-index:1003; top:0; left:0; right:0; background:#173C56; padding:env(safe-area-inset-top) max(4px,env(safe-area-inset-right)) 0 max(4px,env(safe-area-inset-left)); box-shadow:0 2px 10px rgba(23,60,86,.3); }
+  #navb button { flex:1 1 0; min-width:0; min-height:52px; padding:5px 2px; border:0; background:none; color:#fff; font:700 12px Inter,system-ui,sans-serif; white-space:nowrap; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; cursor:pointer; } #navb button[hidden] { display:none; }
+  #navb svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; } #navb #navQuit { color:#FFB6A3; } body.dk #navb { background:#0E1E2B; }
+  #navx > i { flex:1; } #navx button.rond { width:52px; min-height:52px; padding:0; flex:none; font-size:24px; display:flex; align-items:center; justify-content:center; } #navx button.rond[hidden] { display:none; }
+  #navMob { background:#B3412F; color:#fff; } #navx #navMob { flex-direction:column; font-size:11px; font-weight:800; letter-spacing:.04em; line-height:1; gap:2px; width:56px; min-height:56px; } #navMob .mwi, #navMob .mwi * { --ia:#fff; color:#fff; stroke:#fff; } #navMob .mwi { width:26px; height:26px; margin:0; } #navMob.on { box-shadow:0 0 0 4px #fff,0 0 0 8px #B3412F !important; }
+  /* les autres boutons s'effacent après quelques secondes ; toucher la carte les fait revenir (navVeille) */
+  body.navmode .fab { display:none; }
+  body.navmode #qaBtn, body.navmode #mapwrap .leaflet-top { transition:opacity .25s, visibility .25s; }
+  body.navmode.navnu #qaBtn, body.navmode.navnu #mapwrap .leaflet-top { opacity:0; visibility:hidden; }
+  #navx button { pointer-events:auto; min-height:44px; padding:0 15px; border:none; border-radius:99px; font:700 14px Inter,system-ui,sans-serif; cursor:pointer; box-shadow:0 4px 14px rgba(23,60,86,.3); white-space:nowrap; }
+  #navRecenter { background:#fff; color:var(--navy); } #navRecenter[hidden] { display:none; }
+  body.navmode #hud { top:calc(60px + env(safe-area-inset-top)); }
   body.navmode .hudt { padding:8px 10px 9px; } body.navmode .hudt .hv { font-size:26px; } body.navmode .hudt .hl { font-size:11px; } body.navmode .hudt .hs { font-size:13px; }
-  body.navmode #mapwrap.hudon .leaflet-top { top:calc(96px + env(safe-area-inset-top)); }
-  body.navmode #qa { bottom:calc(84px + env(safe-area-inset-bottom)); } body.navmode .fab { bottom:calc(150px + env(safe-area-inset-bottom)); }
+  body.navmode #mapwrap.hudon .leaflet-top { top:calc(146px + env(safe-area-inset-top)); }
+  body.navmode #mapwrap.hudon #manBanner { top:calc(146px + env(safe-area-inset-top)); }
+  body.navmode #qa { bottom:calc(98px + env(safe-area-inset-bottom)); }
   .boatpin { width:34px; height:34px; } .boatpin svg { width:34px; height:34px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
-  body.dk #navQuit { background:#24506F; color:#DCE7EC; } body.dk #navRecenter { background:#11232F; color:#C3D3DC; }
+  body.dk #navRecenter { background:#11232F; color:#C3D3DC; }
   @media (max-width: 799px) { body.navmode .hudt .hv { font-size:22px; } body.navmode .hudt { padding:7px 7px 8px; } }
   .wpact { width:26px; height:26px; border-radius:50%; border:3px solid #BC604B; background:rgba(188,96,75,.18); box-shadow:0 0 0 3px #fff; animation:tutoPulse 1.4s infinite; }
   .hudt.rcap { background:var(--navy) !important; color:#fff !important; } .hudt.rcap .hl, .hudt.rcap .hs { color:#CFE3EA !important; }
@@ -552,7 +562,8 @@ const MWI = (() => {
       <div id="hud" hidden></div>
       <div id="map"></div>
       <div id="mvBar" hidden role="group" aria-label="Heure affichée sur la carte"><button data-p aria-label="Faire défiler les heures">▶️</button><div><b></b><input type="range" min="0" max="48" step="1" value="0" aria-label="Heure affichée"></div><button data-n>Maintenant</button></div>
-      <div id="navx"><button id="navCarnet" hidden onclick="RV.carnet.ouvrir()">Feuille de route</button><button id="navRecenter" hidden onclick="navFollow(true)">◎ Recentrer</button><button id="navQuit" onclick="navMode(false)">✕ Quitter la navigation</button></div>
+      <div id="navb"><button onclick="ACCUEIL.ouvrir()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M9.5 20v-6h5v6"/></svg>Accueil</button><button id="navQuit" onclick="navMode(false)" aria-label="Quitter la navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Quitter</button><button id="navCarnet" hidden onclick="RV.carnet.ouvrir()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6z"/><path class="a" d="M9.5 8h5M9.5 12h5M9.5 16h3"/></svg>Feuille de route</button><button onclick="sheetSet('closed');navFollow(true)" aria-label="Carte, centrée sur le bateau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path class="a" d="M9 4v14M15 6v14"/></svg>Carte</button></div>
+      <div id="navx"><i></i><button id="navRecenter" class="rond" hidden onclick="navFollow(true)" aria-label="Recentrer sur le bateau" title="Recentrer sur le bateau">◎</button><button id="navMob" class="rond" onclick="navMob()" aria-label="Homme à la mer" title="Homme à la mer"><span>🆘</span>MOB</button></div>
       <div id="qa"><div id="qaMenu" hidden></div><button id="qaBtn" aria-label="Actions rapides" title="Actions rapides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
       <button id="fabLoc" class="fab" onclick="locateMe()" title="Ma position" aria-label="Ma position">📍</button>
     </main>
@@ -2768,8 +2779,8 @@ const MOB = { pt:null, t:0, mk:null };
 try { const m = JSON.parse(localStorage.getItem("marwind_mob") || "null"); if (m && m.pt) Object.assign(MOB, m); } catch (e) {}
 function qaItems() {
   return [
-    MOB.pt ? ["mob", "✅", "Fin de l'homme à la mer", "mobOff()"] : ["mob", "🆘", "Homme à la mer", "mobOn()"],
-    NAV.on ? ["", "🗺️", "Quitter la navigation", "navMode(false)"] : ["", "⛵", "Mode navigation", "navMode(true)"],
+    ...(MOB.pt ? [["mob", "✅", "Fin de l'homme à la mer", "mobOff()"]] : NAV.on ? [] : [["mob", "🆘", "Homme à la mer", "mobOn()"]]),   // en navigation, ces boutons sont déjà à l'écran
+    ...(NAV.on ? [] : [["", "⛵", "Mode navigation", "navMode(true)"]]),
     TRK.on ? ["", "⏹", "Arrêter la trace", "trkStop()"] : ["", "⏺", "Enregistrer ma trace", "trkStart()"],
     ...(TRK.on ? [["", "🌙", "Écran noir (économie batterie)", "trkDark(true)"]] : []),
     ANC.pt ? ["", "⚓", "Alarme de mouillage", "goTab('anc');navShow()"] : ["", "⚓", "Ancre mouillée ici", "ancDropHere();goTab('anc')"],
@@ -2794,17 +2805,26 @@ function mobOff() { MOB.pt = null; try { localStorage.removeItem("marwind_mob");
 function mobDraw() {
   if (MOB.mk) { map.removeLayer(MOB.mk); MOB.mk = null; }
   if (MOB.pt) MOB.mk = L.marker(MOB.pt, { icon:L.divIcon({ className:"", html:'<div class="mobpin">MOB</div>', iconSize:[30, 30], iconAnchor:[15, 15] }), zIndexOffset:2000 }).addTo(map);
+  const b = $("#navMob"); if (b) { b.classList.toggle("on", !!MOB.pt); b.title = MOB.pt ? "Voir l'homme à la mer" : "Homme à la mer"; b.setAttribute("aria-label", b.title); }
   hudRender();
 }
 // ================== mode navigation : plein écran, carte qui suit le bateau, écran toujours allumé ==================
-const NAV = { on:false, follow:true, lock:null, boat:null };
+const NAV = { on:false, follow:true, lock:null, boat:null, ligne:null };
+function navMob() { if (MOB.pt) { navLibre(); map.setView(MOB.pt, Math.max(map.getZoom(), 15)); } else mobOn(); }   // un seul geste, bouton toujours visible
+// Carte dégagée : 6 s sans toucher l'écran et les boutons secondaires s'effacent. Restent la barre du haut, Homme à la mer et, carte déplacée, Recentrer.
+function navVeille() {
+  clearTimeout(NAV.veille); document.body.classList.remove("navnu"); if (!NAV.on) return;
+  NAV.veille = setTimeout(() => { if (!$("#qaMenu").hidden || document.body.classList.contains("calques")) navVeille(); else document.body.classList.add("navnu"); }, 6000);
+}
+["pointerup", "pointercancel", "keyup", "wheel"].forEach(t => document.addEventListener(t, () => { if (NAV.on) setTimeout(navVeille, 80); }, { capture:true, passive:true }));   // 80 ms : le toucher qui réveille n'appuie pas sur un bouton caché
+document.addEventListener("pointermove", e => { if (NAV.on && e.pointerType === "mouse") navVeille(); }, { passive:true });
 async function navMode(on) {
-  NAV.on = !!on; map.closePopup(); document.body.classList.toggle("navmode", NAV.on); qaOpen(false);
+  NAV.on = !!on; map.closePopup(); document.body.classList.toggle("navmode", NAV.on); qaOpen(false); navVeille();
   if (NAV.on) {
-    if (!HUD.on) hudSet(true); hudGps(); navFollow(true);
+    sheetSet("closed"); if (!HUD.on) hudSet(true); hudGps(); navFollow(true);
     try { if ("wakeLock" in navigator) NAV.lock = await navigator.wakeLock.request("screen"); } catch (e) {}
     try { if (document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen(); } catch (e) {}
-    flashBanner("🧭 Mode navigation : la carte suit le bateau et l'écran reste allumé");
+    flashBanner("🧭 Mode navigation : la carte suit le bateau. Touchez-la pour faire revenir les boutons.");
   } else {
     try { if (NAV.lock) NAV.lock.release(); } catch (e) {} NAV.lock = null; trkStop();
     try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); } catch (e) {}
@@ -2813,10 +2833,25 @@ async function navMode(on) {
 }
 function navFollow(on) { NAV.follow = !!on; const b = $("#navRecenter"); if (b) b.hidden = NAV.follow; if (on && HUD.gps) map.setView([HUD.gps.lat, HUD.gps.lon], Math.max(map.getZoom(), 13)); }
 function navLibre() { NAV.follow = false; const b = $("#navRecenter"); if (b) b.hidden = false; }
-function navBoat() {   // bateau = flèche orientée selon le cap GPS
-  if (!HUD.gps) return; const ll = [HUD.gps.lat, HUD.gps.lon], c = HUD.gps.cog !== null && !isNaN(HUD.gps.cog) ? HUD.gps.cog : 0;
-  const html = `<div class="boatpin"><svg viewBox="-17 -17 34 34" style="transform:rotate(${c}deg)"><path d="M0-14 9 12 0 6-9 12Z" fill="#BC604B" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>`;
-  if (!NAV.boat) NAV.boat = L.marker(ll, { icon:L.divIcon({ className:"", html, iconSize:[34, 34], iconAnchor:[17, 17] }), interactive:false, zIndexOffset:2500 }).addTo(map);
+function navCap() {   // cap suivi (GPS), ou null s'il n'est pas fiable : à l'arrêt (même seuil que le bandeau) ou GPS muet depuis 30 s
+  const g = HUD.gps; if (!g || g.cog === null || isNaN(g.cog) || g.sog === null || isNaN(g.sog)) return null;
+  return g.sog * 1.94384 > 0.5 && Date.now() - g.t < 30000 ? g.cog : null;
+}
+function navLigne(ll, c) {   // grande droite rouge devant le bateau, dans la direction du cap suivi (200 milles : elle sort de l'écran)
+  if (!NAV.on || c === null) { if (NAV.ligne) { map.removeLayer(NAV.ligne); NAV.ligne = null; } return; }
+  const P = L.CRS.EPSG3857, r = Math.PI / 180, o = P.project(L.latLng(ll)), d = 200 * 1852 / Math.cos(ll[0] * r);
+  const pts = [ll, P.unproject(L.point(o.x + d * Math.sin(c * r), o.y + d * Math.cos(c * r)))];
+  if (NAV.ligne) return NAV.ligne.eachLayer(l => l.setLatLngs(pts));
+  const renderer = NAV.rend = NAV.rend || L.svg({ pane:"cap", padding:.5 }), st = { renderer, pane:"cap", interactive:false, lineCap:"butt" };
+  NAV.ligne = L.layerGroup([L.polyline(pts, { ...st, color:"#fff", weight:6, opacity:.75 }), L.polyline(pts, { ...st, color:"#E3170A", weight:3 })]).addTo(map);
+}
+function navBoat() {   // bateau = flèche orientée selon le cap GPS, simple rond quand le cap est inconnu
+  if (!HUD.gps) return; const ll = [HUD.gps.lat, HUD.gps.lon], c = navCap();
+  if (!map.getPane("cap")) { const p = map.createPane("cap"); p.style.zIndex = 641; p.style.pointerEvents = "none"; map.createPane("bateau").style.zIndex = 655; map.getPane("bateau").style.pointerEvents = "none"; }   // droite au-dessus de la route, bateau au-dessus des noms de ports
+  clearTimeout(NAV.perdu); if (c !== null) NAV.perdu = setTimeout(navBoat, 30500);   // plus de GPS : la droite s'efface
+  navLigne(ll, c);
+  const html = `<div class="boatpin"><svg viewBox="-17 -17 34 34"${c === null ? "" : ` style="transform:rotate(${c}deg)"`}>${c === null ? '<circle r="8"' : '<path d="M0-14 9 12 0 6-9 12Z"'} fill="#BC604B" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>`;
+  if (!NAV.boat) NAV.boat = L.marker(ll, { pane:"bateau", icon:L.divIcon({ className:"", html, iconSize:[34, 34], iconAnchor:[17, 17] }), interactive:false, zIndexOffset:2500 }).addTo(map);
   else { NAV.boat.setLatLng(ll); NAV.boat.setIcon(L.divIcon({ className:"", html, iconSize:[34, 34], iconAnchor:[17, 17] })); }
   if (NAV.on && NAV.follow) map.panTo(ll, { animate:true });
 }
