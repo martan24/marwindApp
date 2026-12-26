@@ -1451,7 +1451,7 @@ const zoneRoute = (p) => isMed(p[0], p[1]) ? "med" : p[0] >= GRID_COARSE.minLat 
 function horsZone(a, b) {
   const A = zoneRoute(a), B = zoneRoute(b);
   if (A && B) return A === B ? "" : "Atlantique ↔ Méditerranée : le tour de l'Espagne n'est pas calculé. Faites la route en deux étapes (ou par le canal du Midi).";
-  if (AUTO) return "Aucun passage en mer trouvé entre ces deux points.";
+  if (AUTO) return "";
   return "Trajet hors de la zone couverte. En Méditerranée, les routes vont de la frontière espagnole à Menton et autour de la Corse. L'Espagne, les Baléares, la Sardaigne et le golfe de Gênes ne sont pas encore couverts.";
 }
 const serre = () => GRID.dLat <= .002 ? 2 : GRID.dLat <= .004 ? 1 : 0;   // mailles d'eau gardées près de la côte, selon la finesse de la grille
@@ -1529,6 +1529,7 @@ const accesNM = (g) => { let d = 0; for (let i = 1; i < g.length; i++) d += dist
 // point en mer utilisable le plus proche (si le port est "dans la terre", on s'arrête à l'eau la plus proche)
 function seaSnap(p) {
   pickGrid([p]);
+  if (GMODE === "auto" && AZ.acc.get(p.join())) return AZ.acc.get(p.join());   // sortie de port calculée sur la côte précise
   if (usableSea(p)) return { p, gap: 0 };
   for (const G of GOULETS) if (p[0] >= G.s && p[0] <= G.n && p[1] >= G.w && p[1] <= G.e && usableSea(G.mer)) { const via = G.axe.filter(q => q[1] < p[1]); return { p:G.mer, gap:accesNM([p, ...via, G.mer]), via }; }
   const [cx, cy] = cellOf(p); let best = null, bd = 1e9, found = -1;
@@ -3871,10 +3872,34 @@ const AUTO = AUTO_ACTIF ? (() => {
     for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) { const v = x * ny + y; if (g[v]) continue; mer++; if (!F) continue; const d = gSample(F, s + (y + .5) * dLat, w + (x + .5) * dLon); if (d == null) continue; lu++; if (d > -te) plat[v] = 1; }
     for (const q of CORSE_DANGERS) { const x = Math.floor((q[1] - w) / dLon), y = Math.floor((q[0] - s) / dLat); if (x >= 0 && x < nx && y >= 0 && y < ny) g[x * ny + y] = 1; }
     const on = AZ && AZ.on, m0 = GMODE; if (GMODE === "auto") { GLOCK = false; setGrid("coarse"); } delete GSTORE.auto;
-    AZ = { on, box, G, g, plat:F ? plat : null, F, profs:mer ? lu / mer : 0, te:BATHY.draft }; if (m0 === "auto") setGrid("auto"); return true;
+    AZ = { on, box, G, g, plat:F ? plat : null, F, profs:mer ? lu / mer : 0, te:BATHY.draft, acc:new Map() }; if (m0 === "auto") setGrid("auto"); return true;
   }
   // rend la zone prête pour ces points ; k : agrandissement du cadre
   async function zone(P, k = 1) { const B = vaste(P, k); if (AZ && contient(AZ.box, B) && AZ.te === BATHY.draft && (AZ.box[2] - AZ.box[0]) < (B[2] - B[0]) * 2.5 + .3) { AZ.on = true; return true; } const ok = await construire(B); if (ok) AZ.on = true; return ok; }
+  // sortie de port : la grille est trop grossière pour les jetées et les passes étroites. On va du quai à l'eau libre sur la côte précise (mailles d'environ 15 m).
+  async function approche(p) {
+    const cle = p.join(); if (AZ.acc.has(cle)) return; const Z = AZ, ok = () => AZ === Z; pickGrid([p]); if (GMODE !== "auto") return; landGrid();
+    const libre = (la, lo) => { const x = Math.floor((lo - GRID.minLon) / GRID.dLon), y = Math.floor((la - GRID.minLat) / GRID.dLat); if (x < 0 || y < 0 || x >= NX || y >= NY) return 0; const v = x * NY + y; return LANDG[v] || !MAINSEA[v] ? 0 : Math.min(4, NEARD[v]); };
+    if (libre(p[0], p[1]) >= 4) return Z.acc.set(cle, null);
+    for (const R of [2, 4]) {
+      const [PX, PY] = llPx(p[0], p[1], PL_Z), tx = Math.floor(PX / 256) - R, ty = Math.floor(PY / 256) - R, W = (2 * R + 1) * 128, T = [], g = new Uint8Array(W * W).fill(1), V = verif(); for (let i = 0; i <= 2 * R; i++) for (let j = 0; j <= 2 * R; j++) T.push([i, j]); let k = 0;
+      await Promise.all(Array.from({ length:COTE_N }, async () => { while (k < T.length) { const [i, j] = T[k++], m = await coteMask(tx + i, ty + j, V); if (!m) continue; for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const o = y * 512 + x * 2; g[(j * 128 + y) * W + i * 128 + x] = m[o] + m[o + 1] + m[o + 256] + m[o + 257] > 1 ? 1 : 0; } } }));
+      if (!ok()) return; pickGrid([p]); if (GMODE !== "auto") return; landGrid();
+      const D = new Uint8Array(W * W).fill(20); for (let i = 0; i < W * W; i++) if (g[i]) D[i] = 0;   // distance à la terre, en mailles
+      for (let y = 1; y < W; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; D[i] = Math.min(D[i], D[i - 1] + 1, D[i - W] + 1, D[i - W - 1] + 1, D[i - W + 1] + 1); } for (let y = W - 2; y >= 0; y--) for (let x = W - 2; x > 0; x--) { const i = y * W + x; D[i] = Math.min(D[i], D[i + 1] + 1, D[i + W] + 1, D[i + W + 1] + 1, D[i + W - 1] + 1); }
+      const x0 = Math.floor((PX - tx * 256) / 2), y0 = Math.floor((PY - ty * 256) / 2), ll = i => pxLL(tx * 256 + (i % W) * 2 + 1, ty * 256 + Math.floor(i / W) * 2 + 1, PL_Z); let s = -1; for (let q = 0; q < 40 && s < 0; q++) for (let a = -q; a <= q && s < 0; a++) for (let b = -q; b <= q; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== q) continue; const i = (y0 + b) * W + x0 + a; if (!g[i]) { s = i; break; } } if (s < 0) break;
+      // plus court chemin, en restant au milieu de la passe ; files par coût croissant
+      const C = new Float32Array(W * W).fill(1e9), P = new Int32Array(W * W).fill(-1), F = [[s]], bon = [0, -1, -1, -1, -1]; C[s] = 0; let fin = -1;
+      for (let c = 0; c < F.length && fin < 0; c++) { const L = F[c]; if (!L) continue; F[c] = null; for (let n = 0; n < L.length && fin < 0; n++) { const u = L[n]; if (Math.floor(C[u]) < c) continue; const ux = u % W, uy = (u - ux) / W; if (!ux || !uy || ux === W - 1 || uy === W - 1) continue;
+        if (D[u] > 6) { const [la, lo] = ll(u), f = libre(la, lo); if (f && bon[f] < 0) bon[f] = u; if (f >= 4) { fin = u; break; } }
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; const v = u + b * W + a; if (g[v] || (a && b && (g[u + a] || g[u + b * W]))) continue; const e = C[u] + (a && b ? 1.414 : 1) * (1 + 8 / (D[v] * D[v])); if (e < C[v] - 1e-4) { C[v] = e; P[v] = u; const q = Math.floor(e); (F[q] = F[q] || []).push(v); if (q === c && F[q] !== L) { L.push(v); F[q] = null; } } } } }
+      if (fin < 0 && R === 4) fin = bon[3] > 0 ? bon[3] : bon[2]; if (fin < 0) continue;
+      const N = []; for (let u = fin; u >= 0; u = P[u]) N.unshift(u); const droit = (i, j) => { const ax = N[i] % W, ay = Math.floor(N[i] / W), bx = N[j] % W, by = Math.floor(N[j] / W), n = Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 2, m = Math.min(4, ...N.slice(i, j + 1).map(u => D[u])); for (let q = 0; q <= n; q++) if (D[Math.round(ay + (by - ay) * q / n) * W + Math.round(ax + (bx - ax) * q / n)] < Math.max(1, m)) return false; return true; };
+      const O = [N[0]]; for (let i = 0; i < N.length - 1;) { let j = Math.min(N.length - 1, i + 150); while (j > i + 1 && !droit(i, j)) j = j - i > 12 ? j - 4 : j - 1; O.push(N[j]); i = j; }
+      const via = O.map(ll), q = via.pop(); return Z.acc.set(cle, { p:q, gap:accesNM([p, ...via, q]), via, fin:true });
+    }
+    if (ok()) Z.acc.set(cle, null);
+  }
   const auBord = pts => pts.some(p => { const [x, y] = cellOf(p); return x < 4 || y < 4 || x > NX - 5 || y > NY - 5; });
   // plus court chemin par la mer, partout : zone préparée si elle suffit, sinon zone chargée à la demande. path.msg : raison d'un échec
   async function chemin(a, b) {
@@ -3882,10 +3907,10 @@ const AUTO = AUTO_ACTIF ? (() => {
     if (distNM(a, b) > MAX_NM) return Object.assign({}, SEA_FAIL, { msg:`Trajet trop long pour être tracé d'un coup (plus de ${MAX_NM} milles). Faites-le en plusieurs étapes.` });
     let p = null; for (const k of [1, 2.5, 6]) {
       if (!await zone([a, b], k)) { if (p && !p.fail) break; return Object.assign({}, SEA_FAIL, { msg:MANQUE }); }
-      const q = shortestSeaPath(a, b); if (!q.fail) p = q; if (p && !p.fail && !auBord(q.fail ? p.pts : q.pts)) break;
+      await approche(a); await approche(b); const q = shortestSeaPath(a, b); if (!q.fail) p = q; if (p && !p.fail && !auBord(q.fail ? p.pts : q.pts)) break;
     }
     if (!p) return Object.assign({}, SEA_FAIL, { msg:"Aucun passage en mer trouvé entre ces deux points. L'un d'eux est peut-être dans les terres, ou le détour est trop grand." });
-    for (const [g, t] of [[p.gapA, "départ"], [p.gapB, "arrivée"]]) if (g && accesNM(g) > 3) return Object.assign({}, SEA_FAIL, { msg:`Le point ${t === "départ" ? "de départ" : "d'arrivée"} est à plus de 3 milles de la mer. Choisissez un port ou touchez la côte sur la carte.` });
+    for (const [g, t] of [[p.gapA, "départ"], [p.gapB, "arrivée"]]) if (g && !((AZ.acc.get((t === "départ" ? a : b).join()) || {}).fin) && accesNM(g) > 3) return Object.assign({}, SEA_FAIL, { msg:`Le point ${t === "départ" ? "de départ" : "d'arrivée"} est à plus de 3 milles de la mer. Choisissez un port ou touchez la côte sur la carte.` });
     return p;
   }
   const pret = (a, b) => !besoin(a, b) || (!!AZ && AZ.on && contient(AZ.box, vaste([a, b], 1)));
@@ -3914,7 +3939,7 @@ const AUTO = AUTO_ACTIF ? (() => {
   // du plus vraisemblable au moins vraisemblable : même nom, près du repère, lieu important
   const classer = (L, repere) => { const n = x => x.exact + (repere ? Math.min(3000, distNM([x.lat, x.lon], repere)) : 0) - Math.log10(x.pop + 1) * (repere ? 40 : 100) - (x.ile ? 60 : 0); return L.slice().sort((x, y) => n(x) - n(y)); };
   // île à contourner : souvent enregistrée sous son nom local (« Illa de Cabrera »)
-  async function ile(nom, repere) { for (const a of ["", "ile de ", "isla de ", "illa de ", "isola di ", "ilha de "]) { const x = classer((await annuaire(a + nom)).filter(x => x.ile && (!a || x.exact < 100)), repere)[0]; if (x) return x; } return null; }
+  async function ile(nom, repere) { for (const a of ["", "ile de ", "ile d'", "isla de ", "illa de ", "isola di ", "ilha de "]) { const x = classer((await annuaire(a + nom)).filter(x => x.ile && (!a || x.exact < 100)), repere)[0]; if (x) return x; } return null; }
   const trouver = async (nom, repere, ile) => classer((await annuaire(nom)).filter(x => !ile || x.ile), repere)[0] || null;
   function mvtPorts(buf, z, x, y) {   // ports de plaisance de la couche « poi » d'une tuile
     const b = new Uint8Array(buf), out = [], td = new TextDecoder(); let pos = 0;
@@ -3946,7 +3971,7 @@ const AUTO = AUTO_ACTIF ? (() => {
       if (bord) continue;
       const M = mProj([ile.lat, ile.lon]), Q = []; for (const p of C) { const a = M.xy(p); for (let k = 0; k < 12; k++) Q.push([a[0] + 900 * Math.cos(k * Math.PI / 6), a[1] + 900 * Math.sin(k * Math.PI / 6)]); } Q.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
       const X = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), demi = L => { const h = []; for (const p of L) { while (h.length > 1 && X(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); } h.pop(); return h; }, H = demi(Q).concat(demi(Q.reverse())), O = []; for (const p of H) if (!O.length || Math.hypot(p[0] - O[O.length - 1][0], p[1] - O[O.length - 1][1]) > 700) O.push(p);
-      const A = O.reverse().map(M.ll); if (!await zone(A.concat(dep ? [dep] : []), .4)) throw new Error("trop long"); return A;
+      const A = O.reverse().map(M.ll); if (!await zone(A.concat(dep ? [dep] : []), .4)) throw new Error("trop long"); if (dep) await approche(dep); return A;
     }
     return null;
   }
@@ -7220,7 +7245,7 @@ async function reperer(txt, tok) {
   if (!AUTO || navigator.onLine === false) return; const t = PLAT(txt), M = t.trim().split(" "), home = S.hab || (REG.dep && rspot(REG.dep)), stop = () => tok !== S.tok;
   const ancre = chercheLieux(txt)[0]; let rep = ancre ? [ancre.s.lat, ancre.s.lon] : null;
   const it = t.match(/ (?:tour (?:complet )?(?:de|du|des|d)|contourner|contourne) (?:l |le |la |les )?((?:ile (?:de |du |d |des )?)?(?:l |la )?[a-z]{3,}(?: [a-z]{3,}){0,2})/);
-  if (it && !ileDite(t)) { const mots = it[1].replace(/^ile (de |du |d |des )?(l |la )?/, "").split(" "); for (let n = mots.length; n > 0; n--) { const nom = mots.slice(0, n).join(" "); if (PAS_LIEU.has(mots[n - 1]) || OUTIL.test(mots[n - 1])) continue; const x = await AUTO.ile(nom, rep || (home && [home.lat, home.lon])).catch(() => null); if (stop()) return; if (x) { ajouteIle(x, nom); rep = rep || [x.lat, x.lon]; break; } } }
+  if (it && !ileDite(t)) { const mots = it[1].replace(/^ile (de |du |d |des )?(l |la )?/, "").split(" "); { const k = mots.findIndex((m, i) => i && (PAS_LIEU.has(m) || /^(depuis|a|au|aux|en|et|partant|quittant)$/.test(m))); if (k > 0) mots.length = k; } for (let n = mots.length; n > 0; n--) { const nom = mots.slice(0, n).join(" "); if (PAS_LIEU.has(mots[n - 1]) || OUTIL.test(mots[n - 1])) continue; const x = await AUTO.ile(nom, rep || (home && [home.lat, home.lon])).catch(() => null); if (stop()) return; if (x) { ajouteIle(x, nom); rep = rep || [x.lat, x.lon]; break; } } }
   const Q = []; for (let i = 0; i < M.length && Q.length < 6; i++) {   // un nom ne commence qu'après un petit mot, ou par une majuscule dans la phrase
     if (OUTIL.test(M[i]) || PAS_LIEU.has(M[i]) || !/^[a-z]{3,}$/.test(M[i]) || JOURS.includes(M[i]) || MOIS.includes(M[i])) continue; const av = M[i - 1] || ""; if (!/^(a|au|aux|de|du|des|d|l|la|le|les|depuis|vers|entre|et|jusqu|rejoindre|rallier|direction|visiter|quitter|pour|port|ile)$/.test(av)) continue; if (/^(la|le|les)$/.test(av) && !new RegExp("[A-ZÀ-Ý]").test((String(txt).match(new RegExp("(?:^|[\\s'’])(" + M[i][0] + "\\S*)", "i")) || [])[1]?.[0] || "") && !connu(M[i])) continue;
     const G = []; let n = 1; for (let k = i + 1; k < M.length && k < i + 4; k++) { if (PAS_LIEU.has(M[k]) && !OUTIL.test(M[k])) break; if (/\d/.test(M[k]) || /^(a|au|aux|et|en)$/.test(M[k]) || JOURS.includes(M[k])) break; n = k - i + 1; if (!OUTIL.test(M[k])) G.unshift(M.slice(i, i + n).join(" ")); }
@@ -7234,7 +7259,7 @@ async function reperer(txt, tok) {
 const noteLieux = (r, avant) => { for (const s of new Set(TROUVES.values())) if ((r.p.dep === s.id && !(avant && avant.dep === s.id)) || (r.p.dest === s.id && !(avant && avant.dest === s.id))) r.notes.push(s.note); };
 // ---------- déroulement ----------
 async function preparer(txt, avant) {   // avant : on modifie la sortie affichée ; sinon : première demande, depuis l'écran de saisie
-  txt = txt.trim(); if (!txt && avant) return; S.q = avant ? S.q : txt; S.comp = false; const tok = ++S.tok; let r = null; S.ia = null; if (AUTO && txt) { await reperer(txt, tok).catch(e => DEV.log.unshift({ t:Date.now(), m:"annuaire : " + (e.message || e), w:"" })); if (tok !== S.tok) return; }
+  txt = txt.trim(); if (!txt && avant) return; S.q = avant ? S.q : txt; S.comp = false; const tok = ++S.tok; let r = null; S.ia = null; if (AUTO && txt && navigator.onLine !== false && !avant) attente("Je lis votre demande…"); if (AUTO && txt) { await reperer(txt, tok).catch(e => DEV.log.unshift({ t:Date.now(), m:"annuaire : " + (e.message || e), w:"" })); if (tok !== S.tok) return; }
   if (txt && aiKey() && navigator.onLine) { attente("Je lis votre demande…"); try { r = await lireIA(txt, avant); S.ia = true; } catch (e) { S.ia = false; DEV.log.unshift({ t:Date.now(), m:"demande IA : " + (e.message || e), w:"" }); } if (tok !== S.tok) return; }
   if (!r) r = lire(txt, avant);
   noteLieux(r, avant);
