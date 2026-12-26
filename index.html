@@ -622,6 +622,8 @@ window.coefSemiBrest = (() => {
 // façades : Manche + Atlantique (Dunkerque → Hendaye) et Méditerranée + Corse (Cerbère → Menton, Ajaccio, Bastia…)
 const MED_BOX = { s:41.2, n:43.95, w:2.95, e:9.85 };
 function isMed(lat, lon) { return lat >= MED_BOX.s && lat <= MED_BOX.n && lon >= MED_BOX.w && lon <= MED_BOX.e; }
+// marée négligeable : toute la Méditerranée (sauf le nord de l'Adriatique) et la mer Noire, pas seulement le cadre préparé
+function mediterranee(lat, lon) { return isMed(lat, lon) || (lat > 30 && lat < 47 && lon > -5.4 && lon < 42 && !(lat > 42.5 && lon < 2.95) && !(lat > 44 && lon > 11.5 && lon < 16)); }
 const SPOTS = [
   { id:"saint-malo", name:"Saint-Malo", kind:"port", lat:48.63908, lon:-2.02477, desc:"Grande cité corsaire, bassins Vauban et Sablons. Port animé, tous services, accès direct au centre historique.", places:350, occupied:291, price:28, depth:4, amen:["Électricité","Eau","Douche","Carburant","Wi-Fi","Grue","Travel lift"], rev:[["Gwenael B.",4,"Accueil pro, bassin Sablons pratique. Un peu cher en saison.","2026-08-12"],["Loïc T.",5,"Vue sur les remparts du ponton, magique au coucher du soleil.","2026-09-02"]] },
   { id:"dinard", name:"Dinard", kind:"port", lat:48.63531, lon:-2.04838, desc:"Marina de la Rance, ambiance balnéaire, mouillage possible en face de Saint-Malo.", places:180, occupied:142, price:24, depth:3, amen:["Électricité","Eau","Douche","Wi-Fi","Supérette"], rev:[["Anne S.",5,"Tranquille et très bien tenu, parfait avec des enfants.","2026-07-20"]] },
@@ -1074,7 +1076,7 @@ function harmTide(lat, lon) {
     const times = [], vals = [];
     for (let i = 0; i < 72; i++) { const d = new Date(b + i * 36e5); times.push(locStamp(d)); vals.push(+tp.getWaterLevelAtTime({ time:d }).level.toFixed(2)); }
     const ex = tp.getExtremesPrediction({ start:new Date(b - 6 * 36e5), end:new Date(b + 78 * 36e5) }).map(e => ({ ms:e.time.getTime(), t:locStamp(e.time), v:+e.level.toFixed(2), type:e.high ? "haute" : "basse" }));
-    return { times, vals, ok:true, harm:true, ex, station:r.st, dist:r.d, msl:r.st.o, med:isMed(r.st.la, r.st.lo) };
+    return { times, vals, ok:true, harm:true, ex, station:r.st, dist:r.d, msl:r.st.o, med:mediterranee(r.st.la, r.st.lo) };
   } catch (e) { return null; }
 }
 // coefficient de marée : marnage de Brest (PM – moyenne des BM voisines) / 6,10 m × 100
@@ -1088,7 +1090,7 @@ function coefBrest(ms) {
   } catch (e) { return null; }
 }
 function simTide(lat, lon) {
-  const amp = isMed(lat, lon) ? 0.12 : 2.2 + (lat - 47.2) * 4.2; // marnage croissant vers la Manche ; quasi nul en Méditerranée
+  const amp = mediterranee(lat, lon) ? 0.12 : zoneRoute([lat, lon]) ? 2.2 + (lat - 47.2) * 4.2 : 1; // marnage croissant vers la Manche ; quasi nul en Méditerranée
   const phase = ((lon * 7 + lat * 13) % 12.42 + 12.42) % 12.42;
   const now = new Date(); now.setMinutes(0, 0, 0);
   const times = [], vals = [];
@@ -1118,7 +1120,7 @@ function tideExtremes(times, vals) {
 }
 // Point de marée / houle : si le point est à terre (GPS en ville, port dans les terres), on interroge la mer la plus proche
 function marineQueryPoint(pt) {
-  try { const lk = GLOCK; if (!lk) { setGrid(isMed(pt.lat, pt.lon) ? "med" : "coarse"); GLOCK = true; }   // grille légère : la météo marine a des mailles de plusieurs km
+  try { const lk = GLOCK; if (!lk) { setGrid(AZ && AZ.on && AUTO.dans([pt.lat, pt.lon]) ? "auto" : isMed(pt.lat, pt.lon) ? "med" : "coarse"); GLOCK = true; }   // grille légère : la météo marine a des mailles de plusieurs km
     let sn; try { sn = seaSnap([pt.lat, pt.lon]); } finally { GLOCK = lk; } if (sn && sn.gap > 0.05 && sn.gap <= 30) return { lat:+sn.p[0].toFixed(4), lon:+sn.p[1].toFixed(4), gap:sn.gap }; } catch (e) {}
   return { lat:pt.lat, lon:pt.lon, gap:0 };
 }
@@ -1433,12 +1435,14 @@ let NX = Math.round((GRID.maxLon - GRID.minLon) / GRID.dLon);
 let NY = Math.round((GRID.maxLat - GRID.minLat) / GRID.dLat);
 let LANDG = null, MAINSEA = null, NEARD = null;
 const GSTORE = {}; let GMODE = "fine", GLOCK = false;
+let AZ = null, PLAT = null;   // zone chargée à la demande (bloc « CÔTES AUTOMATIQUES ») et ses eaux peu profondes
 function setGrid(m) {
   if (GLOCK || m === GMODE) return;
   GSTORE[GMODE] = { GRID, NX, NY, LAND, LANDG, MAINSEA, NEARD, EDGES };
-  GMODE = m;
+  GMODE = m; PLAT = m === "auto" ? AZ.plat : null;
   const st = GSTORE[m];
   if (st) { GRID = st.GRID; NX = st.NX; NY = st.NY; LAND = st.LAND; LANDG = st.LANDG; MAINSEA = st.MAINSEA; NEARD = st.NEARD; EDGES = st.EDGES; }
+  else if (m === "auto") { GRID = AZ.G; LAND = []; NX = Math.round((GRID.maxLon - GRID.minLon) / GRID.dLon); NY = Math.round((GRID.maxLat - GRID.minLat) / GRID.dLat); LANDG = MAINSEA = NEARD = EDGES = null; }
   else { GRID = m === "fine" ? GRID_FINE : m === "med" ? GRID_MED : GRID_COARSE; LAND = m === "fine" ? LAND_FINE : m === "med" ? LAND_MED : LAND_COARSE; NX = Math.round((GRID.maxLon - GRID.minLon) / GRID.dLon); NY = Math.round((GRID.maxLat - GRID.minLat) / GRID.dLat); LANDG = MAINSEA = NEARD = EDGES = null; }
 }
 const FINE_BOX = { minLat: 47.05, maxLat: 49.55, minLon: -5.65, maxLon: -0.95 };
@@ -1447,15 +1451,17 @@ const zoneRoute = (p) => isMed(p[0], p[1]) ? "med" : p[0] >= GRID_COARSE.minLat 
 function horsZone(a, b) {
   const A = zoneRoute(a), B = zoneRoute(b);
   if (A && B) return A === B ? "" : "Atlantique ↔ Méditerranée : le tour de l'Espagne n'est pas calculé. Faites la route en deux étapes (ou par le canal du Midi).";
+  if (AUTO) return "";
   return "Trajet hors de la zone couverte. En Méditerranée, les routes vont de la frontière espagnole à Menton et autour de la Corse. L'Espagne, les Baléares, la Sardaigne et le golfe de Gênes ne sont pas encore couverts.";
 }
+const serre = () => GRID.dLat <= .002 ? 2 : GRID.dLat <= .004 ? 1 : 0;   // mailles d'eau gardées près de la côte, selon la finesse de la grille
 const inFine = (p) => p[0] >= FINE_BOX.minLat && p[0] <= FINE_BOX.maxLat && p[1] >= FINE_BOX.minLon && p[1] <= FINE_BOX.maxLon;
-function pickGrid(pts) { if (!GLOCK) setGrid(pts.every(inFine) ? "fine" : pts.every(p => isMed(p[0], p[1])) ? "med" : "coarse"); }
+function pickGrid(pts) { if (!GLOCK) setGrid(AZ && AZ.on && pts.every(AUTO.dans) ? "auto" : pts.every(inFine) ? "fine" : pts.every(p => isMed(p[0], p[1])) ? "med" : "coarse"); }
 function cellCenter(cx, cy) { return [GRID.minLat + (cy + 0.5) * GRID.dLat, GRID.minLon + (cx + 0.5) * GRID.dLon]; }
 function cellOf(p) { return [Math.floor((p[1] - GRID.minLon) / GRID.dLon), Math.floor((p[0] - GRID.minLat) / GRID.dLat)]; }
 function landGrid() {
   if (LANDG) return LANDG;
-  LANDG = new Uint8Array(NX * NY);
+  LANDG = GMODE === "auto" ? AZ.g : new Uint8Array(NX * NY);
   for (const poly of LAND) {            // remplissage par balayage (pair/impair), un polygone à la fois
     const xs = new Map();
     for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -1489,7 +1495,7 @@ function landGrid() {
   // "grande mer" : eau reliée au large (exclut estuaires fermés / lacs)
   // (boucles optimisées 2026-12-18 : pile typée, pas de fonctions ni de tableaux créés dans les boucles ; résultat identique)
   const N = NX * NY; MAINSEA = new Uint8Array(N);
-  { const sd = GRID.seed || [48.2, -5.5], s0 = Math.floor((sd[1] - GRID.minLon) / GRID.dLon) * NY + Math.floor((sd[0] - GRID.minLat) / GRID.dLat); let st = new Int32Array(65536), sp = 0;
+  if (GMODE === "auto") plusGrandeMer(); else { const sd = GRID.seed || [48.2, -5.5], s0 = Math.floor((sd[1] - GRID.minLon) / GRID.dLon) * NY + Math.floor((sd[0] - GRID.minLat) / GRID.dLat); let st = new Int32Array(65536), sp = 0;
     const push = (v) => { if (LANDG[v] || MAINSEA[v]) return; MAINSEA[v] = 1; if (sp === st.length) { const n2 = new Int32Array(st.length * 2); n2.set(st); st = n2; } st[sp++] = v; };
     MAINSEA[s0] = 1; st[sp++] = s0;
     while (sp) { const u = st[--sp], ux = (u / NY) | 0, uy = u - ux * NY;
@@ -1508,6 +1514,13 @@ function landGrid() {
         if (y + 1 < NY && (w = D[r + y + 1] + 1) < v) v = w; D[r + y] = v; } } }
   return LANDG;
 }
+function plusGrandeMer() {   // zone chargée à la demande : pas de point du large connu, on garde la plus grande étendue d'eau
+  const N = NX * NY, C = new Int32Array(N), st = new Int32Array(N); let id = 0, best = 0, bn = 0;
+  for (let i = 0; i < N; i++) { if (LANDG[i] || C[i]) continue; let sp = 0, n = 0; id++; C[i] = id; st[sp++] = i;
+    while (sp) { const u = st[--sp], y = u % NY; n++; if (u + NY < N && !LANDG[u + NY] && !C[u + NY]) { C[u + NY] = id; st[sp++] = u + NY; } if (u >= NY && !LANDG[u - NY] && !C[u - NY]) { C[u - NY] = id; st[sp++] = u - NY; } if (y + 1 < NY && !LANDG[u + 1] && !C[u + 1]) { C[u + 1] = id; st[sp++] = u + 1; } if (y && !LANDG[u - 1] && !C[u - 1]) { C[u - 1] = id; st[sp++] = u - 1; } }
+    if (n > bn) { bn = n; best = id; } }
+  for (let i = 0; i < N; i++) MAINSEA[i] = best && C[i] === best ? 1 : 0;
+}
 function usableSea(p) { pickGrid([p]); return seaHere(p); }
 function seaHere(p) { landGrid(); const [cx, cy] = cellOf(p); return cx >= 0 && cx < NX && cy >= 0 && cy < NY && !LANDG[cx * NY + cy] && MAINSEA[cx * NY + cy] === 1; }
 // Goulet de Bonifacio : trop étroit pour la grille. On en sort par son axe, au lieu de rejoindre l'eau la plus proche à travers la citadelle.
@@ -1516,6 +1529,7 @@ const accesNM = (g) => { let d = 0; for (let i = 1; i < g.length; i++) d += dist
 // point en mer utilisable le plus proche (si le port est "dans la terre", on s'arrête à l'eau la plus proche)
 function seaSnap(p) {
   pickGrid([p]);
+  if (GMODE === "auto" && AZ.acc.get(p.join())) return AZ.acc.get(p.join());   // sortie de port calculée sur la côte précise
   if (usableSea(p)) return { p, gap: 0 };
   for (const G of GOULETS) if (p[0] >= G.s && p[0] <= G.n && p[1] >= G.w && p[1] <= G.e && usableSea(G.mer)) { const via = G.axe.filter(q => q[1] < p[1]); return { p:G.mer, gap:accesNM([p, ...via, G.mer]), via }; }
   const [cx, cy] = cellOf(p); let best = null, bd = 1e9, found = -1;
@@ -1534,7 +1548,7 @@ function lineClear(a, b, strict) {
   const g = landGrid(), n = Math.max(2, Math.ceil(distNM(a, b) / 0.03));   // un point tous les ~55 m : aucune cellule terre ne peut être sautée
   for (let i = 0; i <= n; i++) {
     const cx = Math.floor((a[1] + (b[1] - a[1]) * i / n - GRID.minLon) / GRID.dLon), cy = Math.floor((a[0] + (b[0] - a[0]) * i / n - GRID.minLat) / GRID.dLat);
-    if (cx < 0 || cx >= NX || cy < 0 || cy >= NY || g[cx * NY + cy] || (MPEN && MPEN.has(cx * NY + cy)) || (strict && NEARD[cx * NY + cy] <= strict)) return false;
+    if (cx < 0 || cx >= NX || cy < 0 || cy >= NY || g[cx * NY + cy] || (MPEN && MPEN.has(cx * NY + cy)) || (strict && (NEARD[cx * NY + cy] <= strict || (PLAT && PLAT[cx * NY + cy])))) return false;
   }
   return true;
 }
@@ -1588,7 +1602,7 @@ function astarPath(start, end) {
       const v = x * NY + y;
       if (g[v] || done[v]) continue;
       if (dx !== 0 && dy !== 0 && (g[(ux+dx)*NY+uy] || g[ux*NY+(uy+dy)])) continue; // pas de coupe de coin par la terre
-      const d = dist[u] + distNM(up, cellCenter(x, y)) * (NEARD[v] <= 2 ? 4 : NEARD[v] <= 4 ? 2 : NEARD[v] <= 6 ? 1.3 : 1) * (MPEN && MPEN.has(v) ? 40 : 1);   // côté interdit d'une balise : très pénalisé // forte préférence pour l'eau libre (>330 m de la côte)
+      const d = dist[u] + distNM(up, cellCenter(x, y)) * (NEARD[v] <= 2 ? 4 : NEARD[v] <= 4 ? 2 : NEARD[v] <= 6 ? 1.3 : 1) * (PLAT && PLAT[v] ? 6 : 1) * (MPEN && MPEN.has(v) ? 40 : 1);   // côté interdit d'une balise : très pénalisé // forte préférence pour l'eau libre (>330 m de la côte)
       if (d < dist[v]) {
         dist[v] = d; prev[v] = u;
         const fv = d + hEst(x, y);
@@ -1624,7 +1638,7 @@ function shortestSeaPath(start, end) {
 function shortestSeaPath0(start, end) {
   const S = seaSnap(start), E = seaSnap(end); if (!S || !E) return SEA_FAIL;
   let pts;
-  if (lineClear(S.p, E.p)) pts = [S.p, E.p];
+  if (lineClear(S.p, E.p) && (!PLAT || lineClear(S.p, E.p, 1))) pts = [S.p, E.p];
   else {
     const raw = astarPath(S.p, E.p); if (!raw) return SEA_FAIL;
     pts = smoothPath([S.p].concat(raw, [E.p]));
@@ -1908,7 +1922,7 @@ function fishTide(lat, lon, ts) {
   try {
     const tp = tidePred(r.st), lvl = (t) => tp.getWaterLevelAtTime({ time:new Date(t) }).level, h = lvl(ts), tr = lvl(ts + 600000) - lvl(ts - 600000);
     let prev = null, next = null; tp.getExtremesPrediction({ start:new Date(ts - 9 * 36e5), end:new Date(ts + 9 * 36e5) }).forEach(e => { const t = e.time.getTime(); if (t <= ts) prev = { ms:t, high:e.high }; else if (!next) next = { ms:t, high:e.high }; });
-    return { h:+h.toFixed(2), state:tr > 0 ? "montante" : "descendante", prev, next, coef:isMed(r.st.la, r.st.lo) ? null : coefBrest(ts), station:r.st.n, d:Math.round(r.d), med:isMed(r.st.la, r.st.lo) };
+    return { h:+h.toFixed(2), state:tr > 0 ? "montante" : "descendante", prev, next, coef:isMed(r.st.la, r.st.lo) ? null : coefBrest(ts), station:r.st.n, d:Math.round(r.d), med:mediterranee(r.st.la, r.st.lo) };
   } catch (e) { return null; }
 }
 const SEA = [[0.1, "calme"], [0.5, "belle"], [1.25, "peu agitée"], [2.5, "agitée"], [4, "forte"], [6, "très forte"], [9, "grosse"], [1e9, "énorme"]];
@@ -2080,7 +2094,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.26p";
+const APP_VERSION = "2026.12.26q";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -3247,7 +3261,7 @@ const MAR = {};
 function mareeJour(lat, lon, b) {
   const n = tideNear(lat, lon); if (!n) return null; const k = n.st.n + b; if (MAR[k]) return MAR[k];
   try {
-    const ex = tidePred(n.st).getExtremesPrediction({ start:new Date(b - 7 * 36e5), end:new Date(b + 31 * 36e5) }).map(e => ({ h:(e.time - b) / 36e5, v:e.level, pm:e.high })), med = isMed(lat, lon);
+    const ex = tidePred(n.st).getExtremesPrediction({ start:new Date(b - 7 * 36e5), end:new Date(b + 31 * 36e5) }).map(e => ({ h:(e.time - b) / 36e5, v:e.level, pm:e.high })), med = mediterranee(lat, lon);
     const at = h => { let i = ex.findIndex(e => e.h > h); if (i < 1) i = i < 0 ? ex.length - 1 : 1; const A = ex[i - 1], B = ex[i], f = (h - A.h) / (B.h - A.h); return { v:(A.v + B.v) / 2 + (A.v - B.v) / 2 * Math.cos(Math.PI * f), f, up:B.pm }; };
     return MAR[k] = { st:n.st.n, ex, at, med, coef:med ? null : coefBrest(b + 12 * 36e5) };
   } catch (e) { return null; }
@@ -3372,7 +3386,9 @@ async function bathyFetchNet(S, W, N, E, maxPx) {
   for (let i = 0; i < v.length; i++) { const x = ras[i]; v[i] = (x === null || x !== x || (nd !== null && x === nd) || Math.abs(x) > 1e5) ? NaN : x; }
   return { v, w, h, W:bx0, S:by0, E:bx1, N:by1, dx:(bx1 - bx0) / w, dy:(by1 - by0) / h };
 }
-function gSample(g, lat, lon) {   // interpolation bilinéaire (voisin le plus proche si une maille manque)
+function gSample(g, lat, lon) {
+  if (g.parts) { for (const q of g.parts) if (lat >= q.S && lat <= q.N && lon >= q.W && lon <= q.E) { const v = gSample(q, lat, lon); if (v != null) return v; } return null; }   // grande zone, en plusieurs morceaux
+    // interpolation bilinéaire (voisin le plus proche si une maille manque)
   const fx = (lon - g.W) / g.dx - 0.5, fy = (g.N - lat) / g.dy - 0.5, i0 = Math.floor(fx), j0 = Math.floor(fy), tx = fx - i0, ty = fy - j0;
   const at = (i, j) => (i < 0 || j < 0 || i >= g.w || j >= g.h) ? NaN : g.v[j * g.w + i];
   const a = at(i0, j0), b = at(i0 + 1, j0), c = at(i0, j0 + 1), d = at(i0 + 1, j0 + 1);
@@ -3704,14 +3720,22 @@ function mvtWater(buf) {   // lecteur minimal Mapbox Vector Tile : polygones de 
   while (pos < b.length) { const t = vi(), f = Math.floor(t / 8), wt = t & 7; if (f === 3 && wt === 2) { const l = vi(), end = pos + l; out.layers++; layer(end); pos = end; } else skip(wt); }
   return out;
 }
+// Côte déjà utilisée pour calculer une route : gardée sur l'appareil, pour refaire le calcul sans réseau
+function cdb() { return OFM.db || (OFM.db = new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error("idb")); const r = indexedDB.open("marwind-cote", 1); r.onupgradeneeded = () => r.result.createObjectStore("c"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); }
+async function coteLue(k) { try { const d = await cdb(); return await new Promise((res, rej) => { const q = d.transaction("c").objectStore("c").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => rej(q.error); }); } catch (e) { return null; } }
+const OFM_GARDES = new Set();
+async function ofmGarder(z, x, y) {
+  const k = z + "/" + x + "/" + y, v = OFM.vt.get(k); if (!v || OFM_GARDES.has(k)) return; OFM_GARDES.add(k);
+  try { const d = await cdb(), t = d.transaction("c", "readwrite"), c = t.objectStore("c"); c.put(v, k); if (OFM_GARDES.size % 100 === 0) { const n = c.count(); n.onsuccess = () => { if (n.result > 4000) c.clear(); }; } } catch (e) {}
+}
 async function ofmTile(z, x, y) {
   const k = z + "/" + x + "/" + y; if (OFM.vt.has(k)) { const v = OFM.vt.get(k); OFM.vt.delete(k); OFM.vt.set(k, v); return v; }
-  const u = await ofmUrl(); if (!u || navigator.onLine === false) return null;
-  let r = null;
-  try {
+  const u = await ofmUrl(); let r = null;
+  if (u && navigator.onLine !== false) try {
     const rq = await fetch(u.replace("{z}", z).replace("{x}", x).replace("{y}", y), AbortSignal.timeout ? { signal:AbortSignal.timeout(15000) } : undefined);
     if (rq.ok) { let buf = await rq.arrayBuffer(); const a = new Uint8Array(buf); if (a[0] === 0x1f && a[1] === 0x8b) buf = (await gz(a, true)).buf; r = mvtWater(buf); if (!r.layers) r = null; }
   } catch (e) { r = null; }
+  if (!r) r = await coteLue(k);
   if (r) { OFM.vt.set(k, r); if (OFM.vt.size > 300) OFM.vt.delete(OFM.vt.keys().next().value); }
   return r;
 }
@@ -3722,7 +3746,7 @@ async function ofmMask(z, x, y) {   // 1 = terre ; au-delà du zoom 14, les poly
   for (const rings of t.feats) { g.beginPath(); for (const r of rings) { for (let i = 0; i < r.length; i += 2) { const px = r[i] * sc - ox, py = r[i + 1] * sc - oy; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); } g.fill("evenodd"); }
   const d = g.getImageData(0, 0, 256, 256).data, m = new Uint8Array(65536); let n = 0;
   for (let i = 0; i < 65536; i++) { m[i] = d[i * 4 + 3] > 127 ? 0 : 1; n += m[i]; }
-  if (n === 65536 && !t.feats.length) { const G = gshhgMask(z, x, y); let gl = 0; for (let i = 0; i < 65536; i++) gl += G[i]; if (gl < 32768) return null; }   // tuile sans aucune eau alors qu'on est en mer : donnée douteuse
+  if (n === 65536 && !t.feats.length && !(AUTO && !AUTO.prepare(pxLL(x * 256 + 128, y * 256 + 128, z)))) { const G = gshhgMask(z, x, y); let gl = 0; for (let i = 0; i < 65536; i++) gl += G[i]; if (gl < 32768) return null; }   // tuile sans aucune eau alors qu'on est en mer : donnée douteuse
   return m;
 }
 async function landMaskFrom(src, z, x, y) {
@@ -3773,11 +3797,11 @@ async function coteMask(x, y, V) {
   const k = PL_Z + "/" + x + "/" + y; if (PLM.has(k)) return PLM.get(k);
   const reste = V.fin - Date.now(); let m = null, tm;
   if (reste > 0 && !V.manque.has(k)) m = await Promise.race([landMask(PL_Z, x, y).catch(() => null), new Promise(ok => { tm = setTimeout(() => ok(null), reste); })]);
-  clearTimeout(tm); if (!m) { V.manque.add(k); if (Date.now() >= V.fin - 50) V.lent = true; } return m;
+  clearTimeout(tm); if (m) ofmGarder(PL_Z, x, y); if (!m) { V.manque.add(k); if (Date.now() >= V.fin - 50) V.lent = true; } return m;
 }
 // autour de chaque contact : les cellules de la grille de routage qui touchent la terre précise deviennent « terre » (îlot entier, pas seulement le point touché)
 async function gridBlock(hits, V = verif()) {
-  const seen = new Set(), R = GMODE === "fine" ? 8 : GMODE === "med" ? 5 : 3;
+  const seen = new Set(), R = GMODE === "fine" ? 8 : GMODE === "med" ? 5 : GMODE === "auto" ? Math.max(2, Math.min(8, Math.round(.014 / GRID.dLat))) : 3;
   const landAt = async (la, lo) => { const [X, Y] = llPx(la, lo, PL_Z), m = await coteMask(Math.floor(X / 256), Math.floor(Y / 256), V); return !!(m && m[(Math.floor(Y) % 256) * 256 + (Math.floor(X) % 256)]); };
   for (const h of hits) { const [hx, hy] = cellOf(h);
     for (const [u, w] of [[0, 0], [0.0004, 0], [-0.0004, 0], [0, 0.0006], [0, -0.0006]]) { const [x, y] = cellOf([h[0] + u, h[1] + w]); if (x >= 0 && x < NX && y >= 0 && y < NY) { LANDG[x * NY + y] = 1; NEARD[x * NY + y] = 0; } }   // le point touché lui-même : toujours bloqué (îlots, roches)
@@ -3807,6 +3831,163 @@ async function routeLandHits(pts, skipEndsNM = 0.08, V = verif()) {
   for (const [p, k, o] of Q) { const m = M.get(k); if (m && m[o] && (!hits.length || distNM(hits[hits.length - 1], p) > 0.05)) hits.push(p); }
   return hits.concat(rocksNear(pts));
 }
+// ================== CÔTES AUTOMATIQUES (routage hors des zones préparées) ==================
+// Hors de France, la grille terre/mer n'est pas embarquée : elle est construite à la demande pour la zone du trajet,
+// à partir des polygones de mer OpenStreetMap (tuiles OpenFreeMap, déjà utilisées pour dessiner la terre) et des profondeurs EMODnet.
+// Les zones préparées (Bretagne, façade, Méditerranée française, Corse, golfe du Morbihan) restent prioritaires et inchangées.
+const AUTO_ACTIF = true;   // false : seules les zones préparées sont routées, comme avant
+const AUTO = AUTO_ACTIF ? (() => {
+  const MAX_NM = 600, CELLS = 1.5e6, MANQUE = "Je n'ai pas pu charger la côte de cette zone (réseau absent ou trop lent). Je ne trace pas de route sans elle : réessayez avec un meilleur réseau.";
+  // rives étrangères comprises dans le cadre de la grille Méditerranée, où le trait de côte embarqué est grossier : traitées comme le reste de l'Europe
+  const rive = p => isMed(p[0], p[1]) && ((p[0] < 41.31 && p[1] > 8) || (p[0] < 42.43 && p[1] < 3.6) || (p[0] > 43.78 && p[1] > 7.54) || (p[1] > 9.62 && p[0] > 41.31));
+  const prete = pts => pts.every(p => !rive(p)) && (pts.every(p => isMed(p[0], p[1])) || pts.every(p => zoneRoute(p) === "atl"));
+  const prepare = p => !rive(p) && !!zoneRoute(p);
+  const besoin = (a, b) => !prete([a, b]) && !(prepare(a) && prepare(b));   // Atlantique ↔ Méditerranée françaises : message existant
+  const dans = p => !!AZ && p[0] > AZ.box[0] && p[0] < AZ.box[2] && p[1] > AZ.box[1] && p[1] < AZ.box[3];
+  const vaste = (P, k) => { let s = 90, w = 180, n = -90, e = -180; for (const p of P) { s = Math.min(s, p[0]); n = Math.max(n, p[0]); w = Math.min(w, p[1]); e = Math.max(e, p[1]); } const c = Math.cos((s + n) / 2 * Math.PI / 180), m = Math.max(.15, Math.max(n - s, (e - w) * c) * .3) * k; return [Math.max(-78, s - m), w - m / c, Math.min(80, n + m), e + m / c]; };
+  const contient = (A, B) => A[0] <= B[0] + 1e-9 && A[1] <= B[1] + 1e-9 && A[2] >= B[2] - 1e-9 && A[3] >= B[3] - 1e-9;
+  // profondeurs de la zone ; le serveur EMODnet refuse les très grandes zones : on les demande par morceaux
+  async function sonder(s, w, n, e) {
+    const a = Math.ceil((n - s) / 3.6), b = Math.ceil((e - w) / 5.4); if (a * b === 1) return bathyFetchGrid(s, w, n, e, 900);
+    const L = []; for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) L.push([s + (n - s) * i / a, w + (e - w) * j / b, s + (n - s) * (i + 1) / a, w + (e - w) * (j + 1) / b]); const parts = []; let k = 0;
+    await Promise.all([0, 1, 2].map(async () => { while (k < L.length) { const q = L[k++], g = await bathyFetchGrid(...q, 500).catch(() => null); if (g) parts.push(g); } })); return parts.length ? { parts } : null;
+  }
+  let encours = 0;
+  // construit la grille de la zone ; false si la côte n'a pas pu être chargée en entier
+  async function construire(box, fine) {
+    const no = ++encours, [s, w, n, e] = box, c = Math.cos((s + n) / 2 * Math.PI / 180), dLat = Math.max(fine ? .0007 : .0015, Math.sqrt((n - s) * (e - w) * c / (fine ? CELLS * 2 : CELLS))), dLon = dLat / c;
+    const G = { dLat, dLon, minLat:s, maxLat:n, minLon:w, maxLon:e }, nx = Math.round((e - w) / dLon), ny = Math.round((n - s) / dLat), z = Math.min(13, Math.max(6, Math.ceil(Math.log2(720 / 256 / dLon))));
+    const [X0, Y0] = llPx(n, w, z), [X1, Y1] = llPx(s, e, z), T = []; for (let x = Math.floor(X0 / 256); x <= Math.floor(X1 / 256); x++) for (let y = Math.floor(Y0 / 256); y <= Math.floor(Y1 / 256); y++) T.push([x, y]);
+    const g = new Uint8Array(nx * ny), nb = fine ? new Uint16Array(nx * ny) : null, nt = fine ? new Uint16Array(nx * ny) : null, fin = Date.now() + COTE_MS; let k = 0, rate = 0;
+    const fonds = Promise.race([sonder(s, w, n, e).catch(() => null), new Promise(ok => setTimeout(() => ok(null), 15000))]);
+    await Promise.all(Array.from({ length:COTE_N }, async () => { while (k < T.length && !rate) {
+      const [x, y] = T[k++], reste = fin - Date.now(), m = reste > 0 ? await Promise.race([ofmMask(z, x, y).catch(() => null), new Promise(ok => setTimeout(() => ok(null), reste))]) : null; if (!m) { rate++; return; } ofmGarder(z, x, y);
+      const cx = new Int32Array(256), cy = new Int32Array(256); for (let i = 0; i < 256; i++) { const [la, lo] = pxLL(x * 256 + i + .5, y * 256 + i + .5, z); cx[i] = Math.floor((lo - w) / dLon); cy[i] = Math.floor((la - s) / dLat); }
+      for (let j = 0; j < 256; j++) { const v = cy[j]; if (v < 0 || v >= ny) continue; for (let i = 0; i < 256; i++) { if (cx[i] < 0 || cx[i] >= nx) continue; const q = cx[i] * ny + v, t = m[j * 256 + i]; if (fine) { nt[q]++; nb[q] += t; } else if (t) g[q] = 1; } }
+    } }));
+    if (rate || no !== encours) return false;
+    if (fine) for (let v = 0; v < g.length; v++) g[v] = nt[v] && nb[v] * 2 < nt[v] ? 0 : 1;   // passes étroites laissées ouvertes : la route est de toute façon revérifiée sur la côte précise
+    const F = await fonds; if (no !== encours) return false;
+    // eau peu profonde (sans marée) : permise, mais évitée autant que possible, comme les abords de la côte
+    const te = BATHY.draft + 1.2, plat = new Uint8Array(nx * ny); let mer = 0, lu = 0;
+    for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) { const v = x * ny + y; if (g[v]) continue; mer++; if (!F) continue; const d = gSample(F, s + (y + .5) * dLat, w + (x + .5) * dLon); if (d == null) continue; lu++; if (d > -te) plat[v] = 1; }
+    for (const q of CORSE_DANGERS) { const x = Math.floor((q[1] - w) / dLon), y = Math.floor((q[0] - s) / dLat); if (x >= 0 && x < nx && y >= 0 && y < ny) g[x * ny + y] = 1; }
+    const on = AZ && AZ.on, m0 = GMODE; if (GMODE === "auto") { GLOCK = false; setGrid("coarse"); } delete GSTORE.auto;
+    AZ = { on, box, G, g, plat:F ? plat : null, F, profs:mer ? lu / mer : 0, te:BATHY.draft, acc:new Map(), fine:!!fine }; if (m0 === "auto") setGrid("auto"); return true;
+  }
+  // rend la zone prête pour ces points ; k : agrandissement du cadre
+  async function zone(P, k = 1, fine = false) { const B = vaste(P, k); if (AZ && contient(AZ.box, B) && AZ.te === BATHY.draft && AZ.fine >= fine && (AZ.box[2] - AZ.box[0]) < (B[2] - B[0]) * 2.5 + .3) { AZ.on = true; return true; } const ok = await construire(B, fine); if (ok) AZ.on = true; return ok; }
+  // sortie de port : la grille est trop grossière pour les jetées et les passes étroites. On va du quai à l'eau libre sur la côte précise (mailles d'environ 15 m).
+  async function approche(p) {
+    const cle = p.join(); if (AZ.acc.has(cle)) return; const Z = AZ, ok = () => AZ === Z; pickGrid([p]); if (GMODE !== "auto") return; landGrid();
+    const libre = (la, lo) => { const x = Math.floor((lo - GRID.minLon) / GRID.dLon), y = Math.floor((la - GRID.minLat) / GRID.dLat); if (x < 0 || y < 0 || x >= NX || y >= NY) return 0; const v = x * NY + y; return LANDG[v] || !MAINSEA[v] ? 0 : Math.min(4, NEARD[v]); };
+    if (libre(p[0], p[1]) >= 4) return Z.acc.set(cle, null);
+    for (const R of [2, 4]) {
+      const [PX, PY] = llPx(p[0], p[1], PL_Z), tx = Math.floor(PX / 256) - R, ty = Math.floor(PY / 256) - R, W = (2 * R + 1) * 128, T = [], g = new Uint8Array(W * W).fill(1), V = verif(); for (let i = 0; i <= 2 * R; i++) for (let j = 0; j <= 2 * R; j++) T.push([i, j]); let k = 0;
+      await Promise.all(Array.from({ length:COTE_N }, async () => { while (k < T.length) { const [i, j] = T[k++], m = await coteMask(tx + i, ty + j, V); if (!m) continue; for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const o = y * 512 + x * 2; g[(j * 128 + y) * W + i * 128 + x] = m[o] + m[o + 1] + m[o + 256] + m[o + 257] > 1 ? 1 : 0; } } }));
+      if (!ok()) return; pickGrid([p]); if (GMODE !== "auto") return; landGrid();
+      const D = new Uint8Array(W * W).fill(20); for (let i = 0; i < W * W; i++) if (g[i]) D[i] = 0;   // distance à la terre, en mailles
+      for (let y = 1; y < W; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; D[i] = Math.min(D[i], D[i - 1] + 1, D[i - W] + 1, D[i - W - 1] + 1, D[i - W + 1] + 1); } for (let y = W - 2; y >= 0; y--) for (let x = W - 2; x > 0; x--) { const i = y * W + x; D[i] = Math.min(D[i], D[i + 1] + 1, D[i + W] + 1, D[i + W + 1] + 1, D[i + W - 1] + 1); }
+      const x0 = Math.floor((PX - tx * 256) / 2), y0 = Math.floor((PY - ty * 256) / 2), ll = i => pxLL(tx * 256 + (i % W) * 2 + 1, ty * 256 + Math.floor(i / W) * 2 + 1, PL_Z); let s = -1; for (let q = 0; q < 40 && s < 0; q++) for (let a = -q; a <= q && s < 0; a++) for (let b = -q; b <= q; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== q) continue; const i = (y0 + b) * W + x0 + a; if (!g[i]) { s = i; break; } } if (s < 0) break;
+      // plus court chemin, en restant au milieu de la passe ; files par coût croissant
+      const C = new Float32Array(W * W).fill(1e9), P = new Int32Array(W * W).fill(-1), F = [[s]], bon = [0, -1, -1, -1, -1]; C[s] = 0; let fin = -1;
+      for (let c = 0; c < F.length && fin < 0; c++) { const L = F[c]; if (!L) continue; F[c] = null; for (let n = 0; n < L.length && fin < 0; n++) { const u = L[n]; if (Math.floor(C[u]) < c) continue; const ux = u % W, uy = (u - ux) / W; if (!ux || !uy || ux === W - 1 || uy === W - 1) continue;
+        if (D[u] > 6) { const [la, lo] = ll(u), f = libre(la, lo); if (f && bon[f] < 0) bon[f] = u; if (f >= 4) { fin = u; break; } }
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; const v = u + b * W + a; if (g[v] || (a && b && (g[u + a] || g[u + b * W]))) continue; const e = C[u] + (a && b ? 1.414 : 1) * (1 + 8 / (D[v] * D[v])); if (e < C[v] - 1e-4) { C[v] = e; P[v] = u; const q = Math.floor(e); (F[q] = F[q] || []).push(v); if (q === c && F[q] !== L) { L.push(v); F[q] = null; } } } } }
+      if (fin < 0 && R === 4) fin = bon[3] > 0 ? bon[3] : bon[2]; if (fin < 0) continue;
+      const N = []; for (let u = fin; u >= 0; u = P[u]) N.unshift(u); const droit = (i, j) => { const ax = N[i] % W, ay = Math.floor(N[i] / W), bx = N[j] % W, by = Math.floor(N[j] / W), n = Math.max(Math.abs(bx - ax), Math.abs(by - ay)) * 2, m = Math.min(4, ...N.slice(i, j + 1).map(u => D[u])); for (let q = 0; q <= n; q++) if (D[Math.round(ay + (by - ay) * q / n) * W + Math.round(ax + (bx - ax) * q / n)] < Math.max(1, m)) return false; return true; };
+      const O = [N[0]]; for (let i = 0; i < N.length - 1;) { let j = Math.min(N.length - 1, i + 150); while (j > i + 1 && !droit(i, j)) j = j - i > 12 ? j - 4 : j - 1; O.push(N[j]); i = j; }
+      const via = O.map(ll), q = via.pop(); return Z.acc.set(cle, { p:q, gap:accesNM([p, ...via, q]), via, fin:true });
+    }
+    if (ok()) Z.acc.set(cle, null);
+  }
+  const auBord = pts => pts.some(p => { const [x, y] = cellOf(p); return x < 4 || y < 4 || x > NX - 5 || y > NY - 5; });
+  // plus court chemin par la mer, partout : zone préparée si elle suffit, sinon zone chargée à la demande. path.msg : raison d'un échec
+  async function chemin(a, b) {
+    if (!besoin(a, b)) { if (AZ) AZ.on = false; return shortestSeaPath(a, b); }
+    if (distNM(a, b) > MAX_NM) return Object.assign({}, SEA_FAIL, { msg:`Trajet trop long pour être tracé d'un coup (plus de ${MAX_NM} milles). Faites-le en plusieurs étapes.` });
+    // grille normale d'abord ; si elle ne passe pas (archipel, fjord, estuaire), grille plus fine aux passes ouvertes ; puis cadre agrandi pour les grands détours
+    const loin = (q, x) => (x === a ? q.gapA : q.gapB) && !((AZ.acc.get(x.join()) || {}).fin) && accesNM(x === a ? q.gapA : q.gapB) > 3;
+    let p = null, bout = null; for (const [k, fine] of [[1, false], [1, true], [2.5, false], [2.5, true], [6, false]]) {
+      if (fine && p) continue; if (!await zone([a, b], k, fine)) { if (p) break; return Object.assign({}, SEA_FAIL, { msg:MANQUE }); }
+      await approche(a); await approche(b); const q = shortestSeaPath(a, b); if (q.fail) continue; const l = loin(q, a) ? "de départ" : loin(q, b) ? "d'arrivée" : null; if (l) { bout = l; continue; }
+      p = q; if (!auBord(q.pts)) break;
+    }
+    if (!p) return Object.assign({}, SEA_FAIL, { msg:bout ? `Le point ${bout} est à plus de 3 milles de la mer. Choisissez un port ou touchez la côte sur la carte.` : "Aucun passage en mer trouvé entre ces deux points. L'un d'eux est peut-être dans les terres, ou le détour est trop grand." });
+    return p;
+  }
+  async function affiner(a, b) { if (!await zone([a, b], 1, true)) return null; await approche(a); await approche(b); return shortestSeaPath(a, b); }
+  const pret = (a, b) => !besoin(a, b) || (!!AZ && AZ.on && contient(AZ.box, vaste([a, b], 1)));
+
+  // ---------- fiabilité d'une route ----------
+  // n : 3 élevée, 2 bonne, 1 moyenne, 0 faible ; d : ce que l'appli sait et ne sait pas ici
+  function fiabilite(pts, bal) {
+    if (!pts || pts.length < 2) return null; const auto = !!AZ && AZ.on && pts.every(dans), mal = bal === null || bal === false;
+    if (!auto) { const fin = typeof FIN !== "undefined" && FIN && pts.every(p => FIN.dans(p)); return { n:mal && !fin ? 1 : fin ? 3 : 2, t:mal && !fin ? "moyenne" : fin ? "élevée" : "bonne", d:fin ? "fonds du Shom et balisage officiel" : "zone préparée" + (mal ? ", mais balises non chargées" : "") }; }
+    let n = 0, lu = 0, haut = null, d = 0; const L = routeDistNM(pts); for (let i = 1; i < pts.length; i++) { const l = distNM(pts[i - 1], pts[i]), m = Math.max(1, Math.ceil(l / .06)); for (let j = 0; j < m; j++) { const x = d + l * j / m; if (x < .4 || L - x < .4) continue; n++; const p = [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * j / m, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * j / m], v = AZ.F ? gSample(AZ.F, p[0], p[1]) : null; if (v != null) { lu++; if (haut == null || v > haut) haut = v; } } d += l; }
+    const sans = n && lu < n * .9, bas = haut != null && haut > -(BATHY.draft + 1), D = ["côte chargée automatiquement, zone non vérifiée à la main"]; const trou = ROUTE_INFO.manque > 0 && ROUTE_INFO.pts === pts; if (trou) D.push("côte précise non vérifiée partout (réseau)"); if (sans) D.push(lu ? "profondeurs inconnues sur une partie du trajet" : "aucune donnée de profondeur : hauts-fonds non évités"); if (bas) D.push("passage peu profond possible sur le trajet"); if (mal) D.push("balises non chargées"); else if (Array.isArray(bal) && !bal.length) D.push("aucune balise connue sur le trajet"); if (!mareeSure(pts[0])) D.push("marée non prise en compte ici, calcul à basse mer");
+    const faible = sans || mal || trou; return { n:faible ? 0 : 1, t:faible ? "faible" : "moyenne", d:D.join(", "), auto:true };
+  }
+  const mareeSure = p => mediterranee(p[0], p[1]) || !!tideNear(p[0], p[1]);
+  const COULF = ["#B3412F", "#8A5A00", "#1E7A4C", "#1E7A4C"];
+  const phrase = f => f ? `<span style="color:${COULF[f.n]}"><b>Fiabilité ${f.t}</b></span> : ${esc(f.d)}.${f.auto ? " Contrôlez la route sur une carte marine officielle." : ""}` : "";
+
+  // ---------- lieux hors de la liste : annuaire GeoNames (Open-Meteo), puis port de plaisance le plus proche ----------
+  const nrm = t => psxNorm(t).replace(/^(l |le |la |les |ile (de |d |du |des )?|isla (de )?|illa (de |d )?|isola (di |d )?|port (de |d |du )?)+/, ""), VUS = new Map();
+  const LOCAL = { mahon:{ nom:"Mahón", pays:"Espagne", lat:39.8885, lon:4.2658, ile:false, pop:29000, exact:0 } };   // absents de l'annuaire sous leur nom courant
+  async function annuaire(nom) {
+    const k = nrm(nom), q = psxNorm(nom); if (k.length < 3) return []; if (VUS.has(q)) return VUS.get(q); if (LOCAL[k]) return [LOCAL[k]];
+    const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=60&language=fr&name=" + encodeURIComponent(String(nom).trim().slice(0, 60)), AbortSignal.timeout ? { signal:AbortSignal.timeout(8000) } : undefined); if (!r.ok) throw new Error("annuaire " + r.status);
+    const L = ((await r.json()).results || []).filter(x => /^(PPL|ISL|PRT|HBR|MAR|BAY|COVE|BCH|CAPE|PT|ANCH|LGN|STRT)/.test(x.feature_code || "")).map(x => ({ nom:x.name, pays:x.country || "", lat:x.latitude, lon:x.longitude, ile:/^ISL/.test(x.feature_code), pop:x.population || 0, exact:nrm(x.name) === k ? 0 : nrm(x.name).startsWith(k + " ") ? 30 : 150 })).filter(x => x.exact < 100 || x.ile || x.pop > 1000); VUS.set(q, L); return L;
+  }
+  // du plus vraisemblable au moins vraisemblable : même nom, près du repère, lieu important
+  const classer = (L, repere) => { const n = x => x.exact + (repere ? .4 * Math.min(3000, distNM([x.lat, x.lon], repere)) : 0) - Math.log10(x.pop + 1) * 100 - (x.ile ? 60 : 0); return L.slice().sort((x, y) => n(x) - n(y)); };
+  // île à contourner : souvent enregistrée sous son nom local (« Illa de Cabrera »)
+  async function ile(nom, repere) { const L = []; for (const a of ["", "ile de ", "ile d'", "isla de ", "illa de ", "isola di ", "ilha de "]) L.push(...(await annuaire(a + nom)).filter(x => x.ile)); return classer(L.filter(x => x.exact < 100), repere)[0] || classer(L, repere)[0] || null; }
+  const trouver = async (nom, repere, ile) => classer((await annuaire(nom)).filter(x => !ile || x.ile), repere)[0] || null;
+  function mvtPorts(buf, z, x, y) {   // ports de plaisance de la couche « poi » d'une tuile
+    const b = new Uint8Array(buf), out = [], td = new TextDecoder(); let pos = 0;
+    const vi = () => { let r = 0, s = 0, c; do { c = b[pos++]; r += (c & 127) * 2 ** s; s += 7; } while (c & 128 && pos < b.length); return r; }, saut = w => { if (w === 0) vi(); else if (w === 1) pos += 8; else if (w === 2) { const l = vi(); pos += l; } else if (w === 5) pos += 4; else pos = b.length; }, zz = n => n % 2 ? -(n + 1) / 2 : n / 2;
+    while (pos < b.length) { const t = vi(); if (t !== 26) { saut(t & 7); continue; } const l = vi(), fin = pos + l, K = [], V = [], F = []; let nom = "", ext = 4096;
+      while (pos < fin) { const t = vi(), f = t >> 3, w = t & 7; if (w !== 2) { if (f === 5) ext = vi(); else saut(w); continue; } const l = vi(), e = pos + l; if (f === 1) nom = td.decode(b.subarray(pos, e)); else if (f === 2) F.push([pos, e]); else if (f === 3) K.push(td.decode(b.subarray(pos, e))); else if (f === 4) V.push(vi() === 10 ? (n => td.decode(b.subarray(pos, pos + n)))(vi()) : null); pos = e; }
+      if (nom === "poi") for (const [s0, e0] of F) { pos = s0; const A = {}; let P = null; while (pos < e0) { const t = vi(), f = t >> 3; if ((t & 7) !== 2) { saut(t & 7); continue; } const l = vi(), e = pos + l; if (f === 2) while (pos < e) { const k = vi(), v = vi(); A[K[k]] = V[v]; } else if (f === 4) { vi(); P = [zz(vi()), zz(vi())]; } pos = e; } if (P && (A.subclass === "marina" || A.class === "harbor")) { const [la, lo] = pxLL((x + P[0] / ext) * 256, (y + P[1] / ext) * 256, z); out.push({ nom:A["name:fr"] || A.name || A["name:latin"] || "", lat:la, lon:lo }); } }
+      pos = fin; }
+    return out;
+  }
+  async function ports(la, lo, R = 3) {   // ports de plaisance à moins de R tuiles (~2 km chacune)
+    const u = await ofmUrl(); if (!u) return []; const [X, Y] = llPx(la, lo, 14), x0 = Math.floor(X / 256), y0 = Math.floor(Y / 256), T = [], O = []; for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++) T.push([x0 + i, y0 + j]); let k = 0;
+    await Promise.all(Array.from({ length:COTE_N }, async () => { while (k < T.length) { const [x, y] = T[k++]; try { const r = await fetch(u.replace("{z}", 14).replace("{x}", x).replace("{y}", y), AbortSignal.timeout ? { signal:AbortSignal.timeout(8000) } : undefined); if (!r.ok) continue; let buf = await r.arrayBuffer(); const a = new Uint8Array(buf); if (a[0] === 0x1f && a[1] === 0x8b) buf = (await gz(a, true)).buf; O.push(...mvtPorts(buf, 14, x, y)); } catch (e) {} } }));
+    return O.map(p => Object.assign(p, { d:distNM([la, lo], [p.lat, p.lon]) })).sort((a, b) => a.d - b.d);
+  }
+  const ident = (la, lo, nom) => "geo:" + la.toFixed(5) + "," + lo.toFixed(5) + ":" + String(nom).slice(0, 60);
+  async function caler(x) {   // lieu de l'annuaire → port de plaisance du même endroit, sinon le lieu lui-même
+    const P = (await ports(x.lat, x.lon, x.ile ? 5 : 3)).filter(p => p.d < (x.ile ? 7 : 4)), k = nrm(x.nom), p = P.find(p => nrm(p.nom).includes(k) && p.d < 2.5) || P[0]; return p ? { id:ident(p.lat, p.lon, x.nom), port:p.nom || "port de plaisance", d:p.d } : { id:ident(x.lat, x.lon, x.nom), port:null };
+  }
+
+  async function rivage(p) {   // de l'eau à moins de ~3 milles ?
+    const z = 10, [X, Y] = llPx(p.lat, p.lon, z), r = Math.round(5500 / (156543 * Math.cos(p.lat * Math.PI / 180) / 2 ** z)), M = new Map(); let n = 0, e = 0;
+    for (let i = -r; i <= r; i += 2) for (let j = -r; j <= r; j += 2) { const x = Math.floor(X + i), y = Math.floor(Y + j), k = (x >> 8) + "/" + (y >> 8); if (!M.has(k)) M.set(k, await ofmMask(z, x >> 8, y >> 8).catch(() => null)); const m = M.get(k); if (!m) continue; n++; if (!m[(y & 255) * 256 + (x & 255)]) e++; } return n > 0 && e / n > .08;
+  }
+  // parmi les homonymes les plus vraisemblables, le premier qui a un port de plaisance : écarte les villages de l'intérieur
+  async function meilleur(L, repere) { const T = classer(L, repere).slice(0, 4); let d = null; for (const x of T) { const c = await caler(x); d = d || { x, c }; if (c.port || await rivage(x)) return { x, c }; } return d; }
+
+  // ---------- tour d'une île quelconque ----------
+  // contour élargi de l'île, dans le sens des aiguilles d'une montre ; null si ce n'est pas une île ou si elle est trop grande
+  async function anneau(ile, dep) {
+    for (let r = Math.max(.12, (ile.r || 0) / 60 * 1.3); r < 3; r *= 2) {
+      const c = Math.cos(ile.lat * Math.PI / 180); if (!await zone([[ile.lat - r, ile.lon - r / c], [ile.lat + r, ile.lon + r / c]].concat(dep ? [dep] : []), .2)) throw new Error("trop long");
+      const lk = GLOCK; GLOCK = false; setGrid("auto"); GLOCK = lk; landGrid(); const [x0, y0] = cellOf([ile.lat, ile.lon]); let v0 = -1; for (let R = 0; R < 40 && v0 < 0; R++) for (let i = -R; i <= R && v0 < 0; i++) for (let j = -R; j <= R; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== R) continue; const x = x0 + i, y = y0 + j; if (x >= 0 && x < NX && y >= 0 && y < NY && LANDG[x * NY + y]) { v0 = x * NY + y; break; } }
+      if (v0 < 0) return null; const vu = new Uint8Array(NX * NY), P = [v0], C = []; vu[v0] = 1; let bord = false;
+      while (P.length) { const v = P.pop(), x = (v / NY) | 0, y = v - x * NY; if (!x || !y || x === NX - 1 || y === NY - 1) { bord = true; break; } let b = false; for (const u of [v + NY, v - NY, v + 1, v - 1]) { if (!LANDG[u]) { b = true; continue; } if (!vu[u]) { vu[u] = 1; P.push(u); } } if (b) C.push(cellCenter(x, y)); }
+      if (bord) continue;
+      const M = mProj([ile.lat, ile.lon]), Q = []; for (const p of C) { const a = M.xy(p); for (let k = 0; k < 12; k++) Q.push([a[0] + 900 * Math.cos(k * Math.PI / 6), a[1] + 900 * Math.sin(k * Math.PI / 6)]); } Q.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const X = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), demi = L => { const h = []; for (const p of L) { while (h.length > 1 && X(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); } h.pop(); return h; }, H = demi(Q).concat(demi(Q.reverse())), O = []; for (const p of H) if (!O.length || Math.hypot(p[0] - O[O.length - 1][0], p[1] - O[O.length - 1][1]) > 700) O.push(p);
+      const A = O.reverse().map(M.ll); if (!await zone(A.concat(dep ? [dep] : []), .4)) throw new Error("trop long"); if (dep) await approche(dep); return A;
+    }
+    return null;
+  }
+  return { besoin, zone, chemin, affiner, pret, dans, prepare, fiabilite, phrase, annuaire, classer, trouver, ile, meilleur, ports, caler, anneau, mvtPorts, MANQUE };
+})() : null;
 function setBase(k) {
   if (!BASEL) return;
   for (const n in BASEL) if (n !== k && map.hasLayer(BASEL[n])) map.removeLayer(BASEL[n]);
@@ -4245,7 +4426,7 @@ const zRelN = (r) => r >= 0.04 ? "forte cassure / tombant" : r >= 0.015 ? "pente
 // ---- conditions du moment (communes à toute la vue) ----
 function zoneConditions(R, ts, lat, lon) {
   const it = [], add = (k, lab, val, f, w) => it.push({ k, lab, val, f:f == null ? null : 0.1 + 0.9 * f, w });
-  const med = isMed(lat, lon), T = med ? null : fishTide(lat, lon, ts), coef = med ? null : T && T.coef ? T.coef : coefBrest(ts);   // Méditerranée : marée négligeable, ni marée ni coefficient dans la note
+  const med = mediterranee(lat, lon), T = med ? null : fishTide(lat, lon, ts), coef = med ? null : T && T.coef ? T.coef : coefBrest(ts);   // Méditerranée : marée négligeable, ni marée ni coefficient dans la note
   let up = true, f = 0.5;
   if (T && T.prev && T.next) { up = !T.prev.high; f = Math.max(0, Math.min(1, (ts - T.prev.ms) / (T.next.ms - T.prev.ms))); }
   const ph = f < 0.15 ? "début" : f < 0.4 ? "1re moitié" : f < 0.6 ? "mi-marée" : f < 0.85 ? "2e moitié" : "fin (étale proche)";
@@ -4663,7 +4844,8 @@ function osmToSpots(els) {
     const web = t.website || t["contact:website"] || "", tel = t.phone || t["contact:phone"] || "";
     const cap = parseInt(t.capacity || t["capacity:berths"] || "", 10);
     const bits = [c.sub]; if (t.operator) bits.push("géré par " + t.operator); if (cap > 0) bits.push(cap + " places au total");
-    out.push(demoFill({ id:"osm-" + (e.type || "n")[0] + e.id, name, kind:"osm", sub:c.sub, pri:c.pri, lat, lon, osm:true,
+    const reel = AUTO && !OSM_COVERS.some(B => lat >= B.s && lat <= B.n && lon >= B.w && lon <= B.e);   // hors de France : aucune donnée de démonstration
+    out.push((reel ? o => Object.assign(o, { reel:true, kind:c.pri <= 3 ? "port" : "osm" }) : demoFill)({ id:"osm-" + (e.type || "n")[0] + e.id, name, kind:"osm", sub:c.sub, pri:c.pri, lat, lon, osm:true,
       desc:bits.join(" · ") + ".", amen:amen.length ? amen : null, rev:[], places:null, occupied:null, price:null, depth:null,
       web:/^https?:\/\//i.test(web) ? web : "", tel:String(tel).slice(0, 40), cap:cap > 0 ? cap : null }));
   });
@@ -4738,7 +4920,7 @@ function osmHint() {
   if (!iconsVisible()) return;
   if (OSM.bulk) return setHint("");
   const c = map.getCenter(), out = !OSM_COVERS.some(B => c.lat >= B.s && c.lat <= B.n && c.lng >= B.w && c.lng <= B.e);
-  if (out) setHint("Hors des côtes françaises (Manche, Atlantique, Méditerranée) : seuls les lieux déjà connus sont affichés.", true);
+  if (out && !AUTO) setHint("Hors des côtes françaises (Manche, Atlantique, Méditerranée) : seuls les lieux déjà connus sont affichés.", true);
   else if (OSM.busy || OSM.queue.length) setHint("⏳ Chargement des ports et mouillages (OpenStreetMap)…");
   else if (Date.now() - OSM.failedAt < 60000 && OSM.fails) setHint("⚠️ OpenStreetMap injoignable : seuls les ports déjà chargés sont affichés. Nouvel essai en cours…", true);
   else setHint("");
@@ -4748,7 +4930,7 @@ function osmLoadView() {
   if (!map || !iconsVisible() || OSM.bulk) return;   // base hors ligne présente : aucun appel réseau
   const b = map.getBounds(), c = map.getCenter();
   const need = []; let inside = false;
-  for (const B of OSM_COVERS) {
+  for (const B of AUTO ? [{ s:-75, n:80, w:-180, e:180 }] : OSM_COVERS) {
     const sw = [Math.max(b.getSouth(), B.s), Math.max(b.getWest(), B.w)], ne = [Math.min(b.getNorth(), B.n), Math.min(b.getEast(), B.e)];
     if (sw[0] >= ne[0] || sw[1] >= ne[1]) continue; inside = true;
     const a = tileOf(ne[0], sw[1]), z = tileOf(sw[0], ne[1]);
@@ -5005,7 +5187,7 @@ function renderPanel() {
         <div class="row" style="margin-top:10px"><span class="muted">Distance (route mer)</span><b style="color:#173C56">${ROUTE_INFO.dist!==null?ROUTE_INFO.dist+" milles":"—"}</b></div>
         <div class="row"><span class="muted">Durée estimée à ${SPEED} kt</span><b style="color:#1E9E62">${eta(ROUTE_INFO.dist,SPEED)}</b></div>
         <div class="row"><span class="muted">Zone Météo-France</span><span style="font-size:12px">${zone(lastLat, lastLon)}</span></div>
-        ${ROUTE.shown && ROUTE_INFO.marks ? `<div class="muted" style="font-size:11px;margin-top:6px">⚓ ${esc(ROUTE_INFO.marks)}</div>` : ""}
+        ${ROUTE.shown && ROUTE_INFO.marks ? `<div class="muted" style="font-size:11px;margin-top:6px">⚓ ${esc(ROUTE_INFO.marks)}</div>` : ""}${ROUTE.shown && AUTO && ROUTE_INFO.pts ? `<p style="font-size:12px;margin-top:6px">${AUTO.phrase(AUTO.fiabilite(ROUTE_INFO.pts, ROUTE_INFO.bal))}</p>` : ""}
         <button class="btn" onclick="ROUTE.shown=true;computeAutoRoute();renderPanel()">Tracer la route sur la carte</button>${(RMODE === "auto" ? (ROUTE_INFO.pts && ROUTE_INFO.pts.length > 1) : MANUAL.pts.length > 1) ? `<button class="btn" style="background:#BC604B;font-size:15px" onclick="routeGo()">▶ Suivre cette route</button>` : ""}
         <p class="muted nt" style="font-size:10px;line-height:1.4;margin-top:6px">Route indicative : elle laisse les balises latérales du bon côté (IALA A : rouge à bâbord en entrant au port, verte à tribord ; l'inverse en sortant) et contourne les cardinales d'après OpenSeaMap, données non exhaustives. Ne remplace pas les cartes marines officielles ni le jugement du chef de bord.</p>
         <button class="btn" style="background:#B3412F" onclick="clearAllRoutes()" ${ROUTE.shown||hasRoute()?"":"disabled"}>✕ Effacer le routage</button>
@@ -5065,14 +5247,24 @@ function renderPanel() {
 function computeAutoRoute(drawIt = true) {
   const A = rspot(ROUTE.from), B = rspot(ROUTE.to); if (!A || !B) return;
   routePinsDraw();
-  const path = shortestSeaPath([A.lat, A.lon], [B.lat, B.lon]);
+  if (AUTO && !AUTO.pret([A.lat, A.lon], [B.lat, B.lon])) {   // côte à charger d'abord ; drawIt === false : le calcul est déjà lancé
+    if (drawIt === false) return; clearAutoRoute(); const id = ++ROUTE_REF; ROUTE_INFO.dist = null; ROUTE_INFO.marks = "⏳ Chargement de la côte et des profondeurs de cette zone…"; if (TAB === "routage") renderPanel();
+    AUTO.chemin([A.lat, A.lon], [B.lat, B.lon]).catch(() => Object.assign({}, SEA_FAIL, { msg:AUTO.MANQUE })).then(p => { if (id === ROUTE_REF) routePosee(p, A, B, true); }); return;
+  }
+  if (AUTO && AZ && !AUTO.besoin([A.lat, A.lon], [B.lat, B.lon])) AZ.on = false;
+  routePosee(shortestSeaPath([A.lat, A.lon], [B.lat, B.lon]), A, B, drawIt);
+}
+function routePosee(path, A, B, drawIt) {
   ROUTE_INFO.dist = path.dist;
-  if (path.fail) { clearAutoRoute(); ROUTE_INFO.marks = "⛔ " + (horsZone([A.lat, A.lon], [B.lat, B.lon]) || "Aucun passage en mer trouvé entre ces deux points."); if (drawIt !== false) { ROUTE_REF++; flashBanner(ROUTE_INFO.marks); if (TAB === "routage") renderPanel(); } return; }   // drawIt === false : appelé par renderPanel lui-même
+  if (path.fail) { clearAutoRoute(); ROUTE_INFO.marks = "⛔ " + (path.msg || horsZone([A.lat, A.lon], [B.lat, B.lon]) || "Aucun passage en mer trouvé entre ces deux points."); if (drawIt !== false) { ROUTE_REF++; flashBanner(ROUTE_INFO.marks); if (TAB === "routage") renderPanel(); } return; }   // drawIt === false : appelé par renderPanel lui-même
   if (drawIt !== false) { clearAutoRoute(); ROUTE_INFO.marks = "⏳ Vérification de la route avec le trait de côte précis…"; routeRefine(path, [A.lat, A.lon], [B.lat, B.lon]); }   // la route n'est affichée qu'une fois vérifiée : jamais sur la terre
 }
 // la route automatique est revérifiée avec la côte précise : chaque contact avec la terre est bloqué puis la route recalculée
 let ROUTE_REF = 0;
 // tant qu'un point de la route touche la terre (côte précise), on bloque cet endroit dans la grille et on recalcule
+async function plusFin(a, b, id) {   // hors des zones préparées : nouvel essai avec une grille plus fine avant de renoncer
+  if (!AUTO || !AZ || !AZ.on || AZ.fine || !AUTO.dans(a) || !AUTO.dans(b)) return null; const q = await AUTO.affiner(a, b); if (id !== ROUTE_REF || !q || q.fail) return null; return safeSeaPath(q, a, b, id);
+}
 async function safeSeaPath(path, a, b, id) {
   let p = path; const V = verif();
   for (let k = 0; k < 15; k++) {
@@ -5080,9 +5272,10 @@ async function safeSeaPath(path, a, b, id) {
     if (!hits.length) return { p, k, manque:V.manque.size, lent:V.lent };
     GLOCK = false; pickGrid([a, b]); landGrid(); await gridBlock(hits, V); if (id !== ROUTE_REF) return null;
     const q = shortestSeaPath(a, b); if (id !== ROUTE_REF) return null;
-    if (q.fail) return { fail:true, hits };
+    if (q.fail) { const f = await plusFin(a, b, id); return f || { fail:true, hits }; }
     p = q;
   }
+  { const f = await plusFin(a, b, id); if (f) return f; }
   return { fail:true, hits:await routeLandHits(p.pts, undefined, V) };
 }
 async function routeRefine(path, a, b) {
@@ -5109,7 +5302,7 @@ function routeWarn(hits, arr) {
 const MARKS = { cache:new Map() };
 const MARK_RE = "^(buoy|beacon)_(lateral|cardinal|isolated_danger|safe_water|special_purpose)$";
 // cache par carreaux de 0,1° (localStorage, 30 jours) : requêtes Overpass courtes et la route marche ensuite hors ligne
-const MK_KEY = "marwind_marks_v1", MK_T = 0.1;
+const MK_KEY = "marwind_marks_v2", MK_T = 0.1;
 function mkTiles(pts) {
   const set = new Set(), add = (la, lo) => set.add(Math.floor(la / MK_T) + ":" + Math.floor(lo / MK_T));
   for (let i = 0; i < pts.length; i++) {
@@ -5123,7 +5316,7 @@ async function marksNear(pts, lot = 10) {
   const now = Date.now(), tiles = mkTiles(pts), fresh = t => (MARKS.cache.get(t) || (c[t] && now - c[t].ts < 30 * 864e5 ? c[t] : null));
   const miss = tiles.filter(t => !fresh(t)); let fail = 0;
   for (let k = 0; k < miss.length; k += lot) {
-    const part = miss.slice(k, k + lot), bb = part.map(t => { const [y, x] = t.split(":").map(Number); return `node["seamark:type"~"${MARK_RE}"](${(y * MK_T).toFixed(1)},${(x * MK_T).toFixed(1)},${((y + 1) * MK_T).toFixed(1)},${((x + 1) * MK_T).toFixed(1)});`; }).join("");
+    const part = miss.slice(k, k + lot), bb = part.map(t => { const [y, x] = t.split(":").map(Number); return `node["seamark:type"~"${MARK_RE}|^rock$"](${(y * MK_T).toFixed(1)},${(x * MK_T).toFixed(1)},${((y + 1) * MK_T).toFixed(1)},${((x + 1) * MK_T).toFixed(1)});`; }).join("");
     const j = await overpass(`[out:json][timeout:60];(${bb});out;`, 65000);
     if (!j) { fail += part.length; continue; }
     const by = {}; part.forEach(t => by[t] = { ts:now, m:[] });
@@ -5136,6 +5329,7 @@ async function marksNear(pts, lot = 10) {
   if (fail === tiles.length) return null;
   const seen = new Set(), out = [];
   tiles.forEach(t => { const e = fresh(t); if (e) e.m.forEach(([id, la, lo, ty, cat0, name]) => {
+    if (ty === "rock") { if (!(AZ && AZ.on && AUTO.dans([la, lo]))) return; ty = "beacon_isolated_danger"; }   // roche isolée : évitée dans les zones non préparées
     if (seen.has(id)) return; seen.add(id);
     const cat = cat0.toLowerCase(), kind = ty.replace(/^(buoy|beacon)_/, ""), side = kind !== "lateral" ? null : /starboard/.test(cat) ? "stbd" : /port/.test(cat) ? "port" : null;
     out.push({ id, p:[la, lo], kind, cat, side, name });
@@ -5212,8 +5406,9 @@ function routeWithMarks(p, marks) {
 async function routeMarks(p, id) {
   const flou = ROUTE_INFO.manque ? "⚠️ Connexion absente ou trop lente : je n'ai pas pu vérifier toute la côte en détail. Route à contrôler sur la carte, ou à retracer avec un meilleur réseau. " : "";
   const say = t => { ROUTE_INFO.marks = flou + t; if (TAB === "routage") renderPanel(); };
-  say("⏳ Chargement des balises OpenSeaMap…");
+  ROUTE_INFO.bal = undefined; say("⏳ Chargement des balises OpenSeaMap…");
   const marks = await Promise.race([marksNear(p.pts), new Promise(ok => setTimeout(() => ok(null), flou ? 12000 : 90000))]); if (id !== ROUTE_REF) return;   // réseau lent : on n'attend pas les balises indéfiniment
+  ROUTE_INFO.bal = marks || null;
   if (!marks) return say(flou ? "Balises non chargées non plus." : "⚠️ Serveur des balises OpenSeaMap saturé : route tracée sans en tenir compte. Retracez la route dans un moment.");
   if (!marks.length) return say("Aucune balise sur le trajet");
   const v0 = markViolations(p.pts, marks), r = routeWithMarks(p, marks);
@@ -5283,12 +5478,13 @@ function moveWp(i, ll) {
 // ---- départ / arrivée : un port de la liste OU un point touché sur la carte ("pt:lat,lon") ----
 function ptName(lat, lon) { const f = (v, p, n) => { const a = Math.abs(v), d = Math.floor(a); return d + "°" + ((a - d) * 60).toFixed(1).replace(".", ",") + "'" + (v >= 0 ? p : n); }; return f(lat, "N", "S") + " " + f(lon, "E", "W"); }
 function rspot(id) {
+  if (id && id.startsWith("geo:")) { const m = id.match(/^geo:([-\d.]+),([-\d.]+):(.*)$/); return m ? { id, lat:+m[1], lon:+m[2], geo:true, kind:"lieu", name:m[3] } : null; }   // lieu trouvé dans l'annuaire
   if (id && id.startsWith("pt:")) { const [la, lo] = id.slice(3).split(",").map(Number); if (isFinite(la) && isFinite(lo)) return { id, lat:la, lon:lo, pt:true, name:"📍 Point carte " + ptName(la, lo) }; return null; }
   return SPOTS.find(s => s.id === id) || null;
 }
 function routeOpts(cur) {
   const c = rspot(cur), list = SPOTS_AZ.filter(s => s.kind === "port" || !s.osm || s.id === cur);
-  return (c && c.pt ? `<option value="${c.id}" selected>${esc(c.name)}</option>` : "") + list.map(s => `<option value="${s.id}" ${s.id === cur ? "selected" : ""}>${esc(s.name)}</option>`).join("");
+  return (c && (c.pt || c.geo) ? `<option value="${esc(c.id)}" selected>${esc(c.name)}</option>` : "") + list.map(s => `<option value="${s.id}" ${s.id === cur ? "selected" : ""}>${esc(s.name)}</option>`).join("");
 }
 let routePins = [];
 function routePinsClear() { routePins.forEach(l => map.removeLayer(l)); routePins = []; }
@@ -6084,7 +6280,7 @@ function redresser(F, b, N, t0, s) {   // garde le moins de bords possible, sans
 }
 const dense = (P, d) => { const o = [P[0]]; for (let i = 1; i < P.length; i++) { const n = Math.max(1, Math.ceil(distNM(P[i - 1], P[i]) / d)); for (let k = 1; k <= n; k++) o.push([P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k / n, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k / n]); } return o; };
 async function troncon(F, b, base, t0, stop) {   // sortie et entrée au moteur près de la côte ; à la voile entre les deux
-  const S0 = GMODE === "fine" ? 2 : GMODE === "med" ? 1 : 0, D = dense(base, .05), ok = p => { const v = maille(p); return v >= 0 && !LANDG[v] && NEARD[v] > S0 && !(MUR && MUR[v]); }; let i = 0, j = D.length - 1; while (i < D.length && !ok(D[i])) i++; while (j > i && !ok(D[j])) j--;
+  const S0 = serre(), D = dense(base, .05), ok = p => { const v = maille(p); return v >= 0 && !LANDG[v] && NEARD[v] > S0 && !(MUR && MUR[v]); }; let i = 0, j = D.length - 1; while (i < D.length && !ok(D[i])) i++; while (j > i && !ok(D[j])) j--;
   const S = [], mot = (P, mode) => { if (P.length > 1) S.push({ pts:P, mode }); }, coupe = (u, v) => { const o = []; for (let k = u; k <= v; k++) { const p = D[k]; if (k > u && k < v && !base.some(q => q === p || (Math.abs(q[0] - p[0]) < 1e-9 && Math.abs(q[1] - p[1]) < 1e-9))) continue; o.push(p); } return o; };
   if (i >= j) { mot(coupe(0, D.length - 1), "chenal"); return S; } mot(coupe(0, i), "chenal"); let r = null; const Lb = routeDistNM(D.slice(i, j + 1)); let t = t0 + (i ? routeDistNM(D.slice(0, i + 1)) / (b.vm || 5) * 36e5 : 0);
   for (let s = S0; s >= 0 && !r; s--) { const I = await isochrones(F, b, D[i], D[j], t, s, Lb, stop); if (stop()) return null; if (I) { const R = redresser(F, b, I.N, t, s); r = R || { pts:I.N }; } }
@@ -6132,7 +6328,7 @@ function derouler(F, b, S, t0) {   // horaires et détail, bord par bord
 }
 // ---------- hauts-fonds et balises ----------
 async function hautsFonds(pts, te) {   // mailles peu profondes et leur eau au zéro des cartes ; la marée est ajoutée ensuite, selon l'heure
-  let S = 90, N = -90, W = 180, E = -180; for (const p of pts) { S = Math.min(S, p[0]); N = Math.max(N, p[0]); W = Math.min(W, p[1]); E = Math.max(E, p[1]); } const L = routeDistNM(pts), m = Math.min(.15, .02 + L * .3 / 60); S -= m; N += m; W -= m * 1.4; E += m * 1.4; const g = await bathyFetchGrid(S, W, N, E, 700), out = []; pickGrid([pts[0], pts[pts.length - 1]]); landGrid();
+  let S = 90, N = -90, W = 180, E = -180; for (const p of pts) { S = Math.min(S, p[0]); N = Math.max(N, p[0]); W = Math.min(W, p[1]); E = Math.max(E, p[1]); } const L = routeDistNM(pts), m = Math.min(.15, .02 + L * .3 / 60); S -= m; N += m; W -= m * 1.4; E += m * 1.4; const g = AZ && AZ.on && AZ.F && AZ.F.parts && pts.every(AUTO.dans) ? AZ.F : await bathyFetchGrid(S, W, N, E, 700), out = []; pickGrid([pts[0], pts[pts.length - 1]]); landGrid();
   const [x0, y0] = cellOf([S, W]), [x1, y1] = cellOf([N, E]); let lu = 0; for (let x = Math.max(0, x0); x <= Math.min(NX - 1, x1); x++) for (let y = Math.max(0, y0); y <= Math.min(NY - 1, y1); y++) { const c = cellCenter(x, y), v0 = gSample(g, c[0], c[1]); if (v0 == null) continue; lu++; let v = v0; for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const w = gSample(g, c[0] + i * GRID.dLat * .8, c[1] + k * GRID.dLon * .8); if (w != null && w > v) v = w; } if (v > -(te + 1)) out.push([x * NY + y, -v]); } return lu ? out : null;
 }
 function mursBalises(marks, pts, set) {   // cardinales et dangers isolés partout ; latérales près de la route
@@ -6155,7 +6351,7 @@ async function calcul(o) {
   const fonds = o.fonds && o.fonds.filter(x => x[1] + creux < te + PIED).map(x => x[0]);
   if (fin) FINE = { te, mer:{ large:creux, abri:creux } };
   if (!o.fonds) avis.push("Profondeurs indisponibles : hauts-fonds non évités");
-  const pose = () => { GLOCK = false; pickGrid(tout); landGrid(); MUR = new Uint8Array(NX * NY); if (fonds) for (const v of fonds) MUR[v] = 1; for (const v of set) MUR[v] = 1; const S0 = GMODE === "fine" ? 3 : 2, D = dense(tout, .04), bouts = [tout[0], tout[tout.length - 1]]; for (const p of D) { const v = maille(p); if (v >= 0 && (NEARD[v] <= S0 || bouts.some(q => distNM(p, q) < .4))) MUR[v] = 0; } };   // la route de référence reste permise dans les ports et les passes
+  const pose = () => { GLOCK = false; pickGrid(tout); landGrid(); MUR = new Uint8Array(NX * NY); if (fonds) for (const v of fonds) MUR[v] = 1; for (const v of set) MUR[v] = 1; const S0 = serre() === 2 ? 3 : 2, D = dense(tout, .04), bouts = [tout[0], tout[tout.length - 1]]; for (const p of D) { const v = maille(p); if (v >= 0 && (NEARD[v] <= S0 || bouts.some(q => distNM(p, q) < .4))) MUR[v] = 0; } };   // la route de référence reste permise dans les ports et les passes
   let bad = 0; for (let k = 0; k < 5; k++) {
     pose(); SERRES = k < 4; let t = o.t0; const S = [], et = []; for (const base of bases) { const s = []; let u = t; for (let m of fin ? FIN.coupe(base) : [base]) { if (m.fixe) m = chenal(F, b, m, u, te); const q = m.fixe ? [{ pts:m, mode:"suivi" }] : await troncon(F, b, m, u, stop); if (!q || stop()) return null; s.push(...q); const z = derouler(F, b, q, u); if (z) u = z.t1; }   // dans le golfe on suit le chenal, au large la route est libre
       const x = derouler(F, b, s, t); if (!x) return { echec:"Pas assez de vent pour avancer, et pas de moteur renseigné" }; t = x.t1; et.push(t); S.push(...s); }
@@ -6307,8 +6503,8 @@ async function lancer() {
   const t0 = QUAND ? new Date(QUAND).getTime() : Date.now(); if (!(t0 > Date.now() - 36e5) || t0 > Date.now() + 6.5 * 864e5) return dit("Choisissez un départ dans les 6 prochains jours : au-delà, les prévisions ne vont pas assez loin.");
   try {
     dit("Je trace la route sûre…"); let bases, ref;
-    if (src) { bases = []; for (let i = 1; i < src.length; i++) { if (!onLand([src[i - 1], src[i]])) bases.push([src[i - 1], src[i]]); else { const r = shortestSeaPath(src[i - 1], src[i]); if (r.fail) return dit("Un tronçon ne passe pas en mer : déplacez vos points."); bases.push(r.pts); } } ref = ROUTE_REF; }
-    else { const A = rspot(ROUTE.from), B = rspot(ROUTE.to), p = shortestSeaPath([A.lat, A.lon], [B.lat, B.lon]); if (p.fail) return dit(horsZone([A.lat, A.lon], [B.lat, B.lon]) || "Aucun passage en mer trouvé entre ces deux points."); ROUTE.shown = true; await routeRefine(p, [A.lat, A.lon], [B.lat, B.lon]); if (stop()) return; if (!ROUTE_INFO.pts) return dit("Aucune route sûre trouvée : essayez en manuel."); bases = [ROUTE_INFO.pts.slice()]; ref = ROUTE_REF; }
+    if (src) { if (AUTO) { if (src.some((q, i) => i && AUTO.besoin(src[i - 1], q))) { if (!await AUTO.zone(src)) return dit(AUTO.MANQUE); } else if (AZ) AZ.on = false; } bases = []; for (let i = 1; i < src.length; i++) { if (!onLand([src[i - 1], src[i]]) && !(GMODE === "auto" && !lineClear(src[i - 1], src[i]))) bases.push([src[i - 1], src[i]]); else { const r = shortestSeaPath(src[i - 1], src[i]); if (r.fail) return dit("Un tronçon ne passe pas en mer : déplacez vos points."); bases.push(r.pts); } } ref = ROUTE_REF; }
+    else { const A = rspot(ROUTE.from), B = rspot(ROUTE.to), p = AUTO ? await AUTO.chemin([A.lat, A.lon], [B.lat, B.lon]) : shortestSeaPath([A.lat, A.lon], [B.lat, B.lon]); if (stop()) return; if (p.fail) return dit(p.msg || horsZone([A.lat, A.lon], [B.lat, B.lon]) || "Aucun passage en mer trouvé entre ces deux points."); ROUTE.shown = true; await routeRefine(p, [A.lat, A.lon], [B.lat, B.lon]); if (stop()) return; if (!ROUTE_INFO.pts) return dit("Aucune route sûre trouvée : essayez en manuel."); bases = [ROUTE_INFO.pts.slice()]; ref = ROUTE_REF; }
     dit("Je charge le vent, le courant et les vagues…"); const F = await champ([].concat(...bases)); if (stop()) return; dit("Je cherche les meilleurs bords…");
     const R = await calcule({ bases, F, t0, stop:() => stop() || ref !== ROUTE_REF }); if (id !== TK) return; if (!R) return dit(ref !== ROUTE_REF ? "" : "Calcul interrompu."); if (R.echec) return dit(R.echec + "."); MSG = ""; const x = typeof CC !== "undefined" && CC ? CC.route(F, R.b, bases, R) : null; if (x) { CONTRE = Object.assign(x, { R, src:!!src, ref }); if (isMobile() && TAB === "routage") sheetSet("half"); if (TAB === "routage") { renderPanel(); const q = document.querySelector("#panel .cc-al"); if (q) q.scrollIntoView({ block:"center" }); } return; } montrer(R, src);
   } catch (e) { if (id === TK) dit("Prévisions indisponibles : vérifiez le réseau et réessayez."); DEV.log.unshift({ t:Date.now(), m:"route à la voile : " + (e.message || e), w:"" }); }
@@ -6774,7 +6970,7 @@ const fr = (x, n = 1) => x.toFixed(n).replace(".", ",");
 const nomJour = j => j === 0 ? "Aujourd'hui" : j === 1 ? "Demain" : (s => s[0].toUpperCase() + s.slice(1))(JOURS[minuit(j).getDay()] + " " + minuit(j).getDate());
 const card = d => { const c = ["nord", "nord-est", "est", "sud-est", "sud", "sud-ouest", "ouest", "nord-ouest"][Math.round((((d % 360) + 360) % 360) / 45) % 8]; return (/^[eo]/.test(c) ? "d'" : "de ") + c; };
 const court = s => s.lieu || s.bateau ? s.name : s.pt ? "Point sur la carte" : String(s.name).replace(/^📍 /, "");
-const nomTour = i => i.nom === "Les Glénan" ? "Tour des Glénan" : i.nom.startsWith("Île") ? "Tour de l'" + i.nom.toLowerCase().replace("yeu", "Yeu") : "Tour de " + i.nom;
+const nomTour = i => i.nom === "Les Glénan" ? "Tour des Glénan" : i.auto ? (/^Île/.test(i.nom) ? "Tour de l'î" + i.nom.slice(1) : /^[AEIOUYÉÈÊÎÂ]/.test(i.nom) ? "Tour d'" + i.nom : "Tour de " + i.nom) : i.nom.startsWith("Île") ? "Tour de l'" + i.nom.toLowerCase().replace("yeu", "Yeu") : "Tour de " + i.nom;
 const IC = { peche:'<path d="M3 12c3-5 8-6 12-3 2 1 3 2 6-1v8c-3-3-4-2-6-1-4 3-9 2-12-3z"/><path d="M7.5 11v.01"/>', moteur:'<path d="M3 14h18l-2.5 5h-13z"/><path d="M7 14V9h7l3 5M10 9V5"/>', voile:'<path d="M12 3v13M12 4c5 3 6 7 6 10h-6M12 7c-3 2-5 4-5 7h5"/><path d="M4 18h16l-2 3H6z"/>', fl:'<path d="M5 12h14M13 6l6 6-6 6"/>', ch:'<path d="M9 5l7 7-7 7"/>', x:'<path d="M6 6l12 12M18 6L6 18"/>', v0:'<path d="M4 13l5 5L20 6"/>', v1:'<path d="M12 4v10M12 19v.01"/>', v2:'<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>', v3:'<path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18v.01"/>', vent:'<path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3"/>', maree:'<path d="M2 9c3-3 5-3 8 0s5 3 8 0 3-2 4-2M2 16c3-3 5-3 8 0s5 3 8 0 3-2 4-2"/>', ancre:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14M5 13c0 5 3 8 7 8s7-3 7-8M8 11h8"/>', route:'<path d="M4 11l16-7-7 16-2-7z"/>', plus:'<path d="M12 5v14M5 12h14"/>', moins:'<path d="M5 12h14"/>' };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 
@@ -6902,12 +7098,13 @@ async function lireIA(txt, avant) {   // avec la clé de l'onglet Assistant : l'
 }
 
 // ---------- météo réelle : 7 jours, au départ, à mi-route et à l'arrivée ----------
+const FUS = encodeURIComponent((() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {} })() || "auto");   // heure de l'appareil, comme tout le reste de la page, même si la sortie est dans un autre fuseau
 async function meteo(pts) {
   const P = [pts[0], pts[Math.floor(pts.length / 2)], pts[pts.length - 1]], g = (P, k) => P.map(p => (+p[k]).toFixed(3)).join(",");
   const lis = async u => { const r = await fetch(u); if (!r.ok) throw new Error("HTTP " + r.status); const j = await r.json(); return Array.isArray(j) ? j : [j]; };
   const sea = P.slice(1).map(p => marineQueryPoint({ lat:p[0], lon:p[1] })).map(q => [q.lat, q.lon]);
-  const [A, B] = await Promise.all([lis(`https://api.open-meteo.com/v1/forecast?latitude=${g(P, 0)}&longitude=${g(P, 1)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code,visibility&wind_speed_unit=kn&timezone=auto&forecast_days=7`),
-    lis(`https://marine-api.open-meteo.com/v1/marine?latitude=${g(sea, 0)}&longitude=${g(sea, 1)}&hourly=wave_height&timezone=auto&forecast_days=7`).catch(() => null)]);
+  const [A, B] = await Promise.all([lis(`https://api.open-meteo.com/v1/forecast?latitude=${g(P, 0)}&longitude=${g(P, 1)}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code,visibility&wind_speed_unit=kn&timezone=${FUS}&forecast_days=7`),
+    lis(`https://marine-api.open-meteo.com/v1/marine?latitude=${g(sea, 0)}&longitude=${g(sea, 1)}&hourly=wave_height&timezone=${FUS}&forecast_days=7`).catch(() => null)]);
   const F = A.map(x => x.hourly).filter(h => h && h.wind_speed_10m && h.wind_speed_10m.some(v => v != null)); if (!F.length) throw new Error("prévision vide");
   const W = (B || []).map(x => x.hourly && x.hourly.wave_height).filter(w => w && w.some(v => v != null));
   const lin = (T, j, h) => { const x = j * 24 + h, i = Math.floor(x), a = T[i], b = T[i + 1]; return a == null ? null : b == null ? a : a + (b - a) * (x - i); }, mx = L => { L = L.filter(v => v != null); return L.length ? Math.max(...L) : null; };
@@ -6933,20 +7130,25 @@ function boucle(ile) {   // enveloppe de l'île élargie de 0,45 mille
 async function tracer(p, tok) {   // rend { al, loop, notes } ; suit = promesse de la vérification des balises
   const A = rspot(p.dep), a = [A.lat, A.lon]; if (RMODE !== "auto") setMode("auto"); clearAutoRoute(); ROUTE_INFO.dist = null; ROUTE_INFO.marks = null;
   if (!p.tour) {
-    const B = rspot(p.dest), b = [B.lat, B.lon], path = shortestSeaPath(a, b); ROUTE.from = p.dep; ROUTE.to = p.dest; if (path.fail && !(typeof FIN !== "undefined" && FIN && (FIN.dans(a) || FIN.dans(b)))) return null; ROUTE.shown = true;
+    const B = rspot(p.dest), b = [B.lat, B.lon], path = AUTO ? await AUTO.chemin(a, b) : shortestSeaPath(a, b); if (tok !== S.tok) return null; S.pourquoi = path.fail ? path.msg || "" : ""; ROUTE.from = p.dep; ROUTE.to = p.dest; if (path.fail && !(typeof FIN !== "undefined" && FIN && (FIN.dans(a) || FIN.dans(b)))) return null; ROUTE.shown = true;
     const fin = routeRefine(path, a, b), id = ROUTE_REF; let fini = false; const suite = fin.catch(() => {}).then(() => { fini = true; });
     const t0 = Date.now(); while (!fini && !ROUTE_INFO.pts && Date.now() - t0 < 45000) await new Promise(r => setTimeout(r, 60)); if (!fini && !ROUTE_INFO.pts && tok === S.tok) { ROUTE_REF++; throw new Error("trop long"); } if (tok !== S.tok || id !== ROUTE_REF || !ROUTE_INFO.pts) return null;
     if (ROUTE_INFO.lent) throw new Error("trop long");   // réseau trop lent : côte pas vérifiée, pas de route proposée
     return { al:ROUTE_INFO.pts, loop:null, suite, id };
   }
-  const ile = ILES.find(i => i.nom === p.tour), ring = boucle(ile); if (!ring) return null;
+  const ile = ILES.find(i => i.nom === p.tour), ring = ile.auto ? await AUTO.anneau(ile, a) : boucle(ile); if (tok !== S.tok || !ring) return null; if (AZ && !ile.auto) AZ.on = false;
   let k = 0, bd = 1e9; ring.forEach((q, i) => { const d = distNM(a, q); if (d < bd) { bd = d; k = i; } });
   const id = ++ROUTE_REF, B = ring[k], va = shortestSeaPath(a, B); if (va.fail) return null; const sv = await safeSeaPath(va, a, B, id); if (!sv || sv.fail || tok !== S.tok) return null; if (sv.lent) throw new Error("trop long");
   const T = ring.slice(k).concat(ring.slice(0, k), [B]); let loop = [B];
-  for (let i = 1; i < T.length; i++) { const u = loop[loop.length - 1], w = T[i]; if (usableSea(w) || i === T.length - 1) { if (!onLand([u, w])) loop.push(w); else { const r = shortestSeaPath(u, w); if (r.fail) return null; loop.push(...r.pts.slice(1)); } } }
-  const V = verif(), touche = (await routeLandHits(loop, 0, V)).length; if (id !== ROUTE_REF) return null; if (V.lent) throw new Error("trop long"); if (touche) return null;
+  for (let i = 1; i < T.length; i++) { const u = loop[loop.length - 1], w = T[i]; if (usableSea(w) || i === T.length - 1) { if (!onLand([u, w]) && !(ile.auto && !lineClear(u, w))) loop.push(w); else { const r = shortestSeaPath(u, w); if (r.fail) return null; loop.push(...r.pts.slice(1)); } } }
+  const V = verif(); let touche = await routeLandHits(loop, 0, V); if (id !== ROUTE_REF) return null; if (V.lent) throw new Error("trop long");
+  for (let k = 0; touche.length && ile.auto && k < 8; k++) {   // îlot absent de la grille : on le bloque et on refait les tronçons touchés
+    await gridBlock(touche, V); if (id !== ROUTE_REF) return null; const N = [loop[0]]; for (let i = 1; i < loop.length; i++) { const u = N[N.length - 1], w = loop[i], fin = i === loop.length - 1; if (!fin && !usableSea(w)) continue; if (lineClear(u, w)) N.push(w); else { const r = shortestSeaPath(u, w); if (r.fail) return null; N.push(...r.pts.slice(1)); } }
+    loop = N; touche = await routeLandHits(loop, 0, V); if (id !== ROUTE_REF) return null; if (V.lent) throw new Error("trop long");
+  }
+  if (touche.length) return null;
   const al = sv.p.pts, pts = al.concat(loop.slice(1)); dessine(pts);
-  const suite = marksNear(pts).then(M => { if (id !== ROUTE_REF) return; if (!M) { ROUTE_INFO.marks = "⚠️ Serveur des balises saturé : tour tracé sans en tenir compte."; return; } const bad = [], n = markViolations(pts, M, bad); bad.forEach(m => routeLayers.push(L.circleMarker(m.p, { radius:12, color:"#facc15", weight:3, fill:false }).addTo(map).bindTooltip("⚠️ Balise peut-être passée du mauvais côté : vérifiez sur la carte marine"))); ROUTE_INFO.marks = (n ? "⚠️ " : "✅ ") + M.length + " balise(s) sur le trajet" + (n ? " · " + n + " douteuse(s), entourée(s) en jaune : vérifiez sur la carte" : ""); }).catch(() => {});
+  const suite = marksNear(pts).then(M => { if (id !== ROUTE_REF) return; ROUTE_INFO.bal = M || null; if (!M) { ROUTE_INFO.marks = "⚠️ Serveur des balises saturé : tour tracé sans en tenir compte."; return; } const bad = [], n = markViolations(pts, M, bad); bad.forEach(m => routeLayers.push(L.circleMarker(m.p, { radius:12, color:"#facc15", weight:3, fill:false }).addTo(map).bindTooltip("⚠️ Balise peut-être passée du mauvais côté : vérifiez sur la carte marine"))); ROUTE_INFO.marks = (n ? "⚠️ " : "✅ ") + M.length + " balise(s) sur le trajet" + (n ? " · " + n + " douteuse(s), entourée(s) en jaune : vérifiez sur la carte" : ""); }).catch(() => {});
   return { al, loop, suite, id };
 }
 function dessine(pts) { drawAutoRoute({ pts, ok:true, dist:Math.round(routeDistNM(pts)) }); ROUTE_INFO.dist = Math.round(routeDistNM(pts)); }
@@ -7049,11 +7251,34 @@ function creneaux(p, R) {
 }
 const dit = (c, p) => c && `${c.jour === p.jour ? "" : nomJour(c.jour).toLowerCase() + ", "}départ ${hm(c.x.h)}${p.nuit ? "" : `, retour ${hm(c.x.r)}`}`;
 
+// lieux absents de la liste : cherchés dans l'annuaire, puis calés sur le port de plaisance le plus proche
+const ajouteIle = (x, dit) => { const n = dit && psxNorm(dit); let i = ILES.find(i => i.auto && i.nom === x.nom && distNM([i.lat, i.lon], [x.lat, x.lon]) < 5); if (!i) ILES.push(i = { nom:ILES.some(i => i.nom === x.nom) ? x.nom + " (" + x.pays + ")" : x.nom, lat:x.lat, lon:x.lon, r:0, cle:n || psxNorm(x.nom).replace(/^(les|ile d[eu]?s?|ile) /, ""), auto:true }); else if (n) i.cle = n; return i; };
+const COUPE = /^(depuis|a|au|aux|et|en|vers|entre|puis|avec|pour|sans|jusqu\w*|direction|part|pars|partant|partir|quittant|aller|retour|via|par|sur|rejoindre|rallier|je|on|nous|il|qui|si|mais|ou)$/;   // un nom de lieu s'arrête là
+const TROUVES = new Map(), VIDES = new Set(), OUTIL = /^(a|au|aux|de|du|des|d|l|la|le|les|et|en|sur|sous|di|del|el|es|sa)$/;
+const connu = a => alias().some(x => x[0] === a), debut = m => alias().some(x => x[0] === m || x[0].startsWith(m + " "));
+// avant de lire la demande : tout nom qui suit « de », « à », « vers »… et que l'appli ne connaît pas est cherché dans l'annuaire, puis ajouté aux lieux connus
+async function reperer(txt, tok) {
+  if (!AUTO || navigator.onLine === false) return; const t = PLAT(txt), M = t.trim().split(" "), home = S.hab || (REG.dep && rspot(REG.dep)), stop = () => tok !== S.tok;
+  const ancre = chercheLieux(txt)[0]; let rep = ancre ? [ancre.s.lat, ancre.s.lon] : null;
+  let ileLue = ""; const it = t.match(/ (?:tour (?:complet )?(?:de|du|des|d)|contourner|contourne) (?:l |le |la |les )?((?:ile (?:de |du |d |des )?)?(?:l |la )?[a-z]{3,}(?: [a-z]{3,}){0,2})/);
+  if (it && !ileDite(t)) { const mots = it[1].replace(/^ile (de |du |d |des )?(l |la )?/, "").split(" "); { const k = mots.findIndex((m, i) => i && (PAS_LIEU.has(m) || COUPE.test(m))); if (k > 0) mots.length = k; } for (let n = mots.length; n > 0; n--) { const nom = mots.slice(0, n).join(" "); if (PAS_LIEU.has(mots[n - 1]) || OUTIL.test(mots[n - 1])) continue; const x = await AUTO.ile(nom, rep || (home && [home.lat, home.lon])).catch(() => null); if (stop()) return; if (x) { ileLue = " " + nom + " "; ajouteIle(x, nom); rep = rep || [x.lat, x.lon]; break; } } }
+  const Q = []; for (let i = 0; i < M.length && Q.length < 6; i++) {   // un nom ne commence qu'après un petit mot, ou par une majuscule dans la phrase
+    if (OUTIL.test(M[i]) || PAS_LIEU.has(M[i]) || !/^[a-z]{3,}$/.test(M[i]) || JOURS.includes(M[i]) || MOIS.includes(M[i])) continue; const av = M[i - 1] || ""; if (!/^(a|au|aux|de|du|des|d|l|la|le|les|depuis|vers|entre|et|jusqu|rejoindre|rallier|direction|visiter|quitter|pour|port|ile)$/.test(av)) continue; if (/^(la|le|les)$/.test(av) && !new RegExp("[A-ZÀ-Ý]").test((String(txt).match(new RegExp("(?:^|[\\s'’])(" + M[i][0] + "\\S*)", "i")) || [])[1]?.[0] || "") && !connu(M[i])) continue;
+    const G = []; let n = 1; for (let k = i + 1; k < M.length && k < i + 4; k++) { if (PAS_LIEU.has(M[k]) && !OUTIL.test(M[k])) break; if (/\d/.test(M[k]) || COUPE.test(M[k]) || JOURS.includes(M[k])) break; n = k - i + 1; if (!OUTIL.test(M[k])) G.unshift(M.slice(i, i + n).join(" ")); }
+    G.push(M[i]); const c = G.findIndex(connu); if (ileLue.includes(" " + M[i] + " ")) continue; let L = c < 0 ? G : G.slice(0, c); if (c >= 0) { const suite = M[i + G[c].split(" ").length]; if (!suite || debut(suite)) L = []; } if (c < 0 && debut(M[i]) && alias().some(x => t.slice(t.indexOf(" " + M[i] + " ")).startsWith(" " + x[0] + " "))) L = []; L = L.filter(x => !TROUVES.has(x) && !VIDES.has(x)); if (L.length) { Q.push({ L, seul:c < 0 }); i += L[0].split(" ").length - 1; } }
+  if (!Q.length) return; attente("Je cherche ces lieux…");
+  const R = await Promise.all(Q.map(async q => { for (const nom of q.L) { let A; try { A = await AUTO.annuaire(nom); } catch (e) { return null; } if (q.seul && nom === q.L[q.L.length - 1] && !A.some(x => !x.exact)) { const x = await AUTO.ile(nom, rep || (home && [home.lat, home.lon])).catch(() => null); if (x) A = A.concat(x.exact < 100 ? Object.assign({}, x, { exact:0 }) : x); } if (nom.includes(" ") || !q.seul) A = A.filter(x => x.exact < 100); if (A.length) return { nom, A }; VIDES.add(nom); } return null; })); if (stop()) return;
+  const T = R.filter(Boolean); if (!rep && T.length > 1) {   // homonymes : on retient les deux lieux les plus proches l'un de l'autre
+    const n = x => x.exact - Math.log10(x.pop + 1) * 100; let b = null; for (const x of T[0].A) for (const y of T[1].A) { const v = n(x) + n(y) + distNM([x.lat, x.lon], [y.lat, y.lon]); if (!b || v < b.v) b = { v, x }; } rep = [b.x.lat, b.x.lon]; } if (!rep && home) rep = [home.lat, home.lon];
+  await Promise.all(T.map(async o => { const { x, c } = await AUTO.meilleur(o.A.filter(x => !rep || distNM(rep, [x.lat, x.lon]) < 2000), rep).catch(() => null) || {}; if (!c || stop()) return; const s = Object.assign(rspot(c.id), { geo:true, note:x.nom + (x.pays ? " (" + x.pays + ")" : "") + (c.port ? " : je prends " + (c.port === "port de plaisance" ? "le port de plaisance le plus proche" : "le port « " + c.port + " »") : " : position approchée, à préciser sur la carte") }); TROUVES.set(o.nom, s); ALIAS.push([o.nom, s]); ALIAS.sort((a, b) => b[0].length - a[0].length); }));
+}
+const noteLieux = (r, avant) => { for (const s of new Set(TROUVES.values())) if ((r.p.dep === s.id && !(avant && avant.dep === s.id)) || (r.p.dest === s.id && !(avant && avant.dest === s.id))) r.notes.push(s.note); };
 // ---------- déroulement ----------
 async function preparer(txt, avant) {   // avant : on modifie la sortie affichée ; sinon : première demande, depuis l'écran de saisie
-  txt = txt.trim(); if (!txt && avant) return; S.q = avant ? S.q : txt; S.comp = false; const tok = ++S.tok; let r = null; S.ia = null;
+  txt = txt.trim(); if (!txt && avant) return; S.q = avant ? S.q : txt; S.comp = false; const tok = ++S.tok; let r = null; S.ia = null; if (AUTO && txt && navigator.onLine !== false && !avant) attente("Je lis votre demande…"); if (AUTO && txt) { await reperer(txt, tok).catch(e => DEV.log.unshift({ t:Date.now(), m:"annuaire : " + (e.message || e), w:"" })); if (tok !== S.tok) return; }
   if (txt && aiKey() && navigator.onLine) { attente("Je lis votre demande…"); try { r = await lireIA(txt, avant); S.ia = true; } catch (e) { S.ia = false; DEV.log.unshift({ t:Date.now(), m:"demande IA : " + (e.message || e), w:"" }); } if (tok !== S.tok) return; }
   if (!r) r = lire(txt, avant);
+  noteLieux(r, avant);
   if (!avant) S.fixe = false; else S.fixe = true; if (!avant) { S.R = S.r = null; Object.assign(r.p, S.man); for (const k in S.man) r.dit[k] = true; }
   r.p.malgre = false; S.p = r.p; S.notes = r.notes; S.inc = r.inc; S.lu = r.dit; S.sup = []; S.choix = null;
   if (S.ia === false) S.notes = S.notes.concat("L'IA n'a pas répondu, j'ai lu votre demande par mots-clés");
@@ -7072,6 +7297,7 @@ async function completer(tok = ++S.tok) {   // ce qui manque est demandé, jamai
   attente("Je trace la route et je vérifie la côte…"); let r = null, lent = false; try { r = await tracer(p, tok); } catch (e) { lent = e.message === "trop long"; DEV.log.unshift({ t:Date.now(), m:"sortie : " + (e.message || e), w:"" }); } if (tok !== S.tok) return;
   if (lent) return bloque("Carte trop lente à répondre", "Je n'ai pas pu vérifier la côte sur ce trajet, donc je ne propose pas de route. Votre demande est gardée : réessayez avec un meilleur réseau.", false, true);
   { const D = rspot(p.dep), B = p.dest && rspot(p.dest), z = !r && D && B && horsZone([D.lat, D.lon], [B.lat, B.lon]); if (z) return bloque("Zone pas encore couverte", z); }
+  if (!r && S.pourquoi) return bloque("Route introuvable", S.pourquoi);
   if (!r) return bloque("Route introuvable", "L'appli n'a pas trouvé de route sûre en mer pour ce trajet. Changez le départ ou l'arrivée, ou passez en manuel pour poser vos points.");
   S.r = r; S.fond = undefined; attente("Je regarde la météo et les marées…");
   try { S.wx = await meteo(r.loop ? r.al.concat(r.loop.slice(0, Math.ceil(r.loop.length / 2))) : r.al); } catch (e) { S.wx = null; } if (tok !== S.tok) return;
@@ -7254,7 +7480,7 @@ function bloque(t, x, route, encore) { S.vue = "bloque"; S.R = null; pose(`<div 
 const chips = () => { if (estCorse(S.p)) return chipsTour(); const p = S.p, D = rspot(p.dep), T = p.tour ? ILES.find(i => i.nom === p.tour) : null, B = p.dest && rspot(p.dest), v = vit(p.act), c = [["act", ACTS[p.act].n + (p.act === "peche" && p.esp ? " : " + p.esp : "")], ["jour", nomJour(p.jour)], ["dep", D ? (x => x[0].toUpperCase() + x.slice(1))(de(court(D))) : "Départ ?"], ["dest", T ? nomTour(T) : B ? court(B) : "Destination ?"], ["n", libN(p)], ["ret", p.nuit ? "Aller simple" : libRet(p)], ...(p.nuit ? [] : [["pause", libP(p)]]), ...(p.noct ? [["noct", "Nuit acceptée ×"]] : []), ["v", typeof RV !== "undefined" && RV && RV.b ? RV.b.nom + (RV.b.type === "moteur" || p.act === "moteur" ? ", " + fr(v, v % 1 ? 1 : 0) + " nœuds" : "") : voilier(p.act) ? "Voilier de 10 m" : fr(v, v % 1 ? 1 : 0) + " nœuds"]]; if (p.start != null) c.push(["start", "Départ à " + hm(p.start) + " ×"]); if (p.dur && !p.nuit) c.push(["dur", "Sortie de " + duree(p.dur) + " ×"]); return `<div class="so-ch"><button data-ret class="ma">Ma demande</button>${c.map(x => `<button data-c="${x[0]}">${esc(x[1])}</button>`).join("")}</div>`; };
 const decales = () => { const L = [S.p.dep, S.p.dest].map(i => i && rspot(i)).filter(s => s && DECALES.has(s.name)).map(court); return L.length ? `<p class="non"><b>Position à vérifier :</b> ${esc(L.join(" et "))}. Le point de l'appli est approximatif, la distance et les horaires aussi.</p>` : ""; };
 const quelBateau = () => typeof RV === "undefined" || !RV || RV.b ? "" : `<div class="so-c"><b>Quel est votre bateau ?</b><span style="width:100%">Calcul fait pour ${voilier(S.p.act) ? "un voilier de croisière de 10 m" : "un bateau à moteur à " + fr(vit(S.p.act), 0) + " nœuds"}.</span><button data-c="v">Choisir mon bateau</button></div>`;
-const notes = () => quelBateau() + (S.notes.length || S.inc.length ? `<p class="non"><b>À savoir :</b> ${esc(S.notes.concat(S.inc.map(x => "« " + majus(x.nom) + " » : lieu inconnu dans l'appli")).join(". "))}.</p>` : "") + (S.sup.length ? `<p><b>Non précisé, j'ai choisi :</b> ${esc(S.sup.join(", "))}.</p>` : "") + decales() + (S.choix ? `<div class="so-c"><b>${S.choix.t}</b>${S.choix.L.map(([v, n]) => `<button data-ck="${esc(v)}" aria-pressed="${v === S.p[S.choix.k]}">${esc(n)}</button>`).join("")}</div>` : "");
+const notes = () => quelBateau() + (AUTO && S.r && S.R && ROUTE_INFO.pts ? `<p>${AUTO.phrase(AUTO.fiabilite(ROUTE_INFO.pts, ROUTE_INFO.bal))}</p>` : "") + (S.notes.length || S.inc.length ? `<p class="non"><b>À savoir :</b> ${esc(S.notes.concat(S.inc.map(x => "« " + majus(x.nom) + " » : lieu inconnu dans l'appli")).join(". "))}.</p>` : "") + (S.sup.length ? `<p><b>Non précisé, j'ai choisi :</b> ${esc(S.sup.join(", "))}.</p>` : "") + decales() + (S.choix ? `<div class="so-c"><b>${S.choix.t}</b>${S.choix.L.map(([v, n]) => `<button data-ck="${esc(v)}" aria-pressed="${v === S.p[S.choix.k]}">${esc(n)}</button>`).join("")}</div>` : "");
 const pied = ok => `<div class="so-f"><form data-f="r"><input id="soR" aria-label="Changer quelque chose" placeholder="« plutôt dimanche »" autocomplete="off"><button aria-label="Envoyer">${ic("fl")}</button></form><div><button data-man>Passer en manuel</button><button class="so-dep" data-go ${ok ? "" : "disabled"}>${typeof RV !== "undefined" && RV ? RV.depart() : "Partir"}</button></div></div>`;
 // volet du plan : « bas » montre toute la route, « mi » le résumé, « haut » les détails. On le tire au doigt ou on touche le bouton
 let VOL = "mi"; const VOLS = ["bas", "mi", "haut"];
@@ -7299,7 +7525,12 @@ function choisir(k) {   // un seul critère à la fois
   }
   pose(`<div class="so-s"><div class="so-pad">${h}</div></div>`, true);
 }
-function chercher(i) { const q = psxNorm(i.value), k = i.dataset.l, L = q.length < 2 ? [] : LIEUX.filter(l => [psxNorm(l.name), ...l.autres].some(n => n.includes(q))).slice(0, 5).concat(SPOTS_AZ).filter(s => (!s.osm || s.kind === "port" || q.length > 3) && psxNorm(s.name).includes(q)).sort((a, b) => !!a.osm - !!b.osm).slice(0, 12); const I = k === "dest" && q.length > 1 ? ILES.filter(i => psxNorm(nomTour(i)).includes(q)).slice(0, 4) : []; $("#soLs").innerHTML = `<div class="so-o">${I.map(i => `<button data-k="dest" data-v='${esc(JSON.stringify("tour:" + i.nom))}'><span>${esc(nomTour(i))}</span></button>`).join("")}${L.map(s => `<button data-k="${k}" data-v='${esc(JSON.stringify(s.id))}'><span>${esc(court(s))}</span></button>`).join("") || (q.length < 2 || I.length ? "" : "<p>Aucun lieu trouvé.</p>")}</div>`; }
+function chercher(i) { const q = psxNorm(i.value), k = i.dataset.l, L = q.length < 2 ? [] : LIEUX.filter(l => [psxNorm(l.name), ...l.autres].some(n => n.includes(q))).slice(0, 5).concat(SPOTS_AZ).filter(s => (!s.osm || s.kind === "port" || q.length > 3) && psxNorm(s.name).includes(q)).sort((a, b) => !!a.osm - !!b.osm).slice(0, 12); const I = k === "dest" && q.length > 1 ? ILES.filter(i => psxNorm(nomTour(i)).includes(q)).slice(0, 4) : []; $("#soLs").innerHTML = `<div class="so-o">${I.map(i => `<button data-k="dest" data-v='${esc(JSON.stringify("tour:" + i.nom))}'><span>${esc(nomTour(i))}</span></button>`).join("")}${L.map(s => `<button data-k="${k}" data-v='${esc(JSON.stringify(s.id))}'><span>${esc(court(s))}</span></button>`).join("") || (q.length < 2 || I.length ? "" : `<p>${AUTO && q.length > 2 ? "Je cherche plus loin…" : "Aucun lieu trouvé."}</p>`)}</div>`; if (AUTO && q.length > 2) plusLoin(i, k, L.length + I.length); }
+let LOINT = null; function plusLoin(i, k, deja) {   // recherche dans l'annuaire mondial, une fois la frappe finie
+  clearTimeout(LOINT); const v = i.value; LOINT = setTimeout(async () => { let A = [], ko = false; try { A = await AUTO.annuaire(v); } catch (e) { ko = true; } const h = $("#soLs"); if (!h || i.value !== v || !i.isConnected) return; A = A.filter(x => !SPOTS.some(s => !s.osm && psxNorm(s.name) === psxNorm(x.nom) && distNM([s.lat, s.lon], [x.lat, x.lon]) < 6)); const D = rspot(S.p && (S.p.dep || S.p.dest)) || S.hab, c = map.getCenter(); A = AUTO.classer(A, D ? [D.lat, D.lon] : [c.lat, c.lng]).slice(0, 6); const o = h.querySelector(".so-o"); if (!o) return;
+    if (!A.length) { if (!deja) o.innerHTML = `<p>${ko ? "Recherche impossible sans réseau." : "Aucun lieu trouvé."}</p>`; return; } if (!deja) o.innerHTML = ""; o.insertAdjacentHTML("beforeend", A.map(x => (x.ile && k === "dest" ? `<button data-loin="${esc(JSON.stringify(x))}" data-lk="tour"><span>${esc(nomTour({ nom:x.nom, auto:true }))}</span><small>${esc(x.pays)}</small></button>` : "") + `<button data-loin="${esc(JSON.stringify(x))}" data-lk="${k}"><span>${esc(x.nom)}</span><small>${esc(x.pays)}</small></button>`).join("")); }, 450);
+}
+async function choisirLoin(d) { const x = JSON.parse(d.loin); if (d.lk === "tour") return change({ tour:ajouteIle(x).nom, dest:null, nuit:false }); const tok = ++S.tok; attente("Je cherche le port le plus proche…"); const c = await AUTO.caler(x).catch(() => null); if (tok !== S.tok) return; const id = c ? c.id : "geo:" + x.lat.toFixed(5) + "," + x.lon.toFixed(5) + ":" + x.nom; change(d.lk === "dep" ? { dep:id } : { dest:id, tour:null }); }
 
 function ouvrir() { S.ouvert = true; box.hidden = false; btn.hidden = true; document.body.classList.add("sortie"); sheetSet("closed"); if (S.gt && S.R && ROUTE_INFO.pts && S.gt.id === ROUTE_REF) { rendre(); cadrer(); } else if (S.R && ROUTE_INFO.pts && S.r && S.r.id === ROUTE_REF) { rendre(); cadrer(); } else accueil(); }
 function fermer() { S.ouvert = false; box.hidden = true; document.body.classList.remove("sortie"); btn.hidden = !!ACCUEIL && !S.R; btn.textContent = S.R ? "Ma sortie" : "Préparer une sortie"; setTimeout(() => tutoShow("welcome"), 400); }
@@ -7312,7 +7543,8 @@ box.addEventListener("input", e => { if (e.target.id === "soL") chercher(e.targe
 box.addEventListener("change", e => { if (e.target.id === "soOn") { REG.on = e.target.checked; garde(); } });
 box.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return; const d = b.dataset, p = S.p; if (toucheTour(d)) return;
-  if (d.cc) { const c = d.cc === "go" ? null : S.R.creneaux[d.cc]; if (c) recalcule({ jour:c.jour, start:c.start }, c.jour === p.jour); else if (d.cc === "go") recalcule({ malgre:!p.malgre }, true); }
+  if (d.loin) choisirLoin(d);
+  else if (d.cc) { const c = d.cc === "go" ? null : S.R.creneaux[d.cc]; if (c) recalcule({ jour:c.jour, start:c.start }, c.jour === p.jour); else if (d.cc === "go") recalcule({ malgre:!p.malgre }, true); }
   else if (d.vol !== undefined) volet(VOL === "bas" ? "mi" : "bas"); else if (d.carnet !== undefined) RV.carnet.ouvrir(); else if (d.acc !== undefined) ACCUEIL.ouvrir(); else if (d.man !== undefined) manuel(); else if (d.stop !== undefined || d.home !== undefined) accueil(); else if (d.x !== undefined) { if (S.comp) accueil(); else if (S.R) { rendre(); cadrer(); } else completer(); }
   else if (d.a) change({ act:d.a }); else if (d.nuit) change({ nuit:d.nuit === "1" }); else if (d.lance !== undefined) { clearTimeout(FRAPPE); S.q = $("#soQ").value; comprendre(); preparer(S.q); } else if (d.ret !== undefined) accueil(); else if (d.encore !== undefined) completer();
   else if (d.eff !== undefined) { S.q = ""; S.man = {}; S.luP = null; S.R = S.r = null; accueil(); $("#soQ").focus(); } else if (d.carte) surCarte(d.carte);
