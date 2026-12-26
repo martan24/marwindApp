@@ -2148,7 +2148,7 @@ async function authKeepRestore() {
 function authLoad() { AUTH.users = lsGet("marwind_users", []); AUTH.uid = lsGet("marwind_session", null); if (AUTH.uid && !AUTH.users.find(u => u.id === AUTH.uid)) AUTH.uid = null; }
 const authUser = () => AUTH.users.find(u => u.id === AUTH.uid) || null;
 const authUid = () => AUTH.uid || "guest";
-const isDev = () => { const u = authUser(); return !!(u && u.role === "dev" && (DEVOK || !relayUrl())); };
+const isDev = () => { const u = authUser(); return !!(u && u.role === "dev" && (u.nuage || DEVOK || !relayUrl())); };
 const initials = (n) => (n || "?").trim().split(/\s+/).slice(0, 2).map(x => x[0]).join("").toUpperCase();
 async function devCodeOk(code) {
   code = (code || "").trim(); if (!code) return false;
@@ -2596,7 +2596,7 @@ function devUi() {
       <label class="flab">Position GPS simulée (lat, lon)</label><div style="display:flex;gap:6px"><input id="dLat" placeholder="47.55" value="${DEV.fake ? DEV.fake.lat : ""}"><input id="dLon" placeholder="-3.00" value="${DEV.fake ? DEV.fake.lon : ""}"></div>
       <div style="display:flex;gap:6px;margin-top:6px"><button class="btn" style="background:#5E7A8C" id="dFake">Appliquer</button><button class="btn" style="background:#5E7A8C" id="dFakeC">Position réelle</button></div></div>
     <div class="card"><h3>👥 Comptes de cet appareil</h3>${AUTH.users.map(x => `<div class="urow"><div style="min-width:0"><b>${esc(x.name)}</b> ${x.role === "dev" ? '<span class="pill">DÉV</span>' : ""}<br><span class="muted" style="font-size:11px">${esc(x.email)} · ${new Date(x.created).toLocaleDateString("fr-FR")}</span></div><div style="display:flex;gap:4px"><button class="mini" onclick="devUser('${x.id}','role')">${x.role === "dev" ? "→ user" : "→ dév"}</button><button class="mini" onclick="devUser('${x.id}','pw')">mdp</button><button class="mini" style="color:#C0392B" onclick="devUser('${x.id}','del')">✕</button></div></div>`).join("") || '<div class="muted" style="font-size:12px">Aucun compte.</div>'}
-      <p class="muted" style="font-size:10px;margin-top:6px">Les comptes sont locaux à l'appareil : cette liste ne montre pas les autres utilisateurs. Pour voir tous les inscrits, il faudra un serveur.</p></div>
+      <p class="muted" style="font-size:10px;margin-top:6px">Cette liste ne montre que les comptes ouverts sur cet appareil. Pour un compte en ligne, les droits et le mot de passe se changent sur le serveur, pas ici. Tous les comptes en ligne sont dans Supabase, rubrique Authentication.</p></div>
     <div class="card"><h3>🧹 Données</h3><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="mini" onclick="devClear('tiles')">Vider les tuiles</button><button class="mini" onclick="devClear('bathy')">Vider les profondeurs</button><button class="mini" onclick="devClear('osm')">Vider le cache ports OSM</button><button class="mini" style="color:#C0392B" onclick="devClear('all')">Tout réinitialiser</button></div>
       <button class="btn" style="background:#5E7A8C;margin-top:8px" onclick="devExportAll()">⬇️ Exporter tout (JSON)</button></div>
     <div class="card"><h3>📜 Erreurs récentes</h3>${DEV.log.length ? DEV.log.slice(0, 15).map(l => `<div style="font-size:11px;border-top:1px solid #DCE9E8;padding:3px 0"><span class="muted">${fmt(l.t)}</span> ${esc(l.m)} <span class="muted">${esc(l.w)}</span></div>`).join("") + `<button class="mini" style="margin-top:6px" onclick="DEV.log=[];devUi()">Effacer</button>` : '<div class="muted" style="font-size:12px">Aucune erreur 🎉</div>'}</div>`;
