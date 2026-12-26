@@ -6152,10 +6152,10 @@ function regle() { if (BO) SPEED = BO.type === "moteur" ? BO.vm : Math.max(1, mo
 regle();
 
 // ---------- onglet Route ----------
-let RR = null, TK = 0, QUAND = null, MSG = "";
+let RR = null, TK = 0, QUAND = null, MSG = "", CONTRE = null, MALGRE = 0;   // CONTRE : route calculée, retenue parce que le courant y bat le bateau
 const local = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
 async function lancer() {
-  const src = RMODE === "manual" ? MANUAL.pts : null, id = ++TK; RR = null; const dit = t => { MSG = t; if (TAB === "routage") renderPanel(); }, stop = () => id !== TK || TAB === "" ;
+  const src = RMODE === "manual" ? MANUAL.pts : null, id = ++TK; RR = CONTRE = null; const dit = t => { MSG = t; if (TAB === "routage") renderPanel(); }, stop = () => id !== TK || TAB === "" ;
   if (src ? src.length < 2 : !(rspot(ROUTE.from) && rspot(ROUTE.to))) return dit(src ? "Posez au moins deux points sur la carte." : "Choisissez un départ et une arrivée.");
   const t0 = QUAND ? new Date(QUAND).getTime() : Date.now(); if (!(t0 > Date.now() - 36e5) || t0 > Date.now() + 6.5 * 864e5) return dit("Choisissez un départ dans les 6 prochains jours : au-delà, les prévisions ne vont pas assez loin.");
   try {
@@ -6163,16 +6163,20 @@ async function lancer() {
     if (src) { bases = []; for (let i = 1; i < src.length; i++) { if (!onLand([src[i - 1], src[i]])) bases.push([src[i - 1], src[i]]); else { const r = shortestSeaPath(src[i - 1], src[i]); if (r.fail) return dit("Un tronçon ne passe pas en mer : déplacez vos points."); bases.push(r.pts); } } ref = ROUTE_REF; }
     else { const A = rspot(ROUTE.from), B = rspot(ROUTE.to), p = shortestSeaPath([A.lat, A.lon], [B.lat, B.lon]); if (p.fail) return dit("Aucun passage en mer trouvé entre ces deux points."); ROUTE.shown = true; await routeRefine(p, [A.lat, A.lon], [B.lat, B.lon]); if (stop()) return; if (!ROUTE_INFO.pts) return dit("Aucune route sûre trouvée : essayez en manuel."); bases = [ROUTE_INFO.pts.slice()]; ref = ROUTE_REF; }
     dit("Je charge le vent, le courant et les vagues…"); const F = await champ([].concat(...bases)); if (stop()) return; dit("Je cherche les meilleurs bords…");
-    const R = await calcule({ bases, F, t0, stop:() => stop() || ref !== ROUTE_REF }); if (id !== TK) return; if (!R) return dit(ref !== ROUTE_REF ? "" : "Calcul interrompu."); if (R.echec) return dit(R.echec + "."); RR = R; MSG = "";
-    if (src) { clearManualRoute(); MANUAL.on = false; } dessine(R); map.fitBounds(L.latLngBounds(R.pts).pad(.2)); if (isMobile() && TAB === "routage") { sheetSet("half"); routeVue(); } if (TAB === "routage") renderPanel();
+    const R = await calcule({ bases, F, t0, stop:() => stop() || ref !== ROUTE_REF }); if (id !== TK) return; if (!R) return dit(ref !== ROUTE_REF ? "" : "Calcul interrompu."); if (R.echec) return dit(R.echec + "."); MSG = ""; const x = typeof CC !== "undefined" && CC ? CC.route(F, R.b, bases, R) : null; if (x) { CONTRE = Object.assign(x, { R, src:!!src, ref }); if (isMobile() && TAB === "routage") sheetSet("half"); if (TAB === "routage") { renderPanel(); const q = document.querySelector("#panel .cc-al"); if (q) q.scrollIntoView({ block:"center" }); } return; } montrer(R, src);
   } catch (e) { if (id === TK) dit("Prévisions indisponibles : vérifiez le réseau et réessayez."); DEV.log.unshift({ t:Date.now(), m:"route à la voile : " + (e.message || e), w:"" }); }
 }
+function montrer(R, src) { RR = R; if (src) { clearManualRoute(); MANUAL.on = false; } dessine(R); map.fitBounds(L.latLngBounds(R.pts).pad(.2)); if (isMobile() && TAB === "routage") { sheetSet("half"); routeVue(); } if (TAB === "routage") renderPanel(); }
+function tranche(k) {   // J'avance, je recule, j'y vais quand même
+  const x = CONTRE; if (!x) return; if (k === "go") { if (x.ref !== ROUTE_REF) return lancer(); CONTRE = null; x.R.avis.unshift(CC.phrase(x, "").replace(/\.$/, "") + (x.bloque ? ". Les heures affichées sont optimistes" : "")); return montrer(x.R, x.src); }
+  if (x[k]) { QUAND = local(new Date(x[k])); lancer(); }
+}
 { const _rp = renderPanel; renderPanel = function () {
-  _rp.apply(this, arguments); if (TAB !== "routage") return; const p = document.getElementById("panel"), c = p && p.querySelector(".card"); if (!c) return; if (RR && !hasRoute()) RR = null;
+  _rp.apply(this, arguments); if (TAB !== "routage") return; const p = document.getElementById("panel"), c = p && p.querySelector(".card"); if (!c) return; if (RR && !hasRoute()) RR = null; if (CONTRE && CONTRE.ref !== ROUTE_REF) CONTRE = null;
   const k = document.createElement("div"); k.className = "card"; const v = estVoile(), now = new Date();
   k.innerHTML = !BO ? `<h3>⛵ Mon bateau</h3><p class="muted" style="margin:6px 0">Indiquez votre bateau : pour un voilier, la route tient compte du vent, du courant et des bords à tirer.</p><button class="btn" data-b>Choisir mon bateau</button>`
-    : `<div class="row"><h3>${v ? "⛵" : "🚤"} ${esc(BO.nom)}</h3><button class="chip" style="cursor:pointer;border:0;min-height:32px;padding:4px 12px;font-size:12px" data-b>Modifier</button></div>` + (!v ? `<p class="muted" style="margin-top:4px">${f1(BO.vm, BO.vm % 1 ? 1 : 0)} nœuds en croisière</p>` : `<label class="flab">Heure de départ</label><input type="datetime-local" id="rvT" value="${QUAND || local(now)}" min="${local(now)}" max="${local(new Date(+now + 6 * 864e5))}"><button class="btn" data-go>Calculer la route à la voile</button>${MSG ? `<p role="status" style="font-size:13px;margin-top:8px">${esc(MSG)}</p>` : ""}${RR ? `<div style="margin-top:10px"><b style="font-size:15px">Arrivée à ${h2(RR.t1)}</b><p style="font-size:13px;margin:3px 0 6px">${resume(RR)}.</p><button class="btn" data-carnet style="margin:4px 0 10px">Feuille de route</button>${tableau(RR)}<p class="muted" style="margin-top:6px">${legende}</p>${RR.avis.map(a => `<p style="font-size:12px;margin-top:6px">⚠️ ${esc(a)}.</p>`).join("")}<p class="muted" style="margin-top:6px">Départ et arrivée au moteur près de la côte. Vitesses estimées, à vérifier en mer. Ne remplace pas les cartes marines officielles.</p></div>` : ""}`);
-  p.insertBefore(k, p.firstChild); k.querySelector("[data-b]").onclick = () => ouvrir(); const cq = k.querySelector("[data-carnet]"); if (cq) cq.onclick = () => carnet.ouvrir(); const g = k.querySelector("[data-go]"); if (g) { g.onclick = lancer; k.querySelector("#rvT").onchange = e => { QUAND = e.target.value || null; }; }
+    : `<div class="row"><h3>${v ? "⛵" : "🚤"} ${esc(BO.nom)}</h3><button class="chip" style="cursor:pointer;border:0;min-height:32px;padding:4px 12px;font-size:12px" data-b>Modifier</button></div>` + (!v ? `<p class="muted" style="margin-top:4px">${f1(BO.vm, BO.vm % 1 ? 1 : 0)} nœuds en croisière</p>` : `<label class="flab">Heure de départ</label><input type="datetime-local" id="rvT" value="${QUAND || local(now)}" min="${local(now)}" max="${local(new Date(+now + 6 * 864e5))}"><button class="btn" data-go>Calculer la route à la voile</button>${MSG ? `<p role="status" style="font-size:13px;margin-top:8px">${esc(MSG)}</p>` : ""}${CONTRE ? `<div class="cc-al" role="status"><b>Courant contre vous</b><p>${esc(CC.phrase(CONTRE, ""))}</p>${CC.choix(...["av", "re"].map(k => CONTRE[k] && "départ " + (new Date(CONTRE[k]).toDateString() === new Date(CONTRE.R.t0).toDateString() ? "" : new Date(CONTRE[k]).toLocaleDateString("fr-FR", { weekday:"long" }) + " ") + CC.h2(CONTRE[k])))}</div>` : ""}${RR ? `<div style="margin-top:10px"><b style="font-size:15px">Arrivée à ${h2(RR.t1)}</b><p style="font-size:13px;margin:3px 0 6px">${resume(RR)}.</p><button class="btn" data-carnet style="margin:4px 0 10px">Feuille de route</button>${tableau(RR)}<p class="muted" style="margin-top:6px">${legende}</p>${RR.avis.map(a => `<p style="font-size:12px;margin-top:6px">⚠️ ${esc(a)}.</p>`).join("")}<p class="muted" style="margin-top:6px">Départ et arrivée au moteur près de la côte. Vitesses estimées, à vérifier en mer. Ne remplace pas les cartes marines officielles.</p></div>` : ""}`);
+  p.insertBefore(k, p.firstChild); k.querySelector("[data-b]").onclick = () => ouvrir(); const cq = k.querySelector("[data-carnet]"); if (cq) cq.onclick = () => carnet.ouvrir(); k.querySelectorAll("[data-cc]").forEach(x => x.onclick = () => tranche(x.dataset.cc)); const g = k.querySelector("[data-go]"); if (g) { g.onclick = lancer; k.querySelector("#rvT").onchange = e => { QUAND = e.target.value || null; }; }
   if (v) { const s = c.querySelector("#bSpeed"); if (s) { s.previousElementSibling.style.display = "none"; s.style.display = "none"; } [...c.querySelectorAll(".row")].filter(r => /Durée estimée/.test(r.textContent)).forEach(r => r.style.display = "none"); }
   else if (BO) { const s = c.querySelector("#bSpeed"); if (s) s.addEventListener("change", () => { BO.vm = SPEED; lsSet("marwind_bateau", BO); }); }
 }; }
@@ -6180,6 +6184,80 @@ return { get b() { return BO; }, estVoile, GENERIQUE, MODELES, ouvrir, polaire, 
 })();
 </script>
 <!-- ======================= BATEAU ET POLAIRES : fin ======================= -->
+<!-- ======================= COURANT DES PASSES : début =======================
+     Là où le courant dépasse ce que le bateau peut remonter, on ne passe que courant portant (ou à l'étale).
+     Sinon l'appli propose « J'avance », « Je recule » ou « J'y vais quand même ». Vaut pour l'aller, le tour et le retour, partout où le courant est connu.
+     - Le couper : mettre COURANT_ACTIF à false.
+     - Le courant du golfe est un ordre de grandeur, à une demi-heure près : d'où les marges ci-dessous. -->
+<style>
+  .cc-ch { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; } .cc-ch button, #sortie .cc-ch button { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:4px; min-height:104px; padding:10px 4px; border:0; border-radius:16px; background:#fff; color:#173C56; font-family:Inter,system-ui,sans-serif; cursor:pointer; touch-action:manipulation; text-align:center; } .cc-ch button:focus-visible { outline:3px solid #54C3C5; outline-offset:2px; }
+  .cc-ch svg { width:38px; height:38px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; } .cc-ch svg .a { stroke:#2A9A9D; } .cc-ch svg .w { stroke:#BC604B; }
+  .cc-ch button b, #sortie .so-v .cc-ch b { display:block; font-size:15px; line-height:1.15; font-weight:800; letter-spacing:0; } .cc-ch button small, #sortie .so-v .cc-ch small { display:block; margin:0; font-size:13px; line-height:1.25; font-weight:600; }
+  .cc-ch button:disabled, #sortie .cc-ch button:disabled { background:#E3CFC9; cursor:default; } .cc-ch button:disabled svg { opacity:.45; } .cc-ch button[aria-pressed=true], #sortie .cc-ch button[aria-pressed=true], body.dk #sortie .cc-ch button[aria-pressed=true] { background:#173C56; color:#fff; } .cc-ch button[aria-pressed=true] svg .w { stroke:#F0A08C; }
+  #sortie .so-p.att .so-f form { display:none; }
+  .cc-al { background:#A04A36; color:#fff; border-radius:14px; padding:14px; margin-top:12px; } .cc-al > b { font-size:18px; } .cc-al > p { font-size:14px; line-height:1.45; margin-top:5px; }
+</style>
+<script>
+"use strict";
+const COURANT_ACTIF = true;
+const CC = (() => {
+if (!COURANT_ACTIF || typeof RV === "undefined" || !RV) return null;
+const PAS = 12e5;          // courant relu toutes les 20 minutes
+const FORT = 1.5;          // nœuds : en dessous, aucun passage n'est traité comme une passe à courant
+const AVANCE = 1;          // nœuds : avance minimale sur le fond ; en dessous, on considère que le courant bat le bateau
+const ETALE = .5;          // nœuds contraires admis à l'étale
+const ETALE20 = 1.5;       // nœuds contraires admis 20 minutes avant ou après le passage
+const sig = b => b.type === "moteur" ? "m" + b.vm : JSON.stringify([b.nom, b.loa, b.lwl, b.bau, b.te, b.dep, b.gv, b.gen, b.spi, b.useSpi, b.etat, b.vm, b.aide, !!b.pol]);
+const PROF = new WeakMap();
+// le trajet découpé en petits morceaux : courant contraire et vitesse du bateau à chaque endroit et à chaque heure, calculés à la demande
+function profil(F, b, P) {
+  const s = sig(b); let c = PROF.get(P); if (c && c.F === F && c.s === s) return c; const L = []; let d = 0;
+  for (let i = 1; i < P.length; i++) { const a = P[i - 1], z = P[i], l = distNM(a, z); if (l < 1e-5) continue; const u = bearingDeg(a, z) * Math.PI / 180, fin = [a, z].some(q => q[0] > 47.5 && q[0] < 47.7 && q[1] > -3 && q[1] < -2.65), n = Math.ceil(l / (fin ? .1 : .4)); for (let k = 0; k < n; k++) { const f = (k + .5) / n; L.push({ p:[a[0] + (z[0] - a[0]) * f, a[1] + (z[1] - a[1]) * f], d:d + l * f, ux:Math.sin(u), uy:Math.cos(u), c:new Map(), v:new Map() }); } d += l; }
+  c = { F, s, b, L }; PROF.set(P, c); return c;
+}
+const contre = (c, q, n) => { let v = q.c.get(n); if (v === undefined) { const e = c.F.at(q.p[0], q.p[1], n * PAS); q.c.set(n, v = e ? -(e.c[0] * q.ux + e.c[1] * q.uy) : 0); } return v; };   // > 0 : contre le bateau
+function vitesse(c, q, n) {   // ce que le bateau ferait vers son but sans courant : voiles, bords compris, ou moteur s'il est accepté
+  let v = q.v.get(n); if (v !== undefined) return v; const b = c.b, e = c.F.at(q.p[0], q.p[1], n * PAS); if (!e) return 99;
+  if (b.type === "moteur") v = b.vm * (e.h > 1.2 ? .75 : 1); else { const r = e.dsol * Math.PI / 180; v = Math.max(RV.progres(RV.env([-e.sol * Math.sin(r), -e.sol * Math.cos(r)], [0, 0], e.h), b, q.ux, q.uy), b.aide !== false && b.vm || 0); } q.v.set(n, v); return v;
+}
+function etat(c, q, ms) {   // null : on passe. Sinon, le courant contraire et ce que vaut cette marée
+  const n = Math.round(ms / PAS), v = contre(c, q, n), a = contre(c, q, n - 1), z = contre(c, q, n + 1), w = Math.max(v, a, z); if (v <= ETALE && w <= ETALE20) return null;
+  let m = w; const n0 = v > 0 ? n : a > z ? n - 1 : n + 1; for (const s of [-1, 1]) for (let i = 1, x; i < 24 && (x = contre(c, q, n0 + s * i)) > 0; i++) m = Math.max(m, x);
+  if (m < FORT) return null; const s = vitesse(c, q, n); return m < s - AVANCE ? null : { p:q.p, ms, v:Math.max(0, v), w, m, s, bloque:w >= s - AVANCE };
+}
+// o : [[distance depuis le départ, heures écoulées], …] ; rend le pire endroit du trajet, ou null
+function juge(c, o, t0) {
+  let i = 1, pire = null; for (const q of c.L) { while (i < o.length - 1 && o[i][0] < q.d) i++; const a = o[i - 1], z = o[i] || a, f = z[0] > a[0] ? Math.max(0, Math.min(1, (q.d - a[0]) / (z[0] - a[0]))) : 0, x = etat(c, q, t0 + (a[1] + (z[1] - a[1]) * f) * 36e5); if (x && (!pire || x.w - x.s > pire.w - pire.s)) pire = x; } return pire;
+}
+function horaires(F, b, P, t0) {   // durée estimée, morceau par morceau (onglet Route)
+  const o = [[0, 0]]; let d = 0, t = 0; for (let i = 1; i < P.length; i++) { const l = distNM(P[i - 1], P[i]), n = Math.max(1, Math.ceil(l)); for (let k = 0; k < n; k++) { const x = f => [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * f, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * f], v = RV.estime(F, b, x(k / n), x((k + 1) / n), t0 + t * 36e5); d += l / n; t += l / n / (v < .8 ? b.vm || .8 : v); o.push([d, t]); } } return o;
+}
+function reels(c, bords, t0) {   // heures de la vraie route à la voile, ramenées sur le trajet de référence
+  const T = []; for (const z of bords) { const L = z.pts, D = L.slice(1).map((q, i) => distNM(L[i], q)), tot = D.reduce((a, x) => a + x, 0) || 1; let s = 0; D.forEach((l, i) => { const n = Math.max(1, Math.ceil(l / .08)); for (let k = 0; k <= n; k++) T.push([L[i][0] + (L[i + 1][0] - L[i][0]) * k / n, L[i][1] + (L[i + 1][1] - L[i][1]) * k / n, z.t0 + (z.t1 - z.t0) * (s + l * k / n) / tot]); s += l; }); }
+  let h = 0; const o = [[0, 0]]; for (const q of c.L) { const kx = Math.cos(q.p[0] * Math.PI / 180); let b = null, bd = 1e9; for (const x of T) { const e = (x[0] - q.p[0]) ** 2 + ((x[1] - q.p[1]) * kx) ** 2; if (e < bd) { bd = e; b = x; } } if (b) o.push([q.d, h = Math.max(h, (b[2] - t0) / 36e5)]); } return o;
+}
+const assezEau = (P, te) => { const L = typeof FIN !== "undefined" && FIN && FIN.pret(P) ? FIN.seuils(P, te) : []; return (o, t0) => L.every(s => { let i = 1; while (i < o.length - 1 && o[i][0] < s.k) i++; const h = mareeA(s.p, t0 + (o[i] || o[0])[1] * 36e5); return h == null || h >= s.haut; }); };
+// onglet Route : la route calculée passe-t-elle les courants forts au bon moment ? Sinon, départs les plus proches qui conviennent
+function route(F, b, bases, R) {
+  const P = [].concat(...bases.map((x, i) => i ? x.slice(1) : x)), c = profil(F, b, P), x = juge(c, reels(c, R.bords, R.t0), R.t0); if (!x) return null;
+  const e0 = horaires(F, b, P, R.t0), k = (R.t1 - R.t0) / 36e5 / e0[e0.length - 1][1], eau = assezEau(P, +b.te || BATHY.draft);
+  const cherche = s => {   // valable aussi 20 minutes plus tôt ou plus tard : la vraie route ne tombe pas à la minute près
+     for (let i = 1; i <= 144; i++) { const t0 = Math.round(R.t0 / 6e5) * 6e5 + s * i * 6e5; if (t0 < Date.now() || t0 > Date.now() + 6.4 * 864e5) return null; const o = horaires(F, b, P, t0).map(q => [q[0], q[1] * k]); if (t0 + o[o.length - 1][1] * 36e5 > F.fin) return null; if ([0, -PAS, PAS].every(x => !juge(c, o, t0 + x)) && eau(o, t0)) return t0; } return null; };
+  return Object.assign(x, { av:cherche(-1), re:cherche(1) });
+}
+const f1 = x => x.toFixed(1).replace(".", ",") + "\u00a0nœud" + (x >= 2 ? "s" : ""), h2 = ms => new Date(ms).toLocaleTimeString("fr-FR", { hour:"numeric", minute:"2-digit" }).replace(":", "\u00a0h\u00a0");
+const lieu = p => { if (typeof FIN === "undefined" || !FIN) return ""; if (distNM(p, FIN.GOULET) < 1) return "à l'entrée du golfe"; let n = "", bd = .4; for (const m of FIN.marques) if (m.name) { const d = distNM(m.p, p); if (d < bd) { bd = d; n = m.name; } } return n ? "près de la balise " + n : ""; };
+const phrase = (x, sens) => `${sens ? sens + ", v" : "V"}ers ${h2(x.ms)}${lieu(x.p) ? " " + lieu(x.p) : ""} : ${x.bloque ? `environ ${f1(x.w)} de courant contre vous` : `courant contre vous, jusqu'à ${f1(x.m)} pendant cette marée`}. Votre bateau en fait ${x.s.toFixed(1).replace(".", ",")}.`;
+const DES = {
+  av:'<circle cx="13.5" cy="12" r="7.5"/><path d="M13.5 8v4.2l2.6 1.6"/><path class="a" d="M9 21.5H2.5M5 19l-2.5 2.5L5 24"/>',
+  re:'<circle cx="10.5" cy="12" r="7.5"/><path d="M10.5 8v4.2l2.6 1.6"/><path class="a" d="M15 21.5h6.5M19 19l2.5 2.5L19 24"/>',
+  go:'<path d="M12 3v11M12 4c4 2.5 5 5.5 5 8.5h-5M12 6.5c-2.5 1.7-4 3.5-4 6h4"/><path d="M4.5 15.5h15l-2 3.5h-11z"/><path class="w" d="M21.5 22.5H4M7 20l-3 2.5L7 25"/>'
+};
+const choix = (av, re, go) => `<div class="cc-ch" role="group" aria-label="Que faites-vous ?">${[["av", "J'avance", av, "pas de créneau avant"], ["re", "Je recule", re, "pas de créneau après"], ["go", "J'y vais quand même", "contre le courant", ""]].map(([k, n, t, non]) => `<button type="button" data-cc="${k}"${k === "go" ? ` aria-pressed="${!!go}"` : t ? "" : " disabled"}><svg viewBox="0 1 24 25" aria-hidden="true">${DES[k]}</svg><b>${n}</b><small>${t || non}</small></button>`).join("")}</div>`;
+return { profil, juge, reels, route, phrase, choix, h2 };
+})();
+</script>
+<!-- ======================= COURANT DES PASSES : fin ======================= -->
 <!-- ======================= ACCUEIL PAR ICÔNES : début =======================
      Première page de l'appli, comme sur un traceur de bord : une icône par fonction, on touche celle dont on a besoin.
      On y revient par « Accueil » (barre du bas, onglets sur ordinateur) ou en touchant le logo.
@@ -6500,7 +6578,7 @@ function lire(txt, avant, corrige) {   // sans IA : mots-clés
   if (m = t.match(new RegExp(N + " enfants?"))) { p.enf = nb(m[1]); dit.n = true; if (p.n <= p.enf) p.n = Math.min(12, p.enf + 2); else if (/avec ma femme|avec mon mari/.test(t)) p.n = Math.min(12, p.enf + 2); } else if (/sans (les )?enfant/.test(t)) { p.enf = 0; dit.n = true; } else if (/enfant|famille|gamin/.test(t)) { p.enf = p.enf || 2; p.n = Math.max(p.n, 4); dit.n = true; }
   if (/\bseul/.test(t)) { p.n = 1; p.enf = 0; dit.n = true; }
   // horaires : chaque morceau compris est retiré pour ne pas être lu deux fois
-  const H = "(\\d{1,2}) ?(?:heures?|h|:) ?(\\d{2})?\\b", val = (a, b) => Math.min(23.9, +a + (+b || 0) / 60); let u = t; const ote = m => { u = u.replace(m[0], " "); };
+  const H = "(\\d{1,2}) ?(?:heures?|h|:) ?(\\d{2})?\\b", val = (a, b) => Math.min(23.9, +a + (+b || 0) / 60); let u = t.replace(/aller retour/g, " "); const ote = m => { u = u.replace(m[0], " "); };
   const D = "(\\d{1,2}|une|deux|trois|quatre|cinq|six) ?(?:heures?|h)(?: ?(\\d{2}))?", SP = "(?:de pause|d arret|d escale|sur place|sur zone|sur la plage|a la plage|au mouillage|de mouillage|de baignade)";
   if ((m = u.match(new RegExp("\\b" + D + " " + SP))) || (m = u.match(new RegExp("\\b(?:pause|escale|rester|reste|restons|restera|arret|s arreter|s arrete)(?: (?:de|d|sur place|la bas|environ|pendant|la|y))* " + D + "\\b"))) || (m = u.match(/\b(une|1) ?demi ?heure (?:de pause|sur place)/))) { p.pause = /demi/.test(m[0]) ? .5 : Math.min(10, (NB[m[1]] || +m[1]) + (+m[2] || 0) / 60); dit.pause = true; ote(m); }
   if (/\bde nuit\b|une partie de nuit|navigation de nuit|naviguer (?:la|de) nuit/.test(t)) { p.noct = true; dit.noct = true; }
@@ -6615,6 +6693,8 @@ function golfe1(P) {
 }
 const courant = (g, j, h) => { if (!g || !g.goulet || !S.F) return null; const e = S.F.at(g.goulet.p[0], g.goulet.p[1], minuit(j).getTime() + h * 36e5); if (!e) return null; const u = g.goulet.cap * Math.PI / 180; return { h, v:e.c[0] * Math.sin(u) + e.c[1] * Math.cos(u), d:(Math.atan2(e.c[0], e.c[1]) * 180 / Math.PI + 360) % 360, vent:e.sol, dvent:e.dsol }; };   // v > 0 : avec le bateau
 const passages = (g, o, h0, M) => g.seuils.map(s => { const h = h0 + quand(o, s.k), niv = FIN.niveau(M, h, s.p); return { h, p:s.p, eau:s.eau, haut:s.haut, niv, quille:niv == null ? null : s.eau + niv - g.te }; });
+// passages où le courant de la marée bat le bateau : à prendre courant portant seulement (bloc « COURANT DES PASSES »)
+const passe = (P, p, j, o, h0) => { if (typeof CC === "undefined" || !CC || !S.F || !S.F.courant && !golfe(P)) return null; const x = CC.juge(CC.profil(S.F, voilier(p.act) || { type:"moteur", vm:vit(p.act) }, P), o, minuit(j).getTime() + h0 * 36e5); return x && Object.assign({}, x); };
 const seul0 = v => v >= 0 ? Math.min(3, v) * 1.6 : v * 3;
 function trajet(P, p, j, h, k) {   // voilier : polaire, courant et bords estimés, puis corrigés par la vraie route à la voile (S.corr)
   const V = vites(P, p); let t = 0; for (let i = 1; i < P.length; i++) t += distNM(P[i - 1], P[i]) / V(i, j, h + t); return t * corrige(p, j, k); }
@@ -6627,14 +6707,14 @@ function planifier(p, seul) {
   if (p.mom === "depart-matin") for (let i = C.length; i--;) if (C[i] > 12) C.splice(i, 1);
   // temps sur place : celui qui est demandé, un peu plus long si cela permet de prendre le courant ; sinon le plus long possible
   const veut = p.pause != null && !p.nuit, SJ = []; if (p.nuit) SJ.push(0); else if (veut) SJ.push(...[0, .5, 1, 1.5, 2].map(x => p.pause + x)); else for (let x = loop ? 1 : A.stay; x >= (loop || p.dur ? 0 : 1); x -= .5) SJ.push(x);
-  const vA = new Map(); for (const h of C) { const o = gA && etapes(aP, p, j, h + m / 2, "al"), a = h + (o ? o[o.length - 1][1] : trajet(aP, p, j, h, "al")) + m, co = o && gA.goulet ? courant(gA, j, h + m / 2 + quand(o, gA.goulet.d)) : null, ps = o ? passages(gA, o, h + m / 2, M) : []; vA.set(h, { a, co, ps }); }
-  const vR = new Map(), retour = q => { const k = Math.round(q * 6); if (!vR.has(k)) { const o = gR && etapes(rP, p, j, q + m / 2, "re"); vR.set(k, { t:(o ? o[o.length - 1][1] : trajet(rP, p, j, q, "re")) + m, co:o && gR.goulet ? courant(gR, j, q + m / 2 + quand(o, gR.goulet.d)) : null, ps:o ? passages(gR, o, q + m / 2, M) : [] }); } return vR.get(k); };
-  for (const stay of SJ) { if (best && !veut && !gA) break; for (const h of C) {
+  const vA = new Map(); for (const h of C) { const o = etapes(aP, p, j, h + (gA ? m / 2 : 0), "al"), a = h + (o ? o[o.length - 1][1] : trajet(aP, p, j, h, "al")) + m, co = gA && gA.goulet ? courant(gA, j, h + m / 2 + quand(o, gA.goulet.d)) : null, ps = gA ? passages(gA, o, h + m / 2, M) : []; let cc = passe(aP, p, j, o, h + m / 2); if (cc) cc.sens = "À l'aller"; if (loop) { const x = passe(loop, p, j, etapes(loop, p, j, a, "loop"), a); if (x && (!cc || x.bloque && !cc.bloque)) cc = Object.assign(x, { sens:"Pendant le tour" }); } vA.set(h, { a, co, ps, cc }); }
+  const vR = new Map(), retour = q => { const k = Math.round(q * 6); if (!vR.has(k)) { const o = etapes(rP, p, j, q + (gR ? m / 2 : 0), "re"), cc = passe(rP, p, j, o, q + m / 2); if (cc) cc.sens = "Au retour"; vR.set(k, { cc, t:(o ? o[o.length - 1][1] : trajet(rP, p, j, q, "re")) + m, co:gR && gR.goulet ? courant(gR, j, q + m / 2 + quand(o, gR.goulet.d)) : null, ps:gR ? passages(gR, o, q + m / 2, M) : [] }); } return vR.get(k); };
+  for (const stay of SJ) { if (best && !best.cc && !veut && !gA) break; for (const h of C) {
     const V = vA.get(h), a = V.a, fb = loop ? a + trajet(loop, p, j, a, "loop") : a, q = fb + stay, B = p.nuit ? null : retour(q), r = B ? q + B.t : a; if (r > fin + .001 || (p.dur && !p.nuit && r - h > p.dur + .01)) continue;
     let mw = 0, sw = 0, n = 0, cur = 0; for (let x = h; x <= r; x += .5) { const w = X.vent(j, x); mw = Math.max(mw, w); sw += w; n++; } if (M && !M.med) for (let x = a; x < q; x += .5) cur += Math.sin(Math.PI * M.at(x).f) * (M.at(x).up ? 1 : .7) / Math.max(1, stay * 2);
     let s = vo ? -Math.abs(sw / n - 13) - Math.abs((h + r) / 2 - 13) * .3 : -Math.max(0, mw - lim[0] + 2) * 2 + (p.act === "peche" ? cur * 6 : -Math.abs((a + q) / 2 - 13) * .8);
-    const cA = V.co, cR = B && B.co, ps = V.ps.map(x => Object.assign({ sens:"Aller" }, x)).concat(B ? B.ps.map(x => Object.assign({ sens:"Retour" }, x)) : []), sec = ps.some(x => x.niv != null && x.niv < x.haut); if (cA) s += seul0(cA.v); if (cR) s += seul0(cR.v); if (sec) s -= 60; if (p.noct) s -= 2 * (Math.max(0, r - Sol.coucher) + Math.max(0, Sol.lever - h)); s -= veut ? (stay - p.pause) * 1.5 : (SJ[0] - stay) * .8;
-    if (!best || s > best.s) best = { s, h, a, fb, q, r, stay, cA, cR, ps, sec };
+    const cA = V.co, cR = B && B.co, ps = V.ps.map(x => Object.assign({ sens:"Aller" }, x)).concat(B ? B.ps.map(x => Object.assign({ sens:"Retour" }, x)) : []), sec = ps.some(x => x.niv != null && x.niv < x.haut); if (cA) s += seul0(cA.v); if (cR) s += seul0(cR.v); const cc = [V.cc, B && B.cc].filter(Boolean).sort((x, y) => y.bloque - x.bloque || y.w - x.w)[0] || null; if (sec) s -= 300; for (const x of [V.cc, B && B.cc]) if (x) s -= x.bloque ? 100 : 60; if (p.noct) s -= 2 * (Math.max(0, r - Sol.coucher) + Math.max(0, Sol.lever - h)); s -= veut ? (stay - p.pause) * 1.5 : (SJ[0] - stay) * .8;
+    if (!best || s > best.s) best = { s, h, a, fb, q, r, stay, cA, cR, ps, sec, cc, ccs:[V.cc, B && B.cc] };
   } }
   const autre = () => { if (seul) return null; let b = null; for (let o = 0; o < 7; o++) if (o !== j) { const x = planifier(Object.assign({}, p, { jour:o }), true); if (!b || x.niv < b.niv) b = x; } return b; };
   if (!best) {
@@ -6648,10 +6728,12 @@ function planifier(p, seul) {
   let txt = `Vent ${card(dir)}, ${Math.round(mw)}\u00a0nœuds au plus fort, rafales à ${Math.round(mr)}${mh == null ? "" : `, vagues de ${fr(mh)}\u00a0m`}.`;
   if (niv === 2) txt += orage ? " Des orages sont prévus." : ` C'est trop pour ${vo ? "une sortie tranquille à la voile" : p.act === "peche" ? "pêcher en sécurité" : "une sortie tranquille au moteur"}${p.enf ? " avec des enfants" : ""}.`; else { if (brume) txt += " Brouillard possible."; if (mou) txt += " Il faudra sans doute s'aider du moteur."; if (mw > lim[0] || mr > rl[0] || mh > wl[0]) txt += " Gardez de la marge."; if (mh == null) txt += " Hauteur des vagues inconnue ici."; if (monte && monte > best.r) txt += ` Le vent monte vers ${hm(monte)}, soyez rentrés avant.`; if (!p.nuit && p.ret > nuit) txt += ` Le soleil se couche à ${hm(Sol.coucher)}, j'ai donc avancé votre retour.`; }
   if (best.sec) { niv = 2; txt = `Pas assez d'eau pour ${fr(FIN.tirant())} m de tirant d'eau à l'heure où vous passeriez. ` + txt; }
-  for (const [c, n] of [[best.cA, "la sortie"], [best.cR, "l'entrée"]]) if (c) { if (c.v < -1) { niv = Math.max(niv, 1); txt += ` Courant contraire à ${n} du golfe, environ ${fr(-c.v)} nœuds.`; } if (Math.abs(c.v) > 2 && c.vent > 11 && Math.abs((c.dvent - c.d + 540) % 360 - 180) < 55) { niv = Math.max(niv, 1); txt += ` Vent contre courant à ${n} du golfe : mer courte et hachée.`; } }
-  if (p.noct && (best.r > Sol.coucher || best.h < Sol.lever)) { niv = Math.max(niv, 1); txt += ` Une partie se fait de nuit : le soleil se lève à ${hm(Sol.lever)} et se couche à ${hm(Sol.coucher)}.`; }
+  const attend = !!best.cc && !p.malgre;   // on ne propose pas de passer : départ avancé, retardé, ou maintenu par le chef de bord
+  if (best.cc) { const c = best.ccs.filter(Boolean).map(x => CC.phrase(x, p.nuit ? "" : x.sens)).join(" "); if (attend) { niv = 2; txt = c + (best.sec ? " Pas assez d'eau non plus sous la quille." : ""); } else { niv = best.cc.bloque ? 2 : Math.max(niv, 1); txt = c + (best.cc.bloque ? " Vous n'avancerez presque plus : les heures affichées sont optimistes." : "") + " " + txt; } }
+  for (const [c, n, x] of [[best.cA, "la sortie", best.ccs[0]], [best.cR, "l'entrée", best.ccs[1]]]) if (c && !attend) { if (c.v < -1 && !x) { niv = Math.max(niv, 1); txt += ` Courant contraire à ${n} du golfe, environ ${fr(-c.v)} nœuds.`; } if (Math.abs(c.v) > 2 && c.vent > 11 && Math.abs((c.dvent - c.d + 540) % 360 - 180) < 55) { niv = Math.max(niv, 1); txt += ` Vent contre courant à ${n} du golfe : mer courte et hachée.`; } }
+  if (!attend && p.noct && (best.r > Sol.coucher || best.h < Sol.lever)) { niv = Math.max(niv, 1); txt += ` Une partie se fait de nuit : le soleil se lève à ${hm(Sol.lever)} et se couche à ${hm(Sol.coucher)}.`; }
   const but = p.nuit || (p.noct && p.ret == null) ? null : Math.min(p.ret ?? 99, nuit, monte && monte > best.fb + .5 ? monte : 99), back = p.nuit ? 0 : best.r - best.q, lieu = loop ? nomTour(ILES.find(i => i.nom === p.tour)) : court(rspot(p.dest));
-  Object.assign(R, best, { niv, titre:["Favorable", "À surveiller", "Déconseillé"][niv], txt, back, monte, limite:but == null ? null : Math.max(best.q, but - back) }); if (niv) { const b = autre(); if (b && b.niv < niv) R.autre = b; }
+  Object.assign(R, best, { niv, attend, titre:attend ? "Courant contre vous" : ["Favorable", "À surveiller", "Déconseillé"][niv], txt, back, monte, limite:but == null ? null : Math.max(best.q, but - back) }); if (best.cc && !seul) R.creneaux = creneaux(p, R); else if (niv) { const b = autre(); if (b && b.niv < niv) R.autre = b; }
   const Lg = [], add = (h, t, d, c = "") => Lg.push({ h, t, d, c });
   add(R.h, "Départ " + de(court(dep)), `${fr(R.nm)}\u00a0milles${vl ? " en route directe" : ""}, ${duree(R.a - R.h)}, vent ${Math.round(v0)}\u00a0nœuds`);
   if (loop) { add(R.a, "Début du tour", `${fr(routeDistNM(loop))}\u00a0milles, ${duree(R.fb - R.a)}, dans le sens des aiguilles d'une montre`); add(R.fb, "Le tour est bouclé", R.stay ? duree(R.stay) + " de pause possible" : "Pas de temps pour une pause"); }
@@ -6664,6 +6746,14 @@ function planifier(p, seul) {
   const cour = c => `Courant ${Math.abs(c.v) < .4 ? "presque nul" : `d'environ ${fr(Math.abs(c.v))}\u00a0nœuds ${c.v > 0 ? "avec vous" : "contre vous"}`}, vent ${card(c.dvent)} ${Math.round(c.vent)}\u00a0nœuds`, sort = R.gA && R.gA.goulet && FIN.GOLFE(al[0]); if (R.cA) add(R.cA.h, sort ? "Sortie du golfe" : "Entrée du golfe", cour(R.cA)); if (R.cR) add(R.cR.h, sort ? "Entrée du golfe" : "Sortie du golfe", cour(R.cR));
   if (monte && monte > R.r) add(monte, "Le vent se renforce", "", "info"); add(Sol.coucher, "Coucher du soleil", "", "info"); R.L = Lg.sort((a, b) => a.h - b.h); return R;
 }
+// départs les plus proches, avant et après, où toutes les passes se prennent avec le courant et assez d'eau : le même jour d'abord, sinon un autre jour navigable
+function creneaux(p, R) {
+  const j = p.jour, essai = o => { const x = planifier(Object.assign({}, p, { malgre:false }, o), true); return x.rien || x.cc || x.sec ? null : x; }, bas = Math.max(p.noct ? 5 : R.Sol.lever - .25, j === 0 ? heure() + .2 : 0), T = Math.round(R.h * 6);
+  const meme = s => { for (let i = 1; i < 90; i++) { const h = (T + s * i) / 6; if (h < bas || h > 20) return null; const x = essai({ start:h }); if (x) return { jour:j, start:h, x }; } return null; };
+  const jours = s => { for (let o = j + s; o >= 0 && o < 7; o += s) { const x = essai({ jour:o, start:null }); if (x && x.niv < 2) return { jour:o, start:null, x }; } return null; };
+  return { av:meme(-1) || jours(-1), re:meme(1) || jours(1) };
+}
+const dit = (c, p) => c && `${c.jour === p.jour ? "" : nomJour(c.jour).toLowerCase() + ", "}départ ${hm(c.x.h)}${p.nuit ? "" : `, retour ${hm(c.x.r)}`}`;
 
 // ---------- déroulement ----------
 async function preparer(txt, avant) {   // avant : on modifie la sortie affichée ; sinon : première demande, depuis l'écran de saisie
@@ -6671,7 +6761,7 @@ async function preparer(txt, avant) {   // avant : on modifie la sortie affiché
   if (txt && aiKey() && navigator.onLine) { attente("Je lis votre demande…"); try { r = await lireIA(txt, avant); S.ia = true; } catch (e) { S.ia = false; DEV.log.unshift({ t:Date.now(), m:"demande IA : " + (e.message || e), w:"" }); } if (tok !== S.tok) return; }
   if (!r) r = lire(txt, avant);
   if (!avant) S.fixe = false; else S.fixe = true; if (!avant) { S.R = S.r = null; Object.assign(r.p, S.man); for (const k in S.man) r.dit[k] = true; }
-  S.p = r.p; S.notes = r.notes; S.inc = r.inc; S.lu = r.dit; S.sup = []; S.choix = null;
+  r.p.malgre = false; S.p = r.p; S.notes = r.notes; S.inc = r.inc; S.lu = r.dit; S.sup = []; S.choix = null;
   if (S.ia === false) S.notes = S.notes.concat("L'IA n'a pas répondu, j'ai lu votre demande par mots-clés");
   if (!avant && !r.dit.jour) S.sup.push(nomJour(r.p.jour).toLowerCase()); if (!avant && !r.dit.act) S.sup.push(ACTS[r.p.act].n.toLowerCase()); return completer(tok);
 }
@@ -6698,7 +6788,8 @@ async function completer(tok = ++S.tok) {   // ce qui manque est demandé, jamai
 // route à la voile de l'aller, du tour et du retour, aux heures retenues ; les horaires sont ensuite recalés dessus
 let NAVN = 0;
 async function affiner() {
-  const p = S.p, r = S.r, b = voilier(p.act), n = ++NAVN, tok = S.tok; S.nav = null; S.corr = null; if (!b || !S.F || !r || !r.vu || !S.R || S.R.rien || r.id !== ROUTE_REF) return;
+  if (S.R && S.R.attend && S.nav && S.nav.al && S.r && S.r.id === ROUTE_REF) dessine(S.r.loop ? S.r.al.concat(S.r.loop.slice(1)) : S.r.al);
+  const p = S.p, r = S.r, b = voilier(p.act), n = ++NAVN, tok = S.tok; S.nav = null; S.corr = null; if (!b || !S.F || !r || !r.vu || !S.R || S.R.rien || S.R.attend || r.id !== ROUTE_REF) return;
   const stop = () => n !== NAVN || tok !== S.tok || r.id !== ROUTE_REF, j = p.jour, m0 = minuit(j).getTime(), tours = []; S.nav = { calcul:true }; if (S.vue === "plan") rendre(true);
   if (r.loop) { let c = [r.loop[0]], d = 0; for (let i = 1; i < r.loop.length; i++) { c.push(r.loop[i]); d += distNM(r.loop[i - 1], r.loop[i]); if (d > 2.5 && i < r.loop.length - 1) { tours.push(c); c = [r.loop[i]]; d = 0; } } tours.push(c); }
   try {
@@ -6706,10 +6797,11 @@ async function affiner() {
       const h = S.R.h, q = S.R.q, A = await RV.calcule({ b, F:S.F, bases:[r.al].concat(tours), t0:m0 + h * 36e5, stop, fonds:r.fondsVoile }); if (stop()) return; if (!A || A.echec) { S.nav = { echec:(A && A.echec) || "Route à la voile non calculée" }; break; } r.fondsVoile = A.fonds;
       const B = p.nuit ? null : await RV.calcule({ b, F:S.F, bases:[r.al.slice().reverse()], t0:m0 + q * 36e5, stop, fonds:r.fondsVoile }); if (stop()) return; if (B && B.echec) { S.nav = { echec:B.echec }; break; } if (k === 2) { S.nav = { al:A, re:B }; break; }
       S.corr = null; const est = (P, x) => trajet(P, p, j, x), ta = (A.etapes[0] - A.t0) / 36e5, tl = (A.t1 - A.etapes[0]) / 36e5, co = { j, al:ta / est(r.al, h), re:B ? (B.t1 - B.t0) / 36e5 / est(r.al.slice().reverse(), q) : 1 }; if (r.loop) co.loop = tl / est(r.loop, h + ta);
-      S.corr = co; S.R = planifier(p); S.nav = { al:A, re:B }; if (S.R.rien || (Math.abs(S.R.h - h) < .02 && Math.abs(S.R.q - q) < .02)) break;
+      S.corr = co; S.R = planifier(p); S.nav = { al:A, re:B }; if (S.R.attend) { S.nav = null; break; } if (S.R.rien || (Math.abs(S.R.h - h) < .02 && Math.abs(S.R.q - q) < .02)) break;
     }
   } catch (e) { if (stop()) return; S.nav = { echec:"Route à la voile non calculée" }; DEV.log.unshift({ t:Date.now(), m:"sortie à la voile : " + (e.message || e), w:"" }); }
-  if (S.nav.al) RV.dessine(S.nav.al, S.nav.re); if (S.vue === "plan") { rendre(true); cadrer(); }
+  if (S.nav && S.nav.al && !S.R.cc && !r.loop && typeof CC !== "undefined" && CC) for (const [P, N, n] of [[r.al, S.nav.al, "À l'aller"], [r.al.slice().reverse(), S.nav.re, "Au retour"]]) if (N) { const c = CC.profil(S.F, b, P), x = CC.juge(c, CC.reels(c, N.bords, N.t0), N.t0); if (x) N.avis.unshift(CC.phrase(x, p.nuit ? "" : n).replace(/\.$/, "")); }   // contrôle sur les bords réellement calculés
+  if (S.nav && S.nav.al) RV.dessine(S.nav.al, S.nav.re); if (S.vue === "plan") { rendre(true); cadrer(); }
 }
 // seuils et feuille de route : seulement là où l'on a les profondeurs et les balises officielles
 const pos = p => [[p[0], "N", "S"], [p[1], "E", "O"]].map(([v, a, b]) => { const x = Math.abs(v); let d = Math.floor(x), m = (x - d) * 60; if (m > 59.995) { d++; m = 0; } return String(d) + "°" + m.toFixed(2).padStart(5, "0").replace(".", ",") + "'" + (v < 0 ? b : a); }).join(" ");
@@ -6720,8 +6812,8 @@ function blocGolfe() {
   return `<h3>Passages peu profonds</h3>` + (R.rien ? "" : ps.length ? `<table class="bo-tab"><thead><tr><th></th><th>Heure</th><th>Fond</th><th>Marée</th><th>Sous la quille</th></tr></thead><tbody>${ps.map(x => `<tr><td>${x.sens}${repere(x.p) ? `<br><small>${esc(repere(x.p))}</small>` : ""}</td><td>${hm(x.h)}</td><td>${fr(x.eau)} m</td><td>${x.niv == null ? "?" : fr(x.niv) + " m"}</td><td${x.quille != null && x.quille < FIN.MARGE ? ' style="color:#B3412F;font-weight:700"' : ""}>${x.quille == null ? "?" : fr(x.quille) + " m"}</td></tr>`).join("")}</tbody></table>` : `<p class="so-fine">Assez d'eau partout pour ${fr(R.gA.te)} m de tirant d'eau et 70 cm sous la quille, même à marée basse.</p>`) + `<p class="so-fine">Calculé pour ${fr(R.gA.te)} m de tirant d'eau et 70 cm sous la quille, avec la marée prévue à l'heure du passage. Fonds du Shom au zéro des cartes, relevés à 20 m près : les bancs ont pu bouger.</p><h3>Points de route</h3>` + feuille(R.al, "Aller :") + (S.p.nuit ? "" : feuille(R.re, "Retour :")) + (c ? `<p class="so-fine">Courant dans le golfe : modèle simplifié, à une demi-heure et un nœud ou deux près. Regardez l'eau autour des bouées avant de vous engager.</p>` : "") + `<p class="so-fine">Shom, 2015 et 2026, Licence Ouverte 2.0. Ne pas utiliser pour la navigation : gardez la carte marine à jour.</p>`;
 }
 const blocVoile = () => { const N = S.nav; if (!N || !S.R || S.R.rien) return ""; const t = (R, n) => `<details class="so-nav"><summary><b>${n}</b> ${RV.resume(R)}</summary>${RV.tableau(R)}</details>`; return  `<h3>Sous voiles</h3>` + (N.calcul ? `<p class="so-fine" role="status">Je cherche les meilleurs bords…</p>` : N.echec ? `<p class="so-fine">${esc(N.echec)}. Les durées restent estimées d'après votre bateau.</p>` : t(N.al, S.r.loop ? "Aller et tour :" : "Aller :") + (N.re ? t(N.re, "Retour :") : "") + `<p class="so-fine" style="margin-top:6px">${RV.legende}</p>` + [...new Set(N.al.avis.concat(N.re ? N.re.avis : []))].map(a => `<p class="so-fine">${esc(a)}.</p>`).join("")); };
-const change = o => { Object.assign(S.man, o); if (S.comp) return accueil(); Object.assign(S.p, o); S.inc = []; S.sup = []; S.notes = []; if (!o.garde) S.choix = null; delete S.p.garde; completer(); };
-const recalcule = o => { Object.assign(S.man, o); if (S.comp) return accueil(); Object.assign(S.p, o); if (!S.wx || !S.r) return completer(); S.corr = S.nav = null; S.R = planifier(S.p); SPEED = vit(S.p.act); rendre(); affiner(); };
+const change = o => { Object.assign(S.man, o); if (S.comp) return accueil(); Object.assign(S.p, { malgre:false }, o); S.inc = []; S.sup = []; S.notes = []; if (!o.garde) S.choix = null; delete S.p.garde; completer(); };
+const recalcule = (o, garde) => { Object.assign(S.man, o); if (S.comp) return accueil(); Object.assign(S.p, { malgre:false }, o); if (!S.wx || !S.r) return completer(); if (!garde) S.corr = null; if (S.nav && S.nav.al && S.r.id === ROUTE_REF) dessine(S.r.loop ? S.r.al.concat(S.r.loop.slice(1)) : S.r.al); S.nav = null; S.R = planifier(S.p); SPEED = vit(S.p.act); rendre(); affiner(); };
 const bateauChoisi = () => { if (S.comp) accueil(); else if (S.R && S.R.gA && S.R.gA.te !== FIN.tirant()) completer(); else if (S.p && S.r && S.wx) { if (S.r) S.r.fondsVoile = undefined; if (S.nav && S.nav.al) dessine(S.r.loop ? S.r.al.concat(S.r.loop.slice(1)) : S.r.al); recalcule({}); } else if (S.p) completer(); };
 
 // ---------- écrans ----------
@@ -6781,10 +6873,10 @@ function rendre(garder) {
   const alt = []; if (R.autre) alt.push(["jour", `${nomJour(R.autre.p.jour)} : ${R.autre.titre.toLowerCase()}`]); if (R.trop && !p.noct && !p.nuit) alt.push(["noct", "Accepter une partie de nuit"]); if (R.trop) { if (R.loop) alt.push(["tour", "Choisir une autre destination"]); else { if (!p.nuit) alt.push(["nuit", "Aller simple"]); } if (p.start != null || p.ret != null || p.mom || p.dur) alt.push(["libre", "Horaires libres"]); }
   const conf = p.jour <= 2 ? "Prévision assez fiable" : p.jour <= 4 ? "Prévision à confirmer la veille" : "Simple tendance, à confirmer la veille", bal = S.r.vu ? (ROUTE_INFO.marks || "").replace(/(\d+)( [^·()]*?)?([a-zé]+)\(s\)([^·]*)/g, (m, n) => m.replace(/\(s\)/g, +n > 1 ? "s" : "")).replace(/0 balise de chenal prises? dans le bon sens/, "aucune balise de chenal").replace(/^✅ 0 balise sur/, "Aucune balise sur").replace(/balise de chenal prises/, "balise de chenal prise") : "Vérification des balises en cours…";
   let F = S.fond === undefined ? "" : S.fond ? `Point le moins profond : environ ${fr(Math.max(0, S.fond.prof))} m au zéro des cartes.` : "Profondeurs de la route non vérifiées."; const T = R.M && !R.rien ? Math.min(R.M.at(R.h).v, R.M.at(R.r).v, ...R.M.ex.filter(e => e.h > R.h && e.h < R.r).map(e => e.v)) : 0, juste = S.fond && !S.fond.fin && S.fond.prof + T < BATHY.draft + 1;
-  pose(`${barre()}<div class="so-s"><div class="so-v v${R.niv}" role="status"><b>${ic("v" + R.niv)}${R.titre}</b><p>${R.txt}</p><small>${conf}.</small><div class="so-alt">${alt.map(a => `<button data-alt="${a[0]}">${a[1]}</button>`).join("")}</div></div>${chips()}<div class="so-n">${juste ? `<p class="non"><b>Haut-fond possible :</b> environ ${fr(Math.max(0, S.fond.prof))} m au zéro des cartes sur la route, pour un tirant d'eau de ${fr(BATHY.draft)} m. Regardez « À quelle heure ça passe ? ».</p>` : ""}${notes()}</div>
-    <div class="so-pad"><h3>Votre journée</h3><ol>${R.rien ? `<li class="info"><time>${hm(R.Sol.coucher)}</time><i></i><div><b>Coucher du soleil</b><span>Aucun horaire ne permet cette sortie. Touchez un critère ci-dessus pour le changer.</span></div></li>` : R.L.map(l => `<li class="${l.c}"><time>${hm(l.h)}</time><i></i><div><b>${esc(l.t)}</b>${l.d ? `<span>${l.d}</span>` : ""}</div></li>`).join("")}</ol><h3>Vent${R.M && !R.M.med ? " et marée" : ""}</h3><svg class="so-j" role="img"></svg>${blocGolfe()}${blocVoile()}</div>
+  pose(`${barre()}<div class="so-s"><div class="so-v v${R.niv}" role="status"><b>${ic("v" + R.niv)}${R.titre}</b><p>${R.txt}</p>${R.cc ? CC.choix(dit(R.creneaux.av, p), dit(R.creneaux.re, p), p.malgre) : ""}${R.attend ? "" : `<small>${conf}.</small>`}<div class="so-alt">${alt.map(a => `<button data-alt="${a[0]}">${a[1]}</button>`).join("")}</div></div>${chips()}<div class="so-n">${juste ? `<p class="non"><b>Haut-fond possible :</b> environ ${fr(Math.max(0, S.fond.prof))} m au zéro des cartes sur la route, pour un tirant d'eau de ${fr(BATHY.draft)} m. Regardez « À quelle heure ça passe ? ».</p>` : ""}${notes()}</div>
+    <div class="so-pad">${R.attend ? "" : `<h3>Votre journée</h3>`}<ol>${R.attend ? "" : R.rien ? `<li class="info"><time>${hm(R.Sol.coucher)}</time><i></i><div><b>Coucher du soleil</b><span>Aucun horaire ne permet cette sortie. Touchez un critère ci-dessus pour le changer.</span></div></li>` : R.L.map(l => `<li class="${l.c}"><time>${hm(l.h)}</time><i></i><div><b>${esc(l.t)}</b>${l.d ? `<span>${l.d}</span>` : ""}</div></li>`).join("")}</ol><h3>Vent${R.M && !R.M.med ? " et marée" : ""}</h3><svg class="so-j" role="img"></svg>${R.attend ? "" : blocGolfe() + blocVoile()}</div>
     ${[["route", "route", "Route et balises", bal.replace(/^[✅⚠️\s]+/u, "")], ["meteo", "vent", "Météo heure par heure", "Vent, rafales, houle, pluie"], ...(R.M && !R.M.med ? [["fonds", "maree", "À quelle heure ça passe ?", F || "Marée et tirant d'eau"]] : []), ...(p.act === "peche" ? [["fish", "peche", "Carte des coins de pêche", "Selon l'espèce, la marée et l'heure"]] : []), ...(p.tour || rspot(p.dest).pt ? [] : [["spot", "ancre", "Fiche du lieu", court(rspot(p.dest))]])].map(m => `<button class="so-m" data-m="${m[0]}">${ic(m[1])}<span><b>${m[2]}</b><small>${esc(m[3])}</small></span>${ic("ch")}</button>`).join("")}
-    <p class="so-fine" style="padding:10px 16px 16px">${S.ia ? "Demande comprise par l'IA" : "Demande lue par mots-clés, sans IA"}. Météo Open-Meteo de ${hm(new Date(S.wx.t).getHours() + new Date(S.wx.t).getMinutes() / 60)}. Aide à la navigation : ne remplace pas les cartes marines officielles ni le jugement du chef de bord.</p></div>${pied(!R.rien)}`, true); box.firstChild.classList.add("vol", "vol-" + VOL);
+    <p class="so-fine" style="padding:10px 16px 16px">${S.ia ? "Demande comprise par l'IA" : "Demande lue par mots-clés, sans IA"}. Météo Open-Meteo de ${hm(new Date(S.wx.t).getHours() + new Date(S.wx.t).getMinutes() / 60)}. Aide à la navigation : ne remplace pas les cartes marines officielles ni le jugement du chef de bord.</p></div>${pied(!R.rien && !R.attend)}`, true); box.firstChild.classList.add("vol", "vol-" + VOL); if (R.attend) box.firstChild.classList.add("att");
   box.querySelector(".so-s").scrollTop = y; if (saisie) $("#soR").value = saisie; if (foc) $("#soR").focus({ preventScroll:true }); jour();
 }
 function jour() {
@@ -6823,7 +6915,8 @@ box.addEventListener("input", e => { if (e.target.id === "soL") chercher(e.targe
 box.addEventListener("change", e => { if (e.target.id === "soOn") { REG.on = e.target.checked; garde(); } });
 box.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return; const d = b.dataset, p = S.p;
-  if (d.vol !== undefined) volet(VOL === "bas" ? "mi" : "bas"); else if (d.carnet !== undefined) RV.carnet.ouvrir(); else if (d.acc !== undefined) ACCUEIL.ouvrir(); else if (d.man !== undefined) manuel(); else if (d.stop !== undefined || d.home !== undefined) accueil(); else if (d.x !== undefined) { if (S.comp) accueil(); else if (S.R) { rendre(); cadrer(); } else completer(); }
+  if (d.cc) { const c = d.cc === "go" ? null : S.R.creneaux[d.cc]; if (c) recalcule({ jour:c.jour, start:c.start }, c.jour === p.jour); else if (d.cc === "go") recalcule({ malgre:!p.malgre }, true); }
+  else if (d.vol !== undefined) volet(VOL === "bas" ? "mi" : "bas"); else if (d.carnet !== undefined) RV.carnet.ouvrir(); else if (d.acc !== undefined) ACCUEIL.ouvrir(); else if (d.man !== undefined) manuel(); else if (d.stop !== undefined || d.home !== undefined) accueil(); else if (d.x !== undefined) { if (S.comp) accueil(); else if (S.R) { rendre(); cadrer(); } else completer(); }
   else if (d.a) change({ act:d.a }); else if (d.nuit) change({ nuit:d.nuit === "1" }); else if (d.lance !== undefined) { clearTimeout(FRAPPE); S.q = $("#soQ").value; comprendre(); preparer(S.q); } else if (d.ret !== undefined) accueil(); else if (d.encore !== undefined) completer();
   else if (d.eff !== undefined) { S.q = ""; S.man = {}; S.luP = null; S.R = S.r = null; accueil(); $("#soQ").focus(); } else if (d.carte) surCarte(d.carte);
   else if (d.swap !== undefined) { const D = rspot(p.dep) || depHab(p); if (p.tour) return; change({ dep:p.dest || null, dest:D ? D.id : null, tour:null }); }
