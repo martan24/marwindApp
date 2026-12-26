@@ -3905,13 +3905,16 @@ const AUTO = AUTO_ACTIF ? (() => {
 
   // ---------- lieux hors de la liste : annuaire GeoNames (Open-Meteo), puis port de plaisance le plus proche ----------
   const nrm = t => psxNorm(t).replace(/^(l |le |la |les |ile (de |d |du |des )?|isla (de )?|illa (de |d )?|isola (di |d )?|port (de |d |du )?)+/, ""), VUS = new Map();
+  const LOCAL = { mahon:"Maó" };   // noms français absents de l'annuaire
   async function annuaire(nom) {
-    const k = nrm(nom); if (k.length < 3) return []; if (VUS.has(k)) return VUS.get(k);
+    const k = nrm(nom), q = psxNorm(nom); if (k.length < 3) return []; if (VUS.has(q)) return VUS.get(q); nom = LOCAL[k] || nom;
     const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=60&language=fr&name=" + encodeURIComponent(String(nom).trim().slice(0, 60)), AbortSignal.timeout ? { signal:AbortSignal.timeout(8000) } : undefined); if (!r.ok) throw new Error("annuaire " + r.status);
-    const L = ((await r.json()).results || []).filter(x => /^(PPL|ISL|PRT|HBR|MAR|BAY|COVE|BCH|CAPE|PT|ANCH|LGN|STRT)/.test(x.feature_code || "")).map(x => ({ nom:x.name, pays:x.country || "", lat:x.latitude, lon:x.longitude, ile:/^ISL/.test(x.feature_code), pop:x.population || 0, exact:nrm(x.name) === k ? 0 : nrm(x.name).startsWith(k + " ") ? 30 : 150 })).filter(x => x.exact < 100 || x.ile || x.pop > 1000); VUS.set(k, L); return L;
+    const L = ((await r.json()).results || []).filter(x => /^(PPL|ISL|PRT|HBR|MAR|BAY|COVE|BCH|CAPE|PT|ANCH|LGN|STRT)/.test(x.feature_code || "")).map(x => ({ nom:x.name, pays:x.country || "", lat:x.latitude, lon:x.longitude, ile:/^ISL/.test(x.feature_code), pop:x.population || 0, exact:nrm(x.name) === k ? 0 : nrm(x.name).startsWith(k + " ") ? 30 : 150 })).filter(x => x.exact < 100 || x.ile || x.pop > 1000); if (LOCAL[k]) L.forEach(x => { if (x.exact > 100 || nrm(x.nom) === nrm(nom)) x.exact = 0; }); VUS.set(q, L); return L;
   }
   // du plus vraisemblable au moins vraisemblable : même nom, près du repère, lieu important
   const classer = (L, repere) => { const n = x => x.exact + (repere ? Math.min(3000, distNM([x.lat, x.lon], repere)) : 0) - Math.log10(x.pop + 1) * (repere ? 40 : 100) - (x.ile ? 60 : 0); return L.slice().sort((x, y) => n(x) - n(y)); };
+  // île à contourner : souvent enregistrée sous son nom local (« Illa de Cabrera »)
+  async function ile(nom, repere) { for (const a of ["", "ile de ", "isla de ", "illa de ", "isola di ", "ilha de "]) { const x = classer((await annuaire(a + nom)).filter(x => x.ile && (!a || x.exact < 100)), repere)[0]; if (x) return x; } return null; }
   const trouver = async (nom, repere, ile) => classer((await annuaire(nom)).filter(x => !ile || x.ile), repere)[0] || null;
   function mvtPorts(buf, z, x, y) {   // ports de plaisance de la couche « poi » d'une tuile
     const b = new Uint8Array(buf), out = [], td = new TextDecoder(); let pos = 0;
@@ -3929,7 +3932,7 @@ const AUTO = AUTO_ACTIF ? (() => {
   }
   const ident = (la, lo, nom) => "geo:" + la.toFixed(5) + "," + lo.toFixed(5) + ":" + String(nom).slice(0, 60);
   async function caler(x) {   // lieu de l'annuaire → port de plaisance du même endroit, sinon le lieu lui-même
-    if (x.ile) return { id:ident(x.lat, x.lon, x.nom), port:null }; const P = (await ports(x.lat, x.lon)).filter(p => p.d < 4), k = nrm(x.nom), p = P.find(p => nrm(p.nom).includes(k) && p.d < 2.5) || P[0]; return p ? { id:ident(p.lat, p.lon, x.nom), port:p.nom || "port de plaisance", d:p.d } : { id:ident(x.lat, x.lon, x.nom), port:null };
+    const P = (await ports(x.lat, x.lon, x.ile ? 5 : 3)).filter(p => p.d < (x.ile ? 7 : 4)), k = nrm(x.nom), p = P.find(p => nrm(p.nom).includes(k) && p.d < 2.5) || P[0]; return p ? { id:ident(p.lat, p.lon, x.nom), port:p.nom || "port de plaisance", d:p.d } : { id:ident(x.lat, x.lon, x.nom), port:null };
   }
 
   // ---------- tour d'une île quelconque ----------
@@ -3947,7 +3950,7 @@ const AUTO = AUTO_ACTIF ? (() => {
     }
     return null;
   }
-  return { besoin, zone, chemin, pret, dans, prepare, fiabilite, phrase, annuaire, classer, trouver, ports, caler, anneau, mvtPorts, MANQUE };
+  return { besoin, zone, chemin, pret, dans, prepare, fiabilite, phrase, annuaire, classer, trouver, ile, ports, caler, anneau, mvtPorts, MANQUE };
 })() : null;
 function setBase(k) {
   if (!BASEL) return;
@@ -7209,24 +7212,31 @@ function creneaux(p, R) {
 const dit = (c, p) => c && `${c.jour === p.jour ? "" : nomJour(c.jour).toLowerCase() + ", "}départ ${hm(c.x.h)}${p.nuit ? "" : `, retour ${hm(c.x.r)}`}`;
 
 // lieux absents de la liste : cherchés dans l'annuaire, puis calés sur le port de plaisance le plus proche
-const ajouteIle = x => { let i = ILES.find(i => i.auto && i.nom === x.nom && distNM([i.lat, i.lon], [x.lat, x.lon]) < 5); if (!i) ILES.push(i = { nom:ILES.some(i => i.nom === x.nom) ? x.nom + " (" + x.pays + ")" : x.nom, lat:x.lat, lon:x.lon, r:0, cle:psxNorm(x.nom).replace(/^(les|ile d[eu]?s?|ile) /, ""), auto:true }); return i; };
-async function ailleurs(r, txt, avant, tok) {
-  if (!AUTO || navigator.onLine === false) return; const p = r.p, ref = s => s && [s.lat, s.lon], rep = () => ref(rspot(p.dep)) || ref(rspot(p.dest)) || ref(S.hab) || ref(REG.dep && rspot(REG.dep));
-  if (p.tour === "?") { const m = PLAT(txt).match(/ (?:tour (?:complet )?(?:de|du|des|d)|contourner) (?:l |le |la |les )?((?:ile (?:de |du |d |des )?)?(?:l |la )?[a-z]{3,}(?: [a-z]{3,}){0,2})/), mots = m ? m[1].trim().split(" ") : [];
-    for (let n = mots.length; n > 0; n--) { const nom = mots.slice(0, n).join(" ").replace(/^ile (de |du |d |des )?(l |la )?/, ""); if (nom.length < 3 || PAS_LIEU.has(nom)) continue; const x = await AUTO.trouver(nom, rep(), true).catch(() => null); if (tok !== S.tok) return; if (x) { p.tour = ajouteIle(x).nom; p.dest = null; r.dit.dest = true; r.inc = r.inc.filter(i => i.dep || !psxNorm(i.nom).includes(psxNorm(nom).split(" ")[0])); r.notes = r.notes.filter(t => !/^(tour de «|Tour de ce lieu)/.test(t)); break; } } }
-  const reste = []; for (const i of r.inc) {
-    const dep = !!i.dep; if (dep ? r.dit.dep && p.dep : p.tour || (r.dit.dest && p.dest)) { reste.push(i); continue; }
-    let x = null; const mots = i.nom.split(" "); for (let n = mots.length; n > 0 && !x; n--) x = await AUTO.trouver(mots.slice(0, n).join(" "), rep()).catch(() => null); if (tok !== S.tok) return; if (!x || (rep() && distNM(rep(), [x.lat, x.lon]) > 700)) { reste.push(i); continue; }
-    const c = await AUTO.caler(x).catch(() => null); if (tok !== S.tok) return; if (!c) { reste.push(i); continue; } p[dep ? "dep" : "dest"] = c.id; if (!dep) p.tour = null; r.dit[dep ? "dep" : "dest"] = true;
-    r.notes.push(x.nom + (x.pays ? " (" + x.pays + ")" : "") + (c.port ? " : je prends " + (c.port === "port de plaisance" ? "le port de plaisance le plus proche" : "le port « " + c.port + " »") : " : position approchée, touchez " + (dep ? "Départ" : "la destination") + " pour la préciser"));
-  } r.inc = reste;
+const ajouteIle = (x, dit) => { const n = dit && psxNorm(dit); let i = ILES.find(i => i.auto && i.nom === x.nom && distNM([i.lat, i.lon], [x.lat, x.lon]) < 5); if (!i) ILES.push(i = { nom:ILES.some(i => i.nom === x.nom) ? x.nom + " (" + x.pays + ")" : x.nom, lat:x.lat, lon:x.lon, r:0, cle:n || psxNorm(x.nom).replace(/^(les|ile d[eu]?s?|ile) /, ""), auto:true }); else if (n) i.cle = n; return i; };
+const TROUVES = new Map(), VIDES = new Set(), OUTIL = /^(a|au|aux|de|du|des|d|l|la|le|les|et|en|sur|sous|di|del|el|es|sa)$/;
+const connu = a => alias().some(x => x[0] === a), debut = m => alias().some(x => x[0] === m || x[0].startsWith(m + " "));
+// avant de lire la demande : tout nom qui suit « de », « à », « vers »… et que l'appli ne connaît pas est cherché dans l'annuaire, puis ajouté aux lieux connus
+async function reperer(txt, tok) {
+  if (!AUTO || navigator.onLine === false) return; const t = PLAT(txt), M = t.trim().split(" "), home = S.hab || (REG.dep && rspot(REG.dep)), stop = () => tok !== S.tok;
+  const ancre = chercheLieux(txt).filter(o => !o.s.lieu || true)[0]; let rep = ancre ? [ancre.s.lat, ancre.s.lon] : null;
+  const it = t.match(/ (?:tour (?:complet )?(?:de|du|des|d)|contourner|contourne) (?:l |le |la |les )?((?:ile (?:de |du |d |des )?)?(?:l |la )?[a-z]{3,}(?: [a-z]{3,}){0,2})/);
+  if (it && !ileDite(t)) { const mots = it[1].replace(/^ile (de |du |d |des )?(l |la )?/, "").split(" "); for (let n = mots.length; n > 0; n--) { const nom = mots.slice(0, n).join(" "); if (PAS_LIEU.has(mots[n - 1]) || OUTIL.test(mots[n - 1])) continue; const x = await AUTO.ile(nom, rep || (home && [home.lat, home.lon])).catch(() => null); if (stop()) return; if (x) { ajouteIle(x, nom); rep = rep || [x.lat, x.lon]; break; } } }
+  const Q = []; for (let i = 0; i < M.length && Q.length < 6; i++) {   // un nom ne commence qu'après un petit mot, ou par une majuscule dans la phrase
+    if (OUTIL.test(M[i]) || PAS_LIEU.has(M[i]) || !/^[a-z]{3,}$/.test(M[i]) || JOURS.includes(M[i]) || MOIS.includes(M[i])) continue; const av = M[i - 1] || ""; if (!/^(a|au|aux|de|du|des|d|l|la|le|les|depuis|vers|entre|et|jusqu|rejoindre|rallier|direction|visiter|quitter|pour|port|ile)$/.test(av)) continue; if (/^(la|le|les)$/.test(av) && !new RegExp("[A-ZÀ-Ý]").test((String(txt).match(new RegExp("(?:^|[\\s'’])(" + M[i][0] + "\\S*)", "i")) || [])[1]?.[0] || "") && !connu(M[i])) continue;
+    const G = []; let n = 1; for (let k = i + 1; k < M.length && k < i + 4; k++) { if (PAS_LIEU.has(M[k]) && !OUTIL.test(M[k])) break; if (/\d/.test(M[k]) || /^(a|au|aux|et|en)$/.test(M[k]) || JOURS.includes(M[k])) break; n = k - i + 1; if (!OUTIL.test(M[k])) G.unshift(M.slice(i, i + n).join(" ")); }
+    G.push(M[i]); const c = G.findIndex(connu); if (it && it[1].includes(M[i])) continue; let L = c < 0 ? G : G.slice(0, c); if (c >= 0) { const suite = M[i + G[c].split(" ").length]; if (!suite || debut(suite)) L = []; } if (c < 0 && debut(M[i]) && alias().some(x => t.slice(t.indexOf(" " + M[i] + " ")).startsWith(" " + x[0] + " "))) L = []; L = L.filter(x => !TROUVES.has(x) && !VIDES.has(x)); if (L.length) { Q.push({ L, seul:c < 0 }); i += L[0].split(" ").length - 1; } }
+  if (!Q.length) return; attente("Je cherche ces lieux…");
+  const R = await Promise.all(Q.map(async q => { for (const nom of q.L) { let A; try { A = await AUTO.annuaire(nom); } catch (e) { return null; } if (nom.includes(" ") || !q.seul) A = A.filter(x => x.exact < 100); if (A.length) return { nom, A }; VIDES.add(nom); } return null; })); if (stop()) return;
+  const T = R.filter(Boolean); if (!rep && T.length > 1) { const x = T.map(o => AUTO.classer(o.A, null)[0]).sort((a, b) => b.pop - a.pop)[0]; rep = [x.lat, x.lon]; } if (!rep && home) rep = [home.lat, home.lon];
+  await Promise.all(T.map(async o => { const x = AUTO.classer(o.A, rep)[0]; if (!x || (rep && distNM(rep, [x.lat, x.lon]) > 700)) return; const c = await AUTO.caler(x).catch(() => null); if (!c || stop()) return; const s = Object.assign(rspot(c.id), { geo:true, note:x.nom + (x.pays ? " (" + x.pays + ")" : "") + (c.port ? " : je prends " + (c.port === "port de plaisance" ? "le port de plaisance le plus proche" : "le port « " + c.port + " »") : " : position approchée, à préciser sur la carte") }); TROUVES.set(o.nom, s); ALIAS.push([o.nom, s]); ALIAS.sort((a, b) => b[0].length - a[0].length); }));
 }
+const noteLieux = (r, avant) => { for (const s of new Set(TROUVES.values())) if ((r.p.dep === s.id && !(avant && avant.dep === s.id)) || (r.p.dest === s.id && !(avant && avant.dest === s.id))) r.notes.push(s.note); };
 // ---------- déroulement ----------
 async function preparer(txt, avant) {   // avant : on modifie la sortie affichée ; sinon : première demande, depuis l'écran de saisie
-  txt = txt.trim(); if (!txt && avant) return; S.q = avant ? S.q : txt; S.comp = false; const tok = ++S.tok; let r = null; S.ia = null;
+  txt = txt.trim(); if (!txt && avant) return; S.q = avant ? S.q : txt; S.comp = false; const tok = ++S.tok; let r = null; S.ia = null; if (AUTO && txt) { await reperer(txt, tok).catch(e => DEV.log.unshift({ t:Date.now(), m:"annuaire : " + (e.message || e), w:"" })); if (tok !== S.tok) return; }
   if (txt && aiKey() && navigator.onLine) { attente("Je lis votre demande…"); try { r = await lireIA(txt, avant); S.ia = true; } catch (e) { S.ia = false; DEV.log.unshift({ t:Date.now(), m:"demande IA : " + (e.message || e), w:"" }); } if (tok !== S.tok) return; }
   if (!r) r = lire(txt, avant);
-  if (AUTO && (r.inc.length || r.p.tour === "?")) { attente("Je cherche ce lieu…"); await ailleurs(r, txt, avant, tok); if (tok !== S.tok) return; }
+  noteLieux(r, avant);
   if (!avant) S.fixe = false; else S.fixe = true; if (!avant) { S.R = S.r = null; Object.assign(r.p, S.man); for (const k in S.man) r.dit[k] = true; }
   r.p.malgre = false; S.p = r.p; S.notes = r.notes; S.inc = r.inc; S.lu = r.dit; S.sup = []; S.choix = null;
   if (S.ia === false) S.notes = S.notes.concat("L'IA n'a pas répondu, j'ai lu votre demande par mots-clés");
