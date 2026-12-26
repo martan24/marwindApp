@@ -1374,6 +1374,13 @@ function setGrid(m) {
   else { GRID = m === "fine" ? GRID_FINE : m === "med" ? GRID_MED : GRID_COARSE; LAND = m === "fine" ? LAND_FINE : m === "med" ? LAND_MED : LAND_COARSE; NX = Math.round((GRID.maxLon - GRID.minLon) / GRID.dLon); NY = Math.round((GRID.maxLat - GRID.minLat) / GRID.dLat); LANDG = MAINSEA = NEARD = EDGES = null; }
 }
 const FINE_BOX = { minLat: 47.05, maxLat: 49.55, minLon: -5.65, maxLon: -0.95 };
+// zones où une route peut être calculée ; rend la phrase à afficher si le trajet en sort, sinon ""
+const zoneRoute = (p) => isMed(p[0], p[1]) ? "med" : p[0] >= GRID_COARSE.minLat && p[0] <= GRID_COARSE.maxLat && p[1] >= GRID_COARSE.minLon && p[1] <= GRID_COARSE.maxLon ? "atl" : null;
+function horsZone(a, b) {
+  const A = zoneRoute(a), B = zoneRoute(b);
+  if (A && B) return A === B ? "" : "Atlantique ↔ Méditerranée : le tour de l'Espagne n'est pas calculé. Faites la route en deux étapes (ou par le canal du Midi).";
+  return "Trajet hors de la zone couverte. En Méditerranée, les routes vont de la frontière espagnole à Menton et autour de la Corse. L'Espagne, les Baléares, la Sardaigne et le golfe de Gênes ne sont pas encore couverts.";
+}
 const inFine = (p) => p[0] >= FINE_BOX.minLat && p[0] <= FINE_BOX.maxLat && p[1] >= FINE_BOX.minLon && p[1] <= FINE_BOX.maxLon;
 function pickGrid(pts) { if (!GLOCK) setGrid(pts.every(inFine) ? "fine" : pts.every(p => isMed(p[0], p[1])) ? "med" : "coarse"); }
 function cellCenter(cx, cy) { return [GRID.minLat + (cy + 0.5) * GRID.dLat, GRID.minLon + (cx + 0.5) * GRID.dLon]; }
@@ -2000,7 +2007,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.26m";
+const APP_VERSION = "2026.12.26n";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -3686,10 +3693,19 @@ L.GridLayer.FineLand = L.GridLayer.extend({
     return cv;
   }
 });
+// Une vérification de route a un temps limité : passé ce délai, les morceaux de côte pas encore reçus sont laissés de côté (trait de côte intégré seul) et comptés dans V.manque.
+const COTE_MS = 20000, COTE_N = 8;
+const verif = () => ({ fin:Date.now() + COTE_MS, manque:new Set(), lent:false });
+async function coteMask(x, y, V) {
+  const k = PL_Z + "/" + x + "/" + y; if (PLM.has(k)) return PLM.get(k);
+  const reste = V.fin - Date.now(); let m = null, tm;
+  if (reste > 0 && !V.manque.has(k)) m = await Promise.race([landMask(PL_Z, x, y).catch(() => null), new Promise(ok => { tm = setTimeout(() => ok(null), reste); })]);
+  clearTimeout(tm); if (!m) { V.manque.add(k); if (Date.now() >= V.fin - 50) V.lent = true; } return m;
+}
 // autour de chaque contact : les cellules de la grille de routage qui touchent la terre précise deviennent « terre » (îlot entier, pas seulement le point touché)
-async function gridBlock(hits) {
+async function gridBlock(hits, V = verif()) {
   const seen = new Set(), R = GMODE === "fine" ? 8 : GMODE === "med" ? 5 : 3;
-  const landAt = async (la, lo) => { const [X, Y] = llPx(la, lo, PL_Z), m = await landMask(PL_Z, Math.floor(X / 256), Math.floor(Y / 256)); return !!(m && m[(Math.floor(Y) % 256) * 256 + (Math.floor(X) % 256)]); };
+  const landAt = async (la, lo) => { const [X, Y] = llPx(la, lo, PL_Z), m = await coteMask(Math.floor(X / 256), Math.floor(Y / 256), V); return !!(m && m[(Math.floor(Y) % 256) * 256 + (Math.floor(X) % 256)]); };
   for (const h of hits) { const [hx, hy] = cellOf(h);
     for (const [u, w] of [[0, 0], [0.0004, 0], [-0.0004, 0], [0, 0.0006], [0, -0.0006]]) { const [x, y] = cellOf([h[0] + u, h[1] + w]); if (x >= 0 && x < NX && y >= 0 && y < NY) { LANDG[x * NY + y] = 1; NEARD[x * NY + y] = 0; } }   // le point touché lui-même : toujours bloqué (îlots, roches)
     if (h.rock) { for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const x = hx + dx, y = hy + dy; if (x >= 0 && x < NX && y >= 0 && y < NY) { LANDG[x * NY + y] = 1; NEARD[x * NY + y] = 0; } } continue; }
@@ -3700,20 +3716,22 @@ async function gridBlock(hits) {
     } }
 }
 // ---- vérification d'une route avec la côte précise : renvoie les points où elle touche la terre ----
-async function routeLandHits(pts, skipEndsNM = 0.08) {
+async function routeLandHits(pts, skipEndsNM = 0.08, V = verif()) {
   const hits = []; if (!pts || pts.length < 2) return hits; const tot = routeDistNM(pts); let run = 0;
-  pickGrid(pts); landGrid();
+  pickGrid(pts); landGrid(); const Q = [], T = new Map();   // points à vérifier, puis les morceaux de côte qu'ils demandent, chargés plusieurs à la fois
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i], L0 = distNM(a, b), n = Math.max(1, Math.ceil(L0 / 0.008));   // un point tous les ~15 m
     for (let s = 0; s <= n; s++) {
       const t = s / n, p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], along = run + L0 * t;
       if (along < skipEndsNM || tot - along < skipEndsNM) continue;
       const [cx, cy] = cellOf(p); if (cx >= 0 && cx < NX && cy >= 0 && cy < NY && NEARD && NEARD[cx * NY + cy] > 40 && !LANDG[cx * NY + cy]) continue;   // à plus de ~6 km de toute côte connue : inutile de vérifier
-      const [X, Y] = llPx(p[0], p[1], PL_Z), m = await landMask(PL_Z, Math.floor(X / 256), Math.floor(Y / 256));
-      if (m && m[(Math.floor(Y) % 256) * 256 + (Math.floor(X) % 256)]) { if (!hits.length || distNM(hits[hits.length - 1], p) > 0.05) hits.push(p); }
+      const [X, Y] = llPx(p[0], p[1], PL_Z), x = Math.floor(X / 256), y = Math.floor(Y / 256), k = x + "/" + y; Q.push([p, k, (Math.floor(Y) % 256) * 256 + (Math.floor(X) % 256)]); if (!T.has(k)) T.set(k, [x, y]);
     }
     run += L0;
   }
+  const L = [...T], M = new Map(); let n = 0;
+  await Promise.all(Array.from({ length:Math.min(COTE_N, L.length) }, async () => { while (n < L.length) { const [k, [x, y]] = L[n++]; M.set(k, await coteMask(x, y, V)); } }));
+  for (const [p, k, o] of Q) { const m = M.get(k); if (m && m[o] && (!hits.length || distNM(hits[hits.length - 1], p) > 0.05)) hits.push(p); }
   return hits.concat(rocksNear(pts));
 }
 function setBase(k) {
@@ -4976,23 +4994,23 @@ function computeAutoRoute(drawIt = true) {
   routePinsDraw();
   const path = shortestSeaPath([A.lat, A.lon], [B.lat, B.lon]);
   ROUTE_INFO.dist = path.dist;
-  if (path.fail) { clearAutoRoute(); if (drawIt !== false) flashBanner(isMed(A.lat, A.lon) !== isMed(B.lat, B.lon) ? "⛔ Atlantique ↔ Méditerranée : le tour de l'Espagne n'est pas calculé. Faites la route en deux étapes (ou par le canal du Midi)." : "⛔ Aucun passage en mer trouvé entre ces deux points"); return; }
+  if (path.fail) { clearAutoRoute(); ROUTE_INFO.marks = "⛔ " + (horsZone([A.lat, A.lon], [B.lat, B.lon]) || "Aucun passage en mer trouvé entre ces deux points."); if (drawIt !== false) { ROUTE_REF++; flashBanner(ROUTE_INFO.marks); if (TAB === "routage") renderPanel(); } return; }   // drawIt === false : appelé par renderPanel lui-même
   if (drawIt !== false) { clearAutoRoute(); ROUTE_INFO.marks = "⏳ Vérification de la route avec le trait de côte précis…"; routeRefine(path, [A.lat, A.lon], [B.lat, B.lon]); }   // la route n'est affichée qu'une fois vérifiée : jamais sur la terre
 }
 // la route automatique est revérifiée avec la côte précise : chaque contact avec la terre est bloqué puis la route recalculée
 let ROUTE_REF = 0;
 // tant qu'un point de la route touche la terre (côte précise), on bloque cet endroit dans la grille et on recalcule
 async function safeSeaPath(path, a, b, id) {
-  let p = path;
+  let p = path; const V = verif();
   for (let k = 0; k < 15; k++) {
-    const hits = await routeLandHits(p.pts); if (id !== ROUTE_REF) return null;
-    if (!hits.length) return { p, k };
-    GLOCK = false; pickGrid([a, b]); landGrid(); await gridBlock(hits); if (id !== ROUTE_REF) return null;
+    const hits = await routeLandHits(p.pts, undefined, V); if (id !== ROUTE_REF) return null;
+    if (!hits.length) return { p, k, manque:V.manque.size, lent:V.lent };
+    GLOCK = false; pickGrid([a, b]); landGrid(); await gridBlock(hits, V); if (id !== ROUTE_REF) return null;
     const q = shortestSeaPath(a, b); if (id !== ROUTE_REF) return null;
     if (q.fail) return { fail:true, hits };
     p = q;
   }
-  return { fail:true, hits:await routeLandHits(p.pts) };
+  return { fail:true, hits:await routeLandHits(p.pts, undefined, V) };
 }
 async function routeRefine(path, a, b) {
   const id = ++ROUTE_REF;
@@ -5004,7 +5022,7 @@ async function routeRefine(path, a, b) {
     flashBanner("⛔ Pas de route sûre trouvée : la route n'est pas tracée"); if (TAB === "routage") renderPanel(); return;
   }
   const p = r.p; ROUTE_INFO.dist = p.dist; drawAutoRoute(p); if (r.k) flashBanner("⚠️ Route ajustée au trait de côte précis");
-  ROUTE_INFO.marks = null; if (TAB === "routage") renderPanel();
+  ROUTE_INFO.marks = null; ROUTE_INFO.manque = r.manque || 0; ROUTE_INFO.lent = !!r.lent; if (TAB === "routage") renderPanel();
   await routeMarks(p, id);
 }
 function routeWarn(hits, arr) {
@@ -5119,10 +5137,11 @@ function routeWithMarks(p, marks) {
   return { q, nLat, walls:pen.size };
 }
 async function routeMarks(p, id) {
-  const say = t => { ROUTE_INFO.marks = t; if (TAB === "routage") renderPanel(); };
+  const flou = ROUTE_INFO.manque ? "⚠️ Connexion absente ou trop lente : je n'ai pas pu vérifier toute la côte en détail. Route à contrôler sur la carte, ou à retracer avec un meilleur réseau. " : "";
+  const say = t => { ROUTE_INFO.marks = flou + t; if (TAB === "routage") renderPanel(); };
   say("⏳ Chargement des balises OpenSeaMap…");
-  const marks = await marksNear(p.pts); if (id !== ROUTE_REF) return;
-  if (!marks) return say("⚠️ Serveur des balises OpenSeaMap saturé : route tracée sans en tenir compte. Retracez la route dans un moment.");
+  const marks = await Promise.race([marksNear(p.pts), new Promise(ok => setTimeout(() => ok(null), flou ? 12000 : 90000))]); if (id !== ROUTE_REF) return;   // réseau lent : on n'attend pas les balises indéfiniment
+  if (!marks) return say(flou ? "Balises non chargées non plus." : "⚠️ Serveur des balises OpenSeaMap saturé : route tracée sans en tenir compte. Retracez la route dans un moment.");
   if (!marks.length) return say("Aucune balise sur le trajet");
   const v0 = markViolations(p.pts, marks), r = routeWithMarks(p, marks);
   let q = r.q && !r.q.fail ? r.q : null, v1 = q ? markViolations(q.pts, marks) : v0;
@@ -5782,7 +5801,7 @@ function coupe(base) { const o = []; let c = [base[0]], g = null; for (let i = 1
 { const _m = routeMarks; routeMarks = async function (p, id) { if (!p.fin) return _m(p, id); const pres = marques.filter(m => p.pts.length && pas(p.pts, 150).some(q => distNM(q, m.p) < .16)), rk = rocksNear(p.pts), d = douteuses(p.pts), s = seuils(p.pts, p.te); if (rk.length) routeWarn(rk, routeLayers); d.forEach(m => routeLayers.push(L_cercle(m.p))); s.forEach(x => routeLayers.push(window.L.circleMarker(x.p, { radius:9, color:"#BC604B", weight:3, fill:false }).addTo(map).bindTooltip(`Seuil : ${(x.eau).toFixed(1).replace(".", ",")} m au zéro des cartes, il faut ${x.haut.toFixed(1).replace(".", ",")} m de marée`)));
   ROUTE_INFO.marks = (d.length ? "⚠️ " : "✅ ") + `${pres.length} balises officielles (Shom) près de la route${d.length ? ` · ${d.length} à vérifier, entourée(s) en jaune` : ", bien laissées du bon côté"}${s.length ? ` · ${s.length} passage(s) peu profond(s) : il faut jusqu'à ${Math.max(...s.map(x => x.haut)).toFixed(1).replace(".", ",")} m de marée` : ""}`; if (TAB === "routage") renderPanel(); }; }
 const L_cercle = p => L.circleMarker(p, { radius:12, color:"#facc15", weight:3, fill:false }).addTo(map).bindTooltip("⚠️ Balise peut-être passée du mauvais côté : vérifiez sur la carte marine");
-{ const _h = routeLandHits; routeLandHits = async function (pts, skip) { if (!pts || pts.length < 2 || !pret(pts)) { const h = await _h(pts, skip); return G ? h.filter(q => q.rock || eau(caseDe(q)) < -1.9) : h; } const tot = routeDistNM(pts), e = skip == null ? .08 : skip, h = []; let d = 0, prev = null; for (const q of pas(pts, 15)) { if (prev) d += distNM(prev, q); prev = q; if (d > e && tot - d > e && !G[caseDe(q)] && !marques.some(m => distNM(m.p, q) < .1) && (!h.length || distNM(h[h.length - 1], q) > .05)) h.push(q); } return h.concat(rocksNear(pts)); }; }   // là où la grille officielle voit de l'eau, elle fait foi : pas d'attente du réseau
+{ const _h = routeLandHits; routeLandHits = async function (pts, skip, V) { if (!pts || pts.length < 2 || !pret(pts)) { const h = await _h(pts, skip, V); return G ? h.filter(q => q.rock || eau(caseDe(q)) < -1.9) : h; } const tot = routeDistNM(pts), e = skip == null ? .08 : skip, h = []; let d = 0, prev = null; for (const q of pas(pts, 15)) { if (prev) d += distNM(prev, q); prev = q; if (d > e && tot - d > e && !G[caseDe(q)] && !marques.some(m => distNM(m.p, q) < .1) && (!h.length || distNM(h[h.length - 1], q) > .05)) h.push(q); } return h.concat(rocksNear(pts)); }; }   // là où la grille officielle voit de l'eau, elle fait foi : pas d'attente du réseau
 // Marée à l'intérieur du golfe, à partir de celle de l'entrée. Corrections publiées pour Saint-Armel (Le Passage) par rapport à Port-Navalo (maree.info/104/ports-rattaches) ; le port de référence de l'appli, Le Crouesty, est 15 min en avance sur Port-Navalo.
 const ABRI = p => p[0] > (p[1] > -2.875 && p[1] < -2.73 ? 47.537 : 47.553) && p[0] < 47.67 && p[1] > -2.895 && p[1] < -2.66;
 function niveau(M, h, p) {
@@ -6213,7 +6232,7 @@ async function lancer() {
   try {
     dit("Je trace la route sûre…"); let bases, ref;
     if (src) { bases = []; for (let i = 1; i < src.length; i++) { if (!onLand([src[i - 1], src[i]])) bases.push([src[i - 1], src[i]]); else { const r = shortestSeaPath(src[i - 1], src[i]); if (r.fail) return dit("Un tronçon ne passe pas en mer : déplacez vos points."); bases.push(r.pts); } } ref = ROUTE_REF; }
-    else { const A = rspot(ROUTE.from), B = rspot(ROUTE.to), p = shortestSeaPath([A.lat, A.lon], [B.lat, B.lon]); if (p.fail) return dit("Aucun passage en mer trouvé entre ces deux points."); ROUTE.shown = true; await routeRefine(p, [A.lat, A.lon], [B.lat, B.lon]); if (stop()) return; if (!ROUTE_INFO.pts) return dit("Aucune route sûre trouvée : essayez en manuel."); bases = [ROUTE_INFO.pts.slice()]; ref = ROUTE_REF; }
+    else { const A = rspot(ROUTE.from), B = rspot(ROUTE.to), p = shortestSeaPath([A.lat, A.lon], [B.lat, B.lon]); if (p.fail) return dit(horsZone([A.lat, A.lon], [B.lat, B.lon]) || "Aucun passage en mer trouvé entre ces deux points."); ROUTE.shown = true; await routeRefine(p, [A.lat, A.lon], [B.lat, B.lon]); if (stop()) return; if (!ROUTE_INFO.pts) return dit("Aucune route sûre trouvée : essayez en manuel."); bases = [ROUTE_INFO.pts.slice()]; ref = ROUTE_REF; }
     dit("Je charge le vent, le courant et les vagues…"); const F = await champ([].concat(...bases)); if (stop()) return; dit("Je cherche les meilleurs bords…");
     const R = await calcule({ bases, F, t0, stop:() => stop() || ref !== ROUTE_REF }); if (id !== TK) return; if (!R) return dit(ref !== ROUTE_REF ? "" : "Calcul interrompu."); if (R.echec) return dit(R.echec + "."); MSG = ""; const x = typeof CC !== "undefined" && CC ? CC.route(F, R.b, bases, R) : null; if (x) { CONTRE = Object.assign(x, { R, src:!!src, ref }); if (isMobile() && TAB === "routage") sheetSet("half"); if (TAB === "routage") { renderPanel(); const q = document.querySelector("#panel .cc-al"); if (q) q.scrollIntoView({ block:"center" }); } return; } montrer(R, src);
   } catch (e) { if (id === TK) dit("Prévisions indisponibles : vérifiez le réseau et réessayez."); DEV.log.unshift({ t:Date.now(), m:"route à la voile : " + (e.message || e), w:"" }); }
@@ -6695,14 +6714,15 @@ async function tracer(p, tok) {   // rend { al, loop, notes } ; suit = promesse 
     const B = rspot(p.dest), b = [B.lat, B.lon], path = shortestSeaPath(a, b); ROUTE.from = p.dep; ROUTE.to = p.dest; if (path.fail && !(typeof FIN !== "undefined" && FIN && (FIN.dans(a) || FIN.dans(b)))) return null; ROUTE.shown = true;
     const fin = routeRefine(path, a, b), id = ROUTE_REF; let fini = false; const suite = fin.catch(() => {}).then(() => { fini = true; });
     const t0 = Date.now(); while (!fini && !ROUTE_INFO.pts && Date.now() - t0 < 45000) await new Promise(r => setTimeout(r, 60)); if (!fini && !ROUTE_INFO.pts && tok === S.tok) { ROUTE_REF++; throw new Error("trop long"); } if (tok !== S.tok || id !== ROUTE_REF || !ROUTE_INFO.pts) return null;
+    if (ROUTE_INFO.lent) throw new Error("trop long");   // réseau trop lent : côte pas vérifiée, pas de route proposée
     return { al:ROUTE_INFO.pts, loop:null, suite, id };
   }
   const ile = ILES.find(i => i.nom === p.tour), ring = boucle(ile); if (!ring) return null;
   let k = 0, bd = 1e9; ring.forEach((q, i) => { const d = distNM(a, q); if (d < bd) { bd = d; k = i; } });
-  const id = ++ROUTE_REF, B = ring[k], va = shortestSeaPath(a, B); if (va.fail) return null; const sv = await safeSeaPath(va, a, B, id); if (!sv || sv.fail || tok !== S.tok) return null;
+  const id = ++ROUTE_REF, B = ring[k], va = shortestSeaPath(a, B); if (va.fail) return null; const sv = await safeSeaPath(va, a, B, id); if (!sv || sv.fail || tok !== S.tok) return null; if (sv.lent) throw new Error("trop long");
   const T = ring.slice(k).concat(ring.slice(0, k), [B]); let loop = [B];
   for (let i = 1; i < T.length; i++) { const u = loop[loop.length - 1], w = T[i]; if (usableSea(w) || i === T.length - 1) { if (!onLand([u, w])) loop.push(w); else { const r = shortestSeaPath(u, w); if (r.fail) return null; loop.push(...r.pts.slice(1)); } } }
-  if ((await routeLandHits(loop, 0)).length || id !== ROUTE_REF) return null;
+  const V = verif(), touche = (await routeLandHits(loop, 0, V)).length; if (id !== ROUTE_REF) return null; if (V.lent) throw new Error("trop long"); if (touche) return null;
   const al = sv.p.pts, pts = al.concat(loop.slice(1)); dessine(pts);
   const suite = marksNear(pts).then(M => { if (id !== ROUTE_REF) return; if (!M) { ROUTE_INFO.marks = "⚠️ Serveur des balises saturé : tour tracé sans en tenir compte."; return; } const bad = [], n = markViolations(pts, M, bad); bad.forEach(m => routeLayers.push(L.circleMarker(m.p, { radius:12, color:"#facc15", weight:3, fill:false }).addTo(map).bindTooltip("⚠️ Balise peut-être passée du mauvais côté : vérifiez sur la carte marine"))); ROUTE_INFO.marks = (n ? "⚠️ " : "✅ ") + M.length + " balise(s) sur le trajet" + (n ? " · " + n + " douteuse(s), entourée(s) en jaune : vérifiez sur la carte" : ""); }).catch(() => {});
   return { al, loop, suite, id };
@@ -6828,6 +6848,7 @@ async function completer(tok = ++S.tok) {   // ce qui manque est demandé, jamai
   if (dDit) { if (!BAT) { REG.dep = p.dep; S.hab = rspot(p.dep); garde(); } }
   attente("Je trace la route et je vérifie la côte…"); let r = null, lent = false; try { r = await tracer(p, tok); } catch (e) { lent = e.message === "trop long"; DEV.log.unshift({ t:Date.now(), m:"sortie : " + (e.message || e), w:"" }); } if (tok !== S.tok) return;
   if (lent) return bloque("Carte trop lente à répondre", "Je n'ai pas pu vérifier la côte sur ce trajet, donc je ne propose pas de route. Votre demande est gardée : réessayez avec un meilleur réseau.", false, true);
+  { const D = rspot(p.dep), B = p.dest && rspot(p.dest), z = !r && D && B && horsZone([D.lat, D.lon], [B.lat, B.lon]); if (z) return bloque("Zone pas encore couverte", z); }
   if (!r) return bloque("Route introuvable", "L'appli n'a pas trouvé de route sûre en mer pour ce trajet. Changez le départ ou l'arrivée, ou passez en manuel pour poser vos points.");
   S.r = r; S.fond = undefined; attente("Je regarde la météo et les marées…");
   try { S.wx = await meteo(r.loop ? r.al.concat(r.loop.slice(0, Math.ceil(r.loop.length / 2))) : r.al); } catch (e) { S.wx = null; } if (tok !== S.tok) return;
