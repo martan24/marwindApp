@@ -2094,7 +2094,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.26s";
+const APP_VERSION = "2026.12.26t";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -6623,22 +6623,25 @@ return { profil, juge, reels, route, phrase, choix, h2 };
      - Tuiles, ordre et textes : tableau TUILES. Un nouvel onglet ajouté à ALLTABS apparaît tout seul à la fin.
      - Le couper : mettre ACCUEIL_ACTIF à false (l'appli s'ouvre comme avant, avec ⋯ Plus). -->
 <style>
-  #accueil { position:fixed; inset:0; z-index:3900; background:linear-gradient(180deg,#173C56,#0B2233); color:#fff; display:flex; flex-direction:column; gap:10px; padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); font-family:Inter,system-ui,sans-serif; }
+  /* couleurs de la charte : à plat, sans dégradé. Jour, puis nuit */
+  #accueil { --ac-case:#F4F7F6; --ac-enc:#173C56; --ac-doux:#4A6577; --ac-appui:#DCE9E8; --ac-ia:#173C56; --ac-iat:#fff; --ac-iaa:#54C3C5; --ac-iap:#24506F; --ac-mob:#fff; --ac-mobt:#A04A36; --ac-alerte:#B3412F; --ac-fond:#BC604B; --ac-txt:#fff; --ac-trait:#fff; --ac-acc:#BC604B; --ac-l1:#fff; --ac-l2:#BC604B; --ac-l3:#54C3C5; --ac-l4:#173C56; }
+  body.dk #accueil { --ac-fond:#0A1620; --ac-txt:#DCE7EC; --ac-case:#11232F; --ac-enc:#DCE7EC; --ac-trait:#24506F; --ac-doux:#9DB4C0; --ac-acc:#54C3C5; --ac-appui:#173246; --ac-ia:#24506F; --ac-iat:#fff; --ac-iaa:#54C3C5; --ac-iap:#2D5F80; --ac-mob:#B3412F; --ac-mobt:#fff; --ac-alerte:#F0A08C; --ac-l1:#fff; --ac-l2:#0A1620; --ac-l3:#54C3C5; --ac-l4:#BC604B; }
+  #accueil { position:fixed; inset:0; z-index:3900; background:var(--ac-fond); color:var(--ac-txt); display:flex; flex-direction:column; gap:10px; padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); font-family:Inter,system-ui,sans-serif; }
   #accueil[hidden], #accueil [hidden] { display:none !important; }
   #accueil > * { width:100%; max-width:760px; margin-left:auto; margin-right:auto; flex:none; }
-  #accueil button { font-family:inherit; color:inherit; border:0; cursor:pointer; touch-action:manipulation; } #accueil :focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  #accueil button { font-family:inherit; color:inherit; border:0; cursor:pointer; touch-action:manipulation; } #accueil :focus-visible { outline:3px solid var(--ac-txt); outline-offset:2px; }
   #accueil .ac-s { flex:1 1 0; min-height:0; overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:10px; scrollbar-width:none; } #accueil .ac-s > * { flex:none; }
   #accueil .ac-h { display:flex; align-items:center; gap:10px; min-height:40px; } #accueil .ac-h svg { width:42px; height:35px; } #accueil .ac-h b { font-size:18px; font-weight:800; letter-spacing:.06em; flex:1; } #accueil .ac-h time { font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
   #accueil .ac-i { display:flex; gap:6px; } #accueil .hudt { padding:6px 7px 7px; } #accueil .hudt .hv { font-size:16.5px; } #accueil .ac-i:empty { display:none; }
-  #accueil .hudt, body.dk #accueil .hudt { background:rgba(255,255,255,.1); color:#fff; box-shadow:none; border:0; } #accueil .hudt .hl, #accueil .hudt .hs { color:#C3D9E2; } #accueil .hudt.alert .hv { color:#FFB6A3; } #accueil .hudt .mwi { width:.85em; height:.85em; vertical-align:-.08em; stroke-width:2.6; }
+  #accueil .hudt, body.dk #accueil .hudt { background:var(--ac-case); color:var(--ac-enc); box-shadow:none; border:1px solid var(--ac-trait); border-radius:10px; } #accueil .hudt .hl, #accueil .hudt .hs { color:var(--ac-doux); } #accueil .hudt .hl i { background:var(--ac-acc); } #accueil .hudt.alert .hv { color:var(--ac-alerte); } #accueil .hudt .mwi { width:.85em; height:.85em; vertical-align:-.08em; stroke-width:2.6; }
   #accueil .ac-s .ac-g { flex:1 0 auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:minmax(78px,1fr); gap:9px; }
-  #accueil .ac-t { position:relative; background:rgba(255,255,255,.1); border-radius:18px; padding:8px 4px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; font-size:14px; font-weight:700; line-height:1.15; text-align:center; overflow-wrap:anywhere; }
-  #accueil .ac-t:active { background:rgba(255,255,255,.24); } @media (hover:hover) { #accueil .ac-t:hover { background:rgba(255,255,255,.18); } }
-  #accueil .ac-t svg { width:36px; height:36px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; } #accueil .ac-t .a { stroke:#54C3C5; } #accueil .ac-t .p { fill:currentColor; stroke:none; } #accueil .ac-t .ap { fill:#54C3C5; stroke:none; }
-  #accueil .ac-t.on::after { content:""; position:absolute; top:10px; right:10px; width:11px; height:11px; border-radius:50%; background:#5CE0A0; }
-  #accueil .ac-ia { grid-column:span 2; flex-direction:row; gap:12px; justify-content:flex-start; text-align:left; padding:8px 14px; background:#54C3C5; color:#0F2C41; font-size:18px; font-weight:800; } #accueil .ac-ia:active { background:#7FD5D6; } #accueil .ac-ia .a { stroke:#0F2C41; } #accueil .ac-ia svg { width:42px; height:42px; flex:none; } #accueil .ac-ia small { display:block; font-size:13px; font-weight:600; margin-top:3px; }
-  @media (hover:hover) { #accueil .ac-ia:hover { background:#6BCFD0; } }
-  #accueil .ac-mob { min-height:52px; border-radius:16px; background:#B3412F; font-size:17px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:10px; } #accueil .ac-mob svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; }
+  #accueil .ac-t { position:relative; background:var(--ac-case); color:var(--ac-enc); border:1px solid var(--ac-trait); border-radius:10px; padding:8px 4px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; font-size:14px; font-weight:700; line-height:1.15; text-align:center; overflow-wrap:anywhere; }
+  #accueil .ac-t:active { background:var(--ac-appui); } @media (hover:hover) { #accueil .ac-t:hover { background:var(--ac-appui); } }
+  #accueil .ac-t svg { width:36px; height:36px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; } #accueil .ac-t .a { stroke:var(--ac-acc); } #accueil .ac-t .p { fill:currentColor; stroke:none; } #accueil .ac-t .ap { fill:var(--ac-acc); stroke:none; }
+  #accueil .ac-t.on::after { content:""; position:absolute; top:10px; right:10px; width:11px; height:11px; border-radius:50%; background:#1E9E62; }
+  #accueil .ac-ia { grid-column:span 2; flex-direction:row; gap:12px; justify-content:flex-start; text-align:left; padding:8px 14px; background:var(--ac-ia); color:var(--ac-iat); border-color:var(--ac-ia); font-size:18px; font-weight:800; } #accueil .ac-ia:active { background:var(--ac-iap); } #accueil .ac-ia .a { stroke:var(--ac-iaa); } #accueil .ac-ia svg { width:42px; height:42px; flex:none; } #accueil .ac-ia small { display:block; font-size:13px; font-weight:600; margin-top:3px; }
+  @media (hover:hover) { #accueil .ac-ia:hover { background:var(--ac-iap); } }
+  #accueil .ac-mob { min-height:52px; border-radius:10px; background:var(--ac-mob); color:var(--ac-mobt); font-size:17px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:10px; } #accueil .ac-mob svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; }
   @media (max-height:740px) { #accueil .ac-s .ac-g { grid-auto-rows:minmax(68px,1fr); } #accueil .ac-t { gap:4px; padding:5px 4px; } #accueil .ac-t svg { width:30px; height:30px; } }
   @media (min-width:700px) { #accueil .ac-s { flex:0 1 auto; } #accueil .ac-s .ac-g { flex:none; grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:116px; } }
   @media (max-height:520px) and (orientation:landscape) { #accueil > * { max-width:none; } #accueil .ac-s .ac-g { grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:minmax(70px,1fr); } }
@@ -6696,7 +6699,7 @@ function tuiles() {
 const tuile = ([k, n, d, , on]) => `<button class="ac-t${on && on() ? " on" : ""}" data-k="${k}"${on && on() ? ` aria-label="${n}, en marche"` : ""}>${svg(d)}<span>${n}</span></button>`;
 function dessine() {
   const u = authUser(), logo = document.querySelector("header .brand svg"), sortie = !!window.SORTIE;
-  box.innerHTML = `<div class="ac-h">${logo ? logo.outerHTML.replace(/#173C56/g, "#fff").replace(/fill="#fff"(?=\/><path d="M2 88)/, 'fill="#173C56"') : ""}<b>MARWIND</b><time></time></div><div class="ac-s"><div class="ac-i"></div>
+  box.innerHTML = `<div class="ac-h">${logo ? logo.outerHTML.replace(/fill="(#\w+)"/g, (m, c) => `style="fill:var(--ac-l${{ "#173C56":1, "#fff":2, "#54C3C5":3, "#BC604B":4 }[c]},${c})"`) : ""}<b>MARWIND</b><time></time></div><div class="ac-s"><div class="ac-i"></div>
     <div class="ac-g">${sortie ? `<button class="ac-t ac-ia" data-k="sortie">${svg(D.ia)}<span>Demande IA<small>Décrivez votre sortie en une phrase</small></span></button>` : ""}<button class="ac-t" data-k="ia">${svg(D.question)}<span>Assistant</span></button>${tuiles().map(t => tuile(t[0] === "account" && !u ? [t[0], "Connexion", ...t.slice(2)] : t)).join("")}</div></div>
     <button class="ac-mob" data-k="mob">${svg(D.bouee)}${MOB.pt ? "Voir l'homme à la mer" : "Homme à la mer"}</button>`;
   heure(); bandeau();
