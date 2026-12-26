@@ -1989,7 +1989,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.26j";
+const APP_VERSION = "2026.12.26k";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -2578,7 +2578,7 @@ let mvTb = 0;
 function mvHeure(h, fin) {
   MV.h = h; ZONE.h = h; BATHY.off = h; mvSync(); curDraw();
   if (fin && BATHY.on && BATHY.mode === "nav" && BATHY.tide) { clearTimeout(mvTb); mvTb = setTimeout(() => { if (BATHY.layer) bathyBuild(); else bathyEnsure(); }, 150); }
-  if (ZONE.on) zoneCompute(); mvBarre();
+  if (ZONE.on) zoneCompute(); if (MV.passe && QP) QP.heure(); mvBarre();
 }
 function mvSync() { METEO.hour = new Date().getHours() + MV.h; if (METEO.grid && METEO.windAuto) drawWindArrows(); }   // les prévisions commencent à minuit, heure locale
 function mvBarre() {
@@ -5749,7 +5749,7 @@ function coupe(base) { const o = []; let c = [base[0]], g = null; for (let i = 1
 const L_cercle = p => L.circleMarker(p, { radius:12, color:"#facc15", weight:3, fill:false }).addTo(map).bindTooltip("⚠️ Balise peut-être passée du mauvais côté : vérifiez sur la carte marine");
 { const _h = routeLandHits; routeLandHits = async function (pts, skip) { if (!pts || pts.length < 2 || !pret(pts)) { const h = await _h(pts, skip); return G ? h.filter(q => q.rock || eau(caseDe(q)) < -1.9) : h; } const tot = routeDistNM(pts), e = skip == null ? .08 : skip, h = []; let d = 0, prev = null; for (const q of pas(pts, 15)) { if (prev) d += distNM(prev, q); prev = q; if (d > e && tot - d > e && !G[caseDe(q)] && !marques.some(m => distNM(m.p, q) < .1) && (!h.length || distNM(h[h.length - 1], q) > .05)) h.push(q); } return h.concat(rocksNear(pts)); }; }   // là où la grille officielle voit de l'eau, elle fait foi : pas d'attente du réseau
 // Marée à l'intérieur du golfe, à partir de celle de l'entrée. Corrections publiées pour Saint-Armel (Le Passage) par rapport à Port-Navalo (maree.info/104/ports-rattaches) ; le port de référence de l'appli, Le Crouesty, est 15 min en avance sur Port-Navalo.
-const ABRI = p => p[0] > 47.553 && p[0] < 47.67 && p[1] > -2.895 && p[1] < -2.66;
+const ABRI = p => p[0] > (p[1] > -2.875 && p[1] < -2.73 ? 47.537 : 47.553) && p[0] < 47.67 && p[1] > -2.895 && p[1] < -2.66;
 function niveau(M, h, p) {
   if (!M) return null; if (!ABRI(p)) return M.at(h).v; if (!M.golfe) { const f = Math.max(0, Math.min(1, ((M.coef || 70) - 45) / 50)), T = [[.55, .25], [.8, .4], [1.8, .7], [4.2, 2.5], [5.35, 3.2], [6, 3.6]], hv = v => { if (v <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (v <= T[i][0]) return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * (v - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[5][1]; }; M.golfe = M.ex.map(e => ({ h:e.h + (e.pm ? 1.6 + .65 * f : 2 + .33 * f), v:hv(e.v), pm:e.pm })); }
   const X = M.golfe; let i = X.findIndex(e => e.h > h); if (i < 1) i = i < 0 ? X.length - 1 : 1; const A = X[i - 1], B = X[i], f = Math.max(0, Math.min(1, (h - A.h) / (B.h - A.h))); return (A.v + B.v) / 2 + (A.v - B.v) / 2 * Math.cos(Math.PI * f);
@@ -6950,13 +6950,13 @@ if (ACCUEIL) { /* c'est l'accueil qui s'ouvre, voir en fin de page */ } else if 
 </script>
 <!-- ======================= MODE « SORTIE » : fin ======================= -->
 <!-- ======================= OÙ ÇA PASSE SUR MA ROUTE : début =======================
-     Vue « Ça passe ? » du bouton calques : une bande colorée autour de la route, selon l'eau sous la quille à l'heure où l'on y passe,
-     et la liste des points où ça ne passe pas (onglet Passage, « Ma route »). Même règle que le routage : fond + marée du moment, 70 cm sous la quille.
+     Vue « Ça passe ? » du bouton calques : toute la carte colorée selon l'eau sous la quille. Avec une route, chaque endroit prend la marée de l'heure
+     où l'on passe au plus près ; sans route (ou « Autre heure »), celle de la barre des heures. Et la liste des points où ça ne passe pas (onglet Passage, « Ma route »). Même règle que le routage : fond + marée du moment, 70 cm sous la quille.
      Profondeurs : grille fine du Shom dans le Morbihan, EMODnet (~115 m) ailleurs.
      - La couper : mettre QP_ACTIF à false. -->
 <style>
   .th-vpasse { background:linear-gradient(160deg, transparent 0 26%, #D63C3C 27% 36%, #F5A524 37% 45%, #3FB868 46% 58%, #8ECDF2 59% 74%, transparent 75%), #eef4f7; }
-  #qpBar { position:absolute; z-index:999; left:60px; right:66px; top:10px; max-width:420px; background:#fff; color:#173C56; border-radius:16px; box-shadow:0 3px 14px rgba(23,60,86,.3); padding:10px 12px; font:13px/1.35 Inter,system-ui,sans-serif; } #mapwrap.hudon #qpBar { top:74px; } body.sortie #qpBar { top:calc(10px + env(safe-area-inset-top)); } #qpBar[hidden], body.navmode #qpBar, body.page #qpBar, body.fiche-bord #qpBar { display:none; } body.qpv #clearRoute { display:none !important; }
+  #qpBar { position:absolute; z-index:999; left:60px; right:66px; top:10px; max-width:420px; background:#fff; color:#173C56; border-radius:16px; box-shadow:0 3px 14px rgba(23,60,86,.3); padding:10px 12px; font:13px/1.35 Inter,system-ui,sans-serif; } #mapwrap.hudon #qpBar { top:74px; } body.sortie #qpBar { top:calc(10px + env(safe-area-inset-top)); } #qpBar[hidden], body.navmode #qpBar, body.page #qpBar, body.fiche-bord #qpBar { display:none; } body.qpv #clearRoute { display:none !important; } body.sortie.qph #mvBar:not([hidden]) { display:flex; bottom:calc(92px + env(safe-area-inset-bottom)); }
   #qpBar b { font-size:14px; } #qpBar .qp-r { display:flex; gap:6px; margin-top:8px; } #qpBar button { flex:1; min-height:44px; border:0; border-radius:12px; background:#E4EEF0; color:#173C56; font:700 13px Inter,system-ui,sans-serif; padding:4px 8px; cursor:pointer; } #qpBar button[aria-pressed=true] { background:#173C56; color:#fff; } #qpBar .qp-ko { background:#B3412F; color:#fff; }
   .qp-l { display:flex; flex-wrap:wrap; gap:3px 12px; margin-top:6px; font-size:12px; } .qp-l i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
   #qp { position:fixed; inset:0; z-index:4500; background:var(--foam); color:var(--navy); display:flex; flex-direction:column; font-family:Inter,system-ui,sans-serif; } #qp[hidden] { display:none; }
@@ -6972,7 +6972,7 @@ if (ACCUEIL) { /* c'est l'accueil qui s'ouvre, voir en fin de page */ } else if 
 const QP_ACTIF = true;
 const QP = QP_ACTIF && typeof L !== "undefined" ? (() => {
 const F = typeof FIN !== "undefined" ? FIN : null, V = typeof RV !== "undefined" ? RV : null, PIED = F ? F.MARGE : .7, TOL = .05;   // même tolérance que le contrôle du routage
-const COUL = [["#8ECDF2", "large"], ["#3FB868", "ça passe"], ["#F5A524", "trop juste"], ["#D63C3C", "ne passe pas"], ["#9AA7AF", "fond inconnu"]];
+const COUL = [["#8ECDF2", "large"], ["#3FB868", "passe"], ["#F5A524", "juste"], ["#D63C3C", "non"], ["#9AA7AF", "inconnu"]];
 const classe = q => q == null ? 4 : q < 0 ? 3 : q < PIED - TOL ? 2 : q < PIED + 1 ? 1 : 0;
 const m1 = (x, n = 1) => Math.abs(x).toFixed(n).replace(".", ","), cm = q => q < 1 ? Math.round(q * 100) + " cm" : m1(q) + " m";
 let sens = "al", ov = null, reps = null, T = null, sigT = "", N = 0, etat = "";
@@ -6986,6 +6986,7 @@ function source() {   // { al, re } : listes de tronçons { pts, t0, t1 }
   if (R && !R.rien && S.r && S.r.id === ROUTE_REF && ROUTE_INFO.pts) { const d = new Date(), b = new Date(d.getFullYear(), d.getMonth(), d.getDate() + S.p.jour).getTime(), h = x => b + x * 36e5; return { te, al:[{ pts, t0:h(R.h), t1:h(R.loop ? R.fb : R.a) }], re:S.p.nuit || R.q == null ? null : [{ pts:R.loop ? S.r.al.slice().reverse() : pts.slice().reverse(), t0:h(R.q), t1:h(R.r) }], prevu:true }; }
   const Q = pts.map(P2), t0 = Math.floor(Date.now() / 3e5) * 3e5 + MV.h * 36e5; return { te, al:[{ pts:Q, t0, t1:t0 + routeDistNM(Q) / Math.max(1, SPEED) * 36e5 }], re:null, prevu:false };
 }
+const mode = () => T && sens !== "h" ? sens : "h", tir = () => T ? T.te : F ? F.tirant() : BATHY.draft, heureCarte = () => Date.now() + MV.h * 36e5;   // "h" : toute la carte à l'heure affichée
 const signe = s => s ? [s.te, s.prevu].concat([s.al, s.re].map(B => B ? [B.length, B[0].t0, B[B.length - 1].t1, B[0].pts[0], B[B.length - 1].pts.slice(-1)[0], B.reduce((n, z) => n + z.pts.length, 0), Math.round(B.reduce((n, z) => n + z.pts.reduce((a, p) => a + P2(p)[0] + P2(p)[1], 0), 0) * 1e5)].join() : "")).join("|") : "";
 
 // ---------- profondeur : grille fine du Shom, sinon EMODnet par carrés de 0,1° ----------
@@ -7028,16 +7029,16 @@ const detail = z => `<b>${esc(nom(z.s.p))}</b><span>${T.prevu ? "Vous y êtes à
 
 // ---------- calcul, dessin, liste ----------
 async function calcule() {   // recalcule seulement si la route, l'heure ou le bateau ont changé
-  const s = source(), k = signe(s); if (k === sigT && (etat !== "ko" || !s)) return; sigT = k; const n = ++N; if (!s) { T = null; etat = ""; rendu(); return; }
+  const s = source(), k = signe(s); if (k === sigT && (etat !== "ko" || !s)) return; sigT = k; const n = ++N; if (!s) { T = null; etat = ""; sens = "al"; rendu(); if (MV.passe) mvBarre(); return; }
   etat = "lit"; T = null; rendu(); const P = [].concat(...s.al.map(z => pas(z.pts.map(P2), 200)), ...(s.re || []).map(z => pas(z.pts.map(P2), 200)));
   try { await lit(P); if (n !== N) return; T = { te:s.te, prevu:s.prevu, al:controle(s.al, s.te), re:s.re ? controle(s.re, s.te) : null }; etat = "ok"; } catch (e) { if (n !== N) return; etat = "ko"; DEV.log.unshift({ t:Date.now(), m:"où ça passe : " + (e.message || e), w:"" }); }
-  if (T && !T.re) sens = "al"; rendu();
+  if (T && !T.re && sens === "re" || T && !T.prevu) sens = "al"; rendu(); if (MV.passe) mvBarre();
 }
 const rendu = () => { barre(); peindre(); reperes(); if (!box.hidden) page(); if (TAB === "fonds" && PASS.kind === "route") passUi(); };
 const mots = n => n > 1 ? `Voir les ${n} points bloquants` : "Voir le point bloquant";
 function contenu() {
   if (etat === "lit") return `<div class="qp-c" role="status">Lecture des profondeurs le long de la route…</div>`; if (etat === "ko") return `<div class="qp-c"><p class="qp-av">Contrôle impossible pour le moment. Réessayez avec du réseau.</p></div>`;
-  if (!T) return `<div class="qp-c"><p>Aucune route en cours. Préparez une sortie ou tracez une route : les endroits où ça ne passe pas s'afficheront ici.</p><button class="qp-go" data-qp="route">Tracer une route</button></div>`;
+  if (!T) return `<div class="qp-c"><p>Aucune route en cours. Préparez une sortie ou tracez une route : les endroits où ça ne passe pas s'afficheront ici.</p><button class="qp-go" data-qp="route">Tracer une route</button><button class="qp-go" data-qp="carte">Voir la carte en couleurs</button></div>`;
   const bloc = (C, k) => { const t = `${T.re ? k === "al" ? "Aller, " : "Retour, " : ""}${jourDe(C.t0)}, départ ${passHm(C.t0)}`, su = C.d - C.inc > .02;
     return `<h4>${t}</h4>` + (C.L.length ? `<ol>${C.L.map((z, i) => `<li><button data-qp="${k}${i}"><i class="${z.terre || z.q < 0 ? "" : "j"}">${i + 1}</i><span>${detail(z)}</span></button></li>`).join("")}</ol>` : su ? `<p class="qp-ok">Ça passe partout${C.inc > .05 ? " où le fond est connu" : ""}, avec environ 70 cm ou plus sous la quille.${C.bas ? ` Endroit le moins profond : ${C.bas.q > 6 - T.te ? "plus de " + m1(6 - T.te) + " m" : cm(C.bas.q)} sous la quille à ${passHm(C.bas.s.ms)}, ${esc(nom(C.bas.s.p).replace(/^./, x => x.toLowerCase()))}.` : ""}</p>` : "")
       + (C.inc > .05 ? `<p class="qp-av">Fond inconnu sur ${m1(C.inc)} ${C.inc < 2 ? "mille" : "milles"} : à vérifier sur la carte marine.</p>` : "") + (C.sansMaree ? `<p class="qp-av">Marée inconnue sur une partie de la route : calculé à basse mer.</p>` : ""); };
@@ -7046,28 +7047,48 @@ function contenu() {
 }
 const bar = document.createElement("div"); bar.id = "qpBar"; bar.hidden = true; document.getElementById("mapwrap").appendChild(bar); L.DomEvent.disableClickPropagation(bar); L.DomEvent.disableScrollPropagation(bar);
 function barre() {
-  document.body.classList.toggle("qpv", !!MV.passe); bar.hidden = !MV.passe; if (!MV.passe) return; const C = T && T[sens];
-  bar.innerHTML = (etat === "lit" ? `<b role="status">Lecture des profondeurs…</b>` : etat === "ko" ? `<b>Contrôle impossible sans réseau</b>` : !T ? `<b>Aucune route tracée</b><div>Tracez une route pour voir où ça passe.</div><div class="qp-r"><button data-qp="route">Tracer une route</button></div>`
-    : `<b>Départ ${passHm(C.t0)}, tirant d'eau ${m1(T.te)} m</b><div class="qp-l">${COUL.map((c, i) => i < 4 || C.inc > .05 ? `<span><i style="background:${c[0]}"></i>${c[1]}</span>` : "").join("")}</div>
-    <div class="qp-r">${T.re ? `<button data-qp="sal" aria-pressed="${sens === "al"}">Aller</button><button data-qp="sre" aria-pressed="${sens === "re"}">Retour</button>` : ""}<button data-qp="liste" class="${C.L.length ? "qp-ko" : ""}">${C.L.length ? mots(C.L.length) : C.inc > C.d - .02 ? "Fond inconnu" : C.inc > .05 ? "Fond inconnu par endroits" : "Ça passe partout"}</button></div>`);
+  document.body.classList.toggle("qpv", !!MV.passe); document.body.classList.toggle("qph", !!MV.passe && mode() === "h"); bar.hidden = !MV.passe; if (!MV.passe) return; const k = mode(), C = k === "h" ? null : T[k], t = new Date(heureCarte()), gris = C && C.inc > .05;
+  bar.innerHTML = `<b>${C ? `Départ ${passHm(C.t0)}` : `${MV.h ? t.toLocaleDateString("fr-FR", { weekday:"short" }).replace(/^./, x => x.toUpperCase()) + " " : "Maintenant, "}${passHm(+t)}`}, tirant ${m1(tir())} m</b><div class="qp-l">${COUL.map((c, i) => i < 4 || gris ? `<span><i style="background:${c[0]}"></i>${c[1]}</span>` : "").join("")}</div>`
+    + (note ? `<div role="status">${note}</div>` : etat === "lit" ? `<div role="status">Contrôle de votre route…</div>` : etat === "ko" ? `<div>Route non contrôlée : réessayez avec du réseau.</div>` : C ? `<div>Marée à votre heure de passage</div>` : "")
+    + (T && (T.prevu || T.re) ? `<div class="qp-r"><button data-qp="sal" aria-pressed="${k === "al"}">Aller</button>${T.re ? `<button data-qp="sre" aria-pressed="${k === "re"}">Retour</button>` : ""}<button data-qp="sh" aria-pressed="${k === "h"}">Autre heure</button></div>` : "")
+    + (C ? `<div class="qp-r"><button data-qp="liste" class="${C.L.length ? "qp-ko" : ""}">${C.L.length ? mots(C.L.length) : C.inc > C.d - .02 ? "Route : fond inconnu" : C.inc > .05 ? "Route : fond inconnu par endroits" : "La route passe partout"}</button></div>` : "");
 }
 function reperes() {
-  if (reps) { map.removeLayer(reps); reps = null; } if (!MV.passe || !T) return; reps = L.layerGroup().addTo(map); if (!map.getPane("qpn")) map.createPane("qpn").style.zIndex = 660;
-  T[sens].L.forEach((z, i) => { const m = L.marker(z.s.p, { pane:"qpn", icon:L.divIcon({ className:"", html:`<div class="qp-n${z.terre || z.q < 0 ? "" : " j"}">${i + 1}</div>`, iconSize:[32, 32], iconAnchor:[16, 16] }), title:"Point " + (i + 1) }).addTo(reps); m.bindPopup(() => `<div class="qp-c qp-d">${detail(z)}</div>`, { maxWidth:250, autoPanPaddingTopLeft:[10, 235] }); z.m = m; });
+  if (reps) { map.removeLayer(reps); reps = null; } if (!MV.passe || mode() === "h") return; reps = L.layerGroup().addTo(map); if (!map.getPane("qpn")) map.createPane("qpn").style.zIndex = 660;
+  T[sens].L.forEach((z, i) => { const m = L.marker(z.s.p, { pane:"qpn", icon:L.divIcon({ className:"", html:`<div class="qp-n${z.terre || z.q < 0 ? "" : " j"}">${i + 1}</div>`, iconSize:[32, 32], iconAnchor:[16, 16] }), title:"Point " + (i + 1) }).addTo(reps); m.bindPopup(() => `<div class="qp-c qp-d">${detail(z)}</div>`, { maxWidth:250, autoPanPaddingTopLeft:[10, 275] }); z.m = m; });
 }
-function peindre() {   // bande de 0,4 mille de chaque côté de la route ; chaque point prend la marée de l'heure où l'on passe devant
-  const vieux = ov; ov = null; const fini = () => { if (vieux) map.removeLayer(vieux); }; if (!MV.passe || !T) return fini(); const S = T[sens].S, te = T.te, z = map.getZoom(), vb = map.getBounds().pad(.3), a = map.project(vb.getNorthWest(), z), b = map.project(vb.getSouthEast(), z), W = Math.round(b.x - a.x), H = Math.round(b.y - a.y); if (W < 2 || H < 2) return fini();
-  const c = map.getCenter(), nm = map.project(c, z).distanceTo(map.project([c.lat + 1 / 60, c.lng], z)), R = Math.max(16, nm * .4), Q = []; let q0 = null;
-  for (const s of S) { const p = map.project(s.p, z), x = p.x - a.x, y = p.y - a.y; if (x < -R || y < -R || x > W + R || y > H + R) { q0 = null; continue; } if (q0 && Math.hypot(x - q0.x, y - q0.y) < 4) { q0.h = Math.min(q0.h, s.h || 0); continue; } Q.push(q0 = { x, y, h:s.h || 0 }); } if (!Q.length) return fini();
-  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d"), im = ctx.createImageData(W, H), px = im.data, rgb = COUL.map(k => [1, 3, 5].map(i => parseInt(k[0].slice(i, i + 2), 16))), B = 6, r2 = (R + B) ** 2, la = new Float64Array(H), lo = new Float64Array(W);
-  for (let y = 0; y < H; y++) la[y] = map.unproject([a.x, a.y + y + .5], z).lat; for (let x = 0; x < W; x++) lo[x] = map.unproject([a.x + x + .5, a.y], z).lng;
+// profondeurs de la zone affichée (hors grille fine), gardées en mémoire comme la vue « Profondeurs »
+const VG = []; let vgE = 0, vgP = null, note = "";
+const couvre = (g, b) => b.getSouth() >= g.S && b.getNorth() <= g.N && b.getWest() >= g.W && b.getEast() <= g.E;
+function grilleVue() {
+  const z = Math.round(map.getZoom()), b = map.getBounds(); if (fin([b.getNorth(), b.getWest()]) && fin([b.getSouth(), b.getEast()])) { note = ""; return null; }
+  const g = VG.find(c => couvre(c, b) && c.zi >= z && c.zi - z <= 1); if (g) { note = ""; return g; }
+  if (!(vgP && vgP.z === z && couvre(vgP, b)) && Date.now() - vgE > 15000) {
+    const q = b.pad(.5), S = Math.max(q.getSouth(), 30), W = Math.max(q.getWest(), -30), N = Math.min(q.getNorth(), 66), E = Math.min(q.getEast(), 40), moi = vgP = { z, S, W, N, E }; if (N > S && E > W) { note = "Lecture des profondeurs…";
+      bathyFetchGrid(S, W, N, E, 700).then(n => { n.zi = z; VG.unshift(n); VG.length = Math.min(VG.length, 6); if (vgP === moi) note = ""; }, () => { if (vgP === moi) { vgE = Date.now(); note = "Profondeurs indisponibles ici sans réseau."; } }).then(() => { if (vgP === moi) vgP = null; if (MV.passe) { barre(); peindre(); } }); } else vgP = null; }
+  return VG.find(c => couvre(c, b)) || VG.find(c => c.S < b.getNorth() && c.N > b.getSouth() && c.W < b.getEast() && c.E > b.getWest()) || null;
+}
+let peint = null;
+const terre = (y, x) => [[8e-4, 0], [-8e-4, 0], [0, 1.2e-3], [0, -1.2e-3]].every(d => { const q = [y + d[0], x + d[1]]; return !fin(q) || F.eau(q) < -8; });   // cœur des terres : pas de couleur. Une roche isolée reste en rouge
+function peindre() {   // toute la zone affichée ; près de la route (0,4 mille), exactement la marée retenue par la liste
+  const retire = () => { if (ov) map.removeLayer(ov); ov = peint = null; }; if (!MV.passe) return retire(); const n0 = note, g = grilleVue(); if (note !== n0) barre(); const k = mode(), S = k === "h" ? null : T[k].S, te = tir(), z = map.getZoom(), vue = map.getBounds(), t0 = Math.floor(Date.now() / 6e5) * 6e5 + MV.h * 36e5;
+  const cle = [z, te, k === "h" ? t0 : k, k !== "h" && T.re === null, F && fin(F.GOULET)].join("|"); if (peint && peint.cle === cle && peint.S === S && peint.g === g && peint.b.contains(vue)) return;
+  const vb = vue.pad(.3), a = map.project(vb.getNorthWest(), z), b = map.project(vb.getSouthEast(), z), W = Math.round(b.x - a.x), H = Math.round(b.y - a.y); if (W < 2 || H < 2) return retire();
+  const c = map.getCenter(), nm = map.project(c, z).distanceTo(map.project([c.lat + 1 / 60, c.lng], z)), R = Math.max(16, nm * .4), Q = [], X = []; let q0 = null;
+  for (const s of S || []) { const p = map.project(s.p, z), x = p.x - a.x, y = p.y - a.y; if (q0 && Math.hypot(x - q0.x, y - q0.y) < 4) { q0.h = Math.min(q0.h, s.h || 0); continue; } Q.push(q0 = { x, y, h:s.h || 0, ms:s.ms }); } for (const q of Q) if (q.x > -R && q.y > -R && q.x < W + R && q.y < H + R) X.push(q);
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d"), im = ctx.createImageData(W, H), px = im.data, rgb = COUL.map(k => [1, 3, 5].map(i => parseInt(k[0].slice(i, i + 2), 16))), B = 6, G = 24, r2 = (R + B) ** 2, la = new Float64Array(H), lo = new Float64Array(W), fy = new Uint8Array(H), fx = new Uint8Array(W);
+  for (let y = 0; y < H; y++) { la[y] = map.unproject([a.x, a.y + y + .5], z).lat; fy[y] = fin([la[y], -2.8]) ? 1 : 0; } for (let x = 0; x < W; x++) { lo[x] = map.unproject([a.x + x + .5, a.y], z).lng; fx[x] = fin([47.5, lo[x]]) ? 1 : 0; }
+  const NG = Math.ceil(W / G), M = new Float64Array(NG * Math.ceil(H / G)); for (let i = 0; i < M.length; i++) { const x = (i % NG + .5) * G, y = (Math.floor(i / NG) + .5) * G; let ms = t0, d2 = 1e18; for (const q of Q) { const d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d < d2) { d2 = d; ms = q.ms; } } const p = map.unproject([a.x + x, a.y + y], z); M[i] = mareeA([p.lat, p.lng], ms) || 0; }
   for (let by = 0; by < H; by += B) for (let bx = 0; bx < W; bx += B) {
-    const mx = bx + B / 2, my = by + B / 2; let d2 = r2, n = null; for (const q of Q) { const d = (q.x - mx) ** 2 + (q.y - my) ** 2; if (d < d2) { d2 = d; n = q; } } if (!n) continue; let h = n.h; const l2 = (Math.sqrt(d2) + 8) ** 2; for (const q of Q) if (q.h < h && (q.x - mx) ** 2 + (q.y - my) ** 2 < l2) h = q.h;   // route qui repasse au même endroit : la marée la plus basse compte
-    for (let y = by; y < Math.min(H, by + B); y++) for (let x = bx; x < Math.min(W, bx + B); x++) { if ((x - n.x) ** 2 + (y - n.y) ** 2 > R * R) continue; const f = fond([la[y], lo[x]]); if (f.terre && !f.f) continue; const k = rgb[classe(f.e == null ? null : f.e + h - te)], o = (y * W + x) * 4; px[o] = k[0]; px[o + 1] = k[1]; px[o + 2] = k[2]; px[o + 3] = 215; }
+    const mx = bx + B / 2, my = by + B / 2; let d2 = r2, n = null; for (const q of X) { const d = (q.x - mx) ** 2 + (q.y - my) ** 2; if (d < d2) { d2 = d; n = q; } } let h = 0; const hg = M[Math.floor(by / G) * NG + Math.floor(bx / G)]; if (n) { h = n.h; const l2 = (Math.sqrt(d2) + 8) ** 2; for (const q of X) if (q.h < h && (q.x - mx) ** 2 + (q.y - my) ** 2 < l2) h = q.h; }   // route qui repasse au même endroit : la marée la plus basse compte
+    for (let y = by; y < Math.min(H, by + B); y++) for (let x = bx; x < Math.min(W, bx + B); x++) {
+      const pres = n && (x - n.x) ** 2 + (y - n.y) ** 2 <= R * R; let e = null; if (fy[y] && fx[x]) { e = F.eau([la[y], lo[x]]); if (e < -8 && terre(la[y], lo[x])) continue; } else { let v = null; if (pres) { const f = fond([la[y], lo[x]]); v = f.e == null ? null : -f.e; } if (v == null && g) v = gSample(g, la[y], lo[x]); if (v != null) { if (v > 2) continue; e = -v; } else if (!pres) continue; }
+      const q = rgb[classe(e == null ? null : e + (pres ? h : hg) - te)], o = (y * W + x) * 4; px[o] = q[0]; px[o + 1] = q[1]; px[o + 2] = q[2]; px[o + 3] = 215; }
   }
   ctx.putImageData(im, 0, 0); if (!map.getPane("qp")) map.createPane("qp").style.zIndex = 253;   // sous la terre, qui n'est jamais colorée
-  ov = new L.CanvasOverlay(cv, [map.unproject([a.x, a.y + H], z), map.unproject([a.x + W, a.y], z)], { pane:"qp", interactive:false }).addTo(map); fini();
+  const vieux = ov, bo = L.latLngBounds(map.unproject([a.x, a.y + H], z), map.unproject([a.x + W, a.y], z)); ov = new L.CanvasOverlay(cv, bo, { pane:"qp", interactive:false }).addTo(map); peint = { cle, S, g, b:bo }; if (vieux) map.removeLayer(vieux);
 }
+let tH = 0; const heure = () => { barre(); clearTimeout(tH); tH = setTimeout(() => { calcule(); peindre(); }, 150); };
 
 // ---------- page « points où ça ne passe pas » ----------
 const box = document.createElement("div"); box.id = "qp"; box.hidden = true; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Où ça passe sur ma route"); document.body.appendChild(box); let avant = null;
@@ -7076,19 +7097,19 @@ function liste() { avant = document.activeElement; box.hidden = false; page(); b
 function fermer() { if (box.hidden) return; box.hidden = true; box.innerHTML = ""; if (avant && avant.isConnected) try { avant.focus({ preventScroll:true }); } catch (e) {} }
 box.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); fermer(); } });
 function carte(k, i) {   // vue en couleurs ; k, i : centrée sur un point de la liste
-  fermer(); if (ACCUEIL && ACCUEIL.ouvert) ACCUEIL.fermer(); const so = window.SORTIE && SORTIE.S.ouvert; if (so) SORTIE.volet("bas"); else { if (["fonds", "meteo", "fish", "social", "data", "ia", "account", "more", "dev"].includes(TAB)) goTab("navily"); if (isMobile()) sheetSet("closed"); } if (MV.open) MV.open(false); if (k) sens = k; mvSet("passe"); calcule(); barre(); reperes();
-  setTimeout(() => { map.invalidateSize({ pan:false }); const C = T && T[sens]; if (!C) return; if (k && C.L[i]) { map.setView(C.L[i].s.p, Math.max(15, map.getZoom()), { animate:false }); C.L[i].m.openPopup(); } else map.fitBounds(L.latLngBounds(C.S.map(s => s.p)), { animate:false, paddingTopLeft:[24, 210], paddingBottomRight:[24, 110] }); peindre(); }, 280);
+  fermer(); if (ACCUEIL && ACCUEIL.ouvert) ACCUEIL.fermer(); const so = window.SORTIE && SORTIE.S.ouvert; if (so) SORTIE.volet("bas"); else { if (["fonds", "meteo", "fish", "social", "data", "ia", "account", "more", "dev"].includes(TAB)) goTab("navily"); if (isMobile()) sheetSet("closed"); } if (MV.open) MV.open(false); if (k) sens = k; else if (sens === "h") sens = "al"; mvSet("passe"); calcule(); barre(); reperes();
+  setTimeout(() => { map.invalidateSize({ pan:false }); const C = mode() === "h" ? null : T[sens]; if (!C) return; if (k && C.L[i]) { map.setView(C.L[i].s.p, Math.max(15, map.getZoom()), { animate:false }); C.L[i].m.openPopup(); } else map.fitBounds(L.latLngBounds(C.S.map(s => s.p)), { animate:false, paddingTopLeft:[24, 270], paddingBottomRight:[24, 110] }); peindre(); }, 280);
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-qp]"); if (!b) return; const k = b.dataset.qp; if (k === "x") return fermer(); if (k === "liste") return liste(); if (k === "carte") return carte(); if (k === "sal" || k === "sre") { sens = k.slice(1); map.closePopup(); barre(); peindre(); reperes(); return; }
+  const b = e.target.closest("[data-qp]"); if (!b) return; const k = b.dataset.qp; if (k === "x") return fermer(); if (k === "liste") return liste(); if (k === "carte") return carte(); if (k === "sal" || k === "sre" || k === "sh") { sens = k.slice(1); map.closePopup(); mvBarre(); barre(); peindre(); reperes(); return; }
   if (k === "route") { fermer(); if (ACCUEIL && ACCUEIL.ouvert) ACCUEIL.fermer(); if (window.SORTIE && SORTIE.S.ouvert) SORTIE.fermer(); goTab("routage"); navShow(); return; } const m = /^(al|re)(\d+)$/.exec(k); if (m) carte(m[1], +m[2]);
 });
-function vue(on) { if (on) { if (!vue.lie) { vue.lie = true; map.on("moveend", peindre); } calcule(); } else sigT = T ? sigT : ""; barre(); peindre(); reperes(); }
-setInterval(() => { if (!document.hidden && (MV.passe || !box.hidden || TAB === "fonds" && PASS.kind === "route")) calcule(); }, 1000);   // la route, l'heure ou le bateau ont pu changer
-const reglages = () => `<p style="margin:0 0 6px">Couleurs autour de votre route, selon l'eau sous la quille à l'heure où vous passez : tirant d'eau de « Mon bateau », marée et 70 cm de marge.</p><button class="qp-go" style="margin:0" data-qp="liste">Liste des points où ça ne passe pas</button>`;
-return { liste, carte, contenu, calcule, vue, reglages, fermer, get T() { return T; }, get libre() { return !!T && !T.prevu; } };
+function vue(on) { if (on) { if (!vue.lie) { vue.lie = true; map.on("moveend", peindre); } if (F) F.charge().then(peindre); calcule(); } else sigT = T ? sigT : ""; barre(); peindre(); reperes(); }
+setInterval(() => { if (!document.hidden && (MV.passe || !box.hidden || TAB === "fonds" && PASS.kind === "route")) { calcule(); if (MV.passe) peindre(); } }, 1000);   // la route, l'heure ou le bateau ont pu changer
+const reglages = () => `<p style="margin:0 0 6px">Toute la carte en couleurs selon l'eau sous la quille : tirant d'eau de « Mon bateau », marée et 70 cm de marge. Avec une route, la marée est celle de l'heure où vous passez ; sinon, celle de la barre des heures.</p><button class="qp-go" style="margin:0" data-qp="liste">Liste des points où ça ne passe pas</button>`;
+return { liste, carte, contenu, calcule, vue, reglages, fermer, get T() { return T; }, heure, get libre() { return mode() === "h" || !T.prevu; } };
 })() : null;
-if (QP) MV_LIST.splice(3, 0, ["passe", "Ça passe ?", "sur ma route"]);
+if (QP) MV_LIST.splice(3, 0, ["passe", "Ça passe ?", "tirant d'eau et marée"]);
 </script>
 <!-- ======================= OÙ ÇA PASSE SUR MA ROUTE : fin ======================= -->
 <script>if (ACCUEIL) ACCUEIL.demarrer();</script><!-- à garder en dernier : l'appli s'ouvre toujours sur l'accueil -->
