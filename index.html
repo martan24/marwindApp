@@ -2094,7 +2094,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.26v";
+const APP_VERSION = "2026.12.26x";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -2126,7 +2126,7 @@ const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == n
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (KEEP_KEYS.includes(k)) keepSave(k, v); };
 // Comptes gardés en double : dans l'appli iPhone, iOS peut vider le stockage de la page ; on recopie donc les comptes
 // dans les « Préférences » natives (jamais effacées, sauf si on supprime l'appli). Sur le site : stockage persistant demandé.
-const KEEP_KEYS = ["marwind_users", "marwind_session", "marwind_seen", "marwind_tuto", "marwind_position_port"];
+const KEEP_KEYS = ["marwind_users", "marwind_session", "marwind_seen", "marwind_tuto", "marwind_position_port", "marwind_nuage"];
 const KEEP = (() => { try { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.registerPlugin ? C.registerPlugin("Preferences") : null; } catch (e) { return null; } })();
 function keepSave(k, v) { if (KEEP) KEEP.set({ key:k, value:JSON.stringify(v) }).catch(() => {}); }
 async function authKeepRestore() {
@@ -2624,7 +2624,7 @@ async function devClear(what) {
 }
 async function devExportAll() {
   const catches = []; for (const r of FISH.all) { const c = strip(r); c.photo = await blobData(r.photo); c.thumb = await blobData(r.thumb); catches.push(c); }
-  const ls = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k !== "marwind_key") ls[k] = localStorage.getItem(k); } } catch (e) {}
+  const ls = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k !== "marwind_key" && k !== "marwind_nuage") ls[k] = localStorage.getItem(k); } } catch (e) {}
   download("marwindapp-export-" + new Date().toISOString().slice(0, 10) + ".json", JSON.stringify({ app:"marwindapp-full", v:APP_VERSION, users:AUTH.users, catches, localStorage:ls }));
 }
 // ---- accueil au premier lancement ----
@@ -8233,7 +8233,7 @@ return { placer, lireCoord, lacher:() => { if (fini) { fini = null; fin(null); }
      Version complète : compte propriétaire (role « dev ») ou compte où un code promo a été activé. Ces comptes choisissent leur version dans « Mon compte ».
      - Fonctions sous cadenas : tableau VERROU (texte de la fiche) et TOUCHES (boutons qui y mènent).
      - Homme à la mer, alarme de mouillage, navigation et trace ne sont jamais bloqués.
-     - Tout se passe dans le navigateur : c'est un tri d'affichage, pas une protection. Avant de vendre, vérifier les droits sur un serveur.
+     - Compte en ligne : les droits viennent du serveur (bloc COMPTE EN LIGNE). Le tri se fait quand même dans le navigateur : c'est un affichage, pas une protection.
      - Le couper (tout ouvert à tous) : mettre VERSIONS_ACTIF à false. Changer PROMO.h retire l'accès donné par l'ancien code. -->
 <style>
   :root { --cad:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 34 34' fill='none' stroke='%23173C56' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='10.5' width='14' height='10' rx='2'/%3E%3Cpath d='M8 10.5V7.5a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E"); }
@@ -8278,7 +8278,7 @@ const PRIX = `<p class="pr-n"><b>L'abonnement n'est pas encore en vente.</b><br>
 const bas = plus => `${acces(compte()) ? `<button class="pr-1" data-pro="complet">Revenir à la version complète</button>` : `<button class="pr-1" data-pro="code">J'ai un code promo</button>`}${plus ? `<button data-pro="tout">Ce que l'abonnement ajoutera</button>` : ""}<button class="pr-0" data-pro="x">Plus tard</button>`;
 function peindre(h) { if (dlg.hidden) avant = document.activeElement; dlg.innerHTML = `<div>${h}</div>`; dlg.hidden = false; dlg.firstChild.scrollTop = 0; dlg.querySelector("button").focus({ preventScroll:true }); }
 function montrer(k) { const v = VERROU[k]; peindre(`<h2><i></i>${v[0]}</h2><p>${v[1]}</p>${PRIX}${bas(true)}`); }
-function tout() { peindre(`<h2>Version complète</h2>${PRIX}<h3>L'abonnement ajoutera</h3><ul>${Object.values(VERROU).map(v => `<li>${v[0]}</li>`).join("")}<li>Voyages et tours en plusieurs étapes</li><li>Carte marine du Shom (à venir)</li></ul><h3>Toujours gratuit</h3><ul><li>Homme à la mer et alarme de mouillage</li><li>Carte, position, navigation et trace</li><li>Météo toutes les 3 h et marées</li><li>Ports, mouillages et heures de passage</li><li>Carnet de pêche sur l'appareil</li></ul>${bas(false)}`); }
+function tout() { peindre(`<h2>Version complète</h2>${PRIX}<h3>L'abonnement ajoutera</h3><ul>${Object.values(VERROU).map(v => `<li>${v[0]}</li>`).join("")}<li>Voyages et tours en plusieurs étapes</li><li>Carte marine du Shom (à venir)</li></ul><h3>Toujours gratuit</h3><ul><li>Homme à la mer et alarme de mouillage</li><li>Carte, position, navigation et trace</li><li>Météo toutes les 3 h et marées</li><li>Ports, mouillages et heures de passage</li><li>Carnet de pêche</li></ul>${bas(false)}`); }
 function fermer() { if (dlg.hidden) return; dlg.hidden = true; dlg.innerHTML = ""; if (avant && avant.isConnected) try { avant.focus({ preventScroll:true }); } catch (e) {} }
 function versCompte() { fermer(); if (ACCUEIL && ACCUEIL.ouvert) ACCUEIL.fermer(); if (window.SORTIE && SORTIE.S.ouvert) SORTIE.fermer(); if (!compte()) AUTH.mode = "reg"; goTab("account"); navShow(); }
 dlg.addEventListener("click", e => { if (e.target === dlg) return fermer(); const b = e.target.closest("[data-pro]"); if (!b) return; const k = b.dataset.pro; if (k === "tout") tout(); else if (k === "code") versCompte(); else if (k === "complet") { fermer(); choisir("complet"); } else fermer(); });
@@ -8322,6 +8322,7 @@ async function empreinte(code) {
 }
 async function activer(code) {
   const u = compte(); if (!u) throw new Error("Connectez-vous d'abord."); if (!code.trim()) throw new Error("Entrez votre code.");
+  if (window.NUAGE && NUAGE.lie(u)) { if (!await NUAGE.code(code)) throw new Error("Code incorrect."); delete u.vue; lsSet("marwind_users", AUTH.users); return maj(); }   // compte en ligne : c'est le serveur qui vérifie
   if (await empreinte(code) !== PROMO.h) throw new Error("Code incorrect."); u.pro = ID; delete u.vue; lsSet("marwind_users", AUTH.users); maj();
 }
 function choisir(v) { const u = compte(); if (!acces(u)) return; u.vue = v === "gratuit" ? "gratuit" : "complet"; lsSet("marwind_users", AUTH.users); maj(); if (TAB === "account") accountUi(); flashBanner(v === "gratuit" ? "Version gratuite affichée" : "✅ Version complète affichée"); }
@@ -8348,10 +8349,245 @@ maj();
 // accueil : étiquette de version à côté de l'heure, et case « Version complète » sur la dernière ligne
 const etiquette = () => gratuit() || acces(compte()) ? `<button class="ac-v" data-k="account" aria-label="Version ${gratuit() ? "gratuite" : "complète"}, ouvrir mon compte">${gratuit() ? "Gratuit" : "Complet"}</button>` : "";
 const tuile = n => gratuit() ? `<button class="ac-t ac-pro" style="grid-column:span ${3 - n % 3}" onclick="PRO.tout()"><span>Version complète</span>${n % 3 === 2 ? "" : "<small>Voir ce que l'abonnement ajoutera</small>"}</button>` : "";
-return { montrer, tout, choisir, etiquette, tuile, get gratuit() { return gratuit(); } };
+function droits(u, pro) { if (pro) u.pro = ID; else delete u.pro; }   // droits donnés par le serveur (compte en ligne)
+return { montrer, tout, choisir, etiquette, tuile, droits, get gratuit() { return gratuit(); } };
 })() : null;
 </script>
 <!-- ======================= VERSION GRATUITE / COMPLÈTE : fin ======================= -->
+<!-- ======================= COMPTE EN LIGNE : début =======================
+     Un même compte (e-mail et mot de passe) sur tous les appareils, gardé dans une base Supabase en Europe. Base à créer avec supabase-comptes.sql.
+     - Part en ligne : profil, port d'attache, bateau, barre et réglages de passage, traces GPS, prises et leurs photos. Rien d'autre.
+     - L'appareil reste la référence : l'appli marche sans réseau et sans compte, les échanges se font quand le réseau est là.
+     - Rien n'est effacé parce qu'il manque : une suppression n'est envoyée que si l'utilisateur a supprimé. Au premier raccordement d'un appareil, prises et
+       traces s'additionnent ; pour un réglage différent, celui du compte gagne et l'ancien est gardé dans « marwind_avant_nuage ».
+     - Le couper : vider NUAGE_BASE.url. Les comptes redeviennent ceux de l'appareil. -->
+<style>
+  #nuCarte p { font-size:13px; line-height:1.45; margin:6px 0; } #nuCarte .nu-e { color:#A8402D; } body.dk #nuCarte .nu-e { color:#F0A08E; }
+  .nu-l { display:block; width:100%; min-height:44px; margin-top:4px; border:0; background:none; color:inherit; font:600 14px Inter,system-ui,sans-serif; text-decoration:underline; cursor:pointer; }
+</style>
+<script>
+"use strict";
+const NUAGE_BASE = { url:"https://perekdrhqarizkrdkvvk.supabase.co", key:"sb_publishable_18ooKQTuMTa1AxLau-rinA_i-TtU9zx" };   // adresse du projet et clé publique (« publishable ») ; jamais la clé secrète
+window.NUAGE = NUAGE_BASE.url ? (() => {
+const B = NUAGE_BASE.url.replace(/\/+$/, ""), SITE = "https://martan24.github.io/marwindApp/", CLE = "marwind_nuage", ETAT = "marwind_nuage_etat", AVANT = "marwind_avant_nuage", PORTV = "marwind_position_port";
+const ENVOI = "Seront gardés en ligne, sur un serveur en Europe : votre e-mail, votre profil, votre bateau, votre port d'attache, vos traces GPS et votre carnet de pêche avec ses photos. Les autres utilisateurs ne les voient pas, et vous pouvez tout supprimer.";
+let mdp = null, msg = "", occupe = null, fin = 0, erreur = "", minut = null, horsFile = 0;   // mdp : gardé en mémoire le temps de confirmer l'e-mail, jamais écrit
+
+// ---------- échanges avec le serveur ----------
+const DIT = { invalid_credentials:"E-mail ou mot de passe incorrect.", email_not_confirmed:"Votre e-mail n'est pas encore confirmé : ouvrez le message reçu et touchez le lien.", weak_password:"Mot de passe trop simple : choisissez-en un plus long.", over_email_send_rate_limit:"Trop d'e-mails envoyés : réessayez dans une heure.", over_request_rate_limit:"Trop d'essais : réessayez dans quelques minutes.",
+  email_address_not_authorized:"Les comptes en ligne ne sont pas encore ouverts à tous.", signup_disabled:"Les comptes en ligne ne sont pas encore ouverts à tous.", same_password:"C'est déjà votre mot de passe actuel." };
+async function appel(chemin, o = {}, jeton) {
+  let r; try { r = await fetch(B + chemin, { method:o.m || "GET", signal:AbortSignal.timeout ? AbortSignal.timeout(o.long ? 60000 : 20000) : undefined, headers:Object.assign({ apikey:NUAGE_BASE.key }, jeton ? { Authorization:"Bearer " + jeton } : {}, o.b !== undefined && !o.brut ? { "Content-Type":"application/json" } : {}, o.h), body:o.b === undefined ? undefined : o.brut ? o.b : JSON.stringify(o.b) }); }
+  catch (e) { throw Object.assign(new Error("Pas de réseau, ou serveur indisponible. Réessayez plus tard."), { reseau:true }); }
+  if (r.ok) { if (o.blob) return r.blob(); const t = await r.text(); return t ? JSON.parse(t) : null; }
+  let j = {}; try { j = await r.json(); } catch (e) {} const c = j.error_code || j.code || "";
+  throw Object.assign(new Error(DIT[c] || (r.status >= 500 ? "Serveur indisponible. Réessayez plus tard." : r.status === 429 ? DIT.over_request_rate_limit : "Le serveur a refusé la demande (" + r.status + ").")), { code:c, status:r.status, reseau:r.status >= 500, detail:j.message || j.msg || "" });
+}
+const session = () => lsGet(CLE, null), lie = u => !!(u && u.nuage), actif = () => { const s = session(), u = authUser(); return s && u && u.nuage === s.uid ? s : null; };
+const garde = r => { const s = { uid:r.user.id, at:r.access_token, rt:r.refresh_token, exp:Date.now() + (r.expires_in || 3600) * 1000 }; lsSet(CLE, s); return s; };
+const seul = f => navigator.locks ? navigator.locks.request("marwind-nuage", f) : f();   // deux onglets ne renouvellent pas la session en même temps
+async function jeton() {
+  const s = actif(); if (!s) throw Object.assign(new Error("Reconnectez-vous."), { session:true }); if (s.exp - Date.now() > 60000) return s.at;
+  return seul(async () => {
+    const t = actif(); if (!t) throw Object.assign(new Error("Reconnectez-vous."), { session:true }); if (t.exp - Date.now() > 60000) return t.at;
+    try { const r = await appel("/auth/v1/token?grant_type=refresh_token", { m:"POST", b:{ refresh_token:t.rt } }); const x = actif(); if (!x || x.uid !== t.uid) throw Object.assign(new Error("Reconnectez-vous."), { session:true }); return garde(r).at; }
+    catch (e) { if (!e.reseau && !e.session && (e.status === 400 || e.status === 401 || e.status === 403)) { lsSet(CLE, null); throw Object.assign(new Error("Reconnectez-vous."), { session:true }); } throw e; }
+  });
+}
+const rest = async (c, o) => appel(c, o, await jeton());
+
+// ---------- connexion ----------
+const mail = e => (e || "").trim().toLowerCase();
+const entrer = (email, pw) => appel("/auth/v1/token?grant_type=password", { m:"POST", b:{ email:mail(email), password:pw } });
+async function relier(email, pw, nom) {   // rend « ok » ou « attente » (e-mail à confirmer) ; crée le compte en ligne s'il n'existe pas
+  try { await ouvrir(await entrer(email, pw), pw); return "ok"; } catch (e) { if (e.code !== "invalid_credentials") throw e; }
+  let r; try { r = await appel("/auth/v1/signup?redirect_to=" + encodeURIComponent(SITE), { m:"POST", b:{ email:mail(email), password:pw, data:{ nom } } }); } catch (e) { if (e.code === "user_already_exists" || e.code === "email_exists") r = { identities:[] }; else throw e; }
+  if (r.access_token) { await ouvrir(r, pw); return "ok"; }
+  const q = r.user || r; if (q.identities && !q.identities.length) throw Object.assign(new Error("Un compte en ligne existe déjà avec cet e-mail, mais ce n'est pas le bon mot de passe."), { code:"existe" });
+  return "attente";
+}
+async function ouvrir(r, pw) {   // la session est bonne : on retrouve ou on crée ce compte sur l'appareil
+  const id = r.user.id, em = mail(r.user.email); let u = AUTH.users.find(x => x.nuage === id) || AUTH.users.find(x => mail(x.email) === em), neuf = !u;
+  if (neuf) { u = { id:"c" + id, name:(r.user.user_metadata || {}).nom || em.split("@")[0].replace(/[._-]+/g, " "), email:em, role:"user", created:Date.now(), prefs:{ boat:"", draft:BATHY.draft, home:"", base:"uni" } }; AUTH.users.push(u); }
+  u.nuage = id; u.email = em; delete u.attente; if (pw) { u.salt = toHex(crypto.getRandomValues(new Uint8Array(12))); const h = await hashPw(pw, u.salt); u.alg = h.alg; u.h = h.h; }
+  garde(r); lsSet("marwind_users", AUTH.users); mdp = null; msg = ""; erreur = ""; await authStart(u.id, neuf); bientot(0);
+}
+const _entrer = authLogin, _creer = authRegister, _sortir = authLogout, _dev = devCodeOk;
+authLogin = async function (email, pw) {
+  let r; try { r = await entrer(email, pw || ""); }
+  catch (e) {
+    const u = AUTH.users.find(x => mail(x.email) === mail(email));
+    if (u && u.h && (e.reseau || !u.nuage)) return _entrer(email, pw);   // sans réseau, ou compte resté sur cet appareil
+    if (e.code === "invalid_credentials") throw new Error("E-mail ou mot de passe incorrect. Pas encore de compte ? Touchez « Créer un compte »."); throw e;
+  }
+  await ouvrir(r, pw);
+};
+authRegister = async function (nom, email, pw, code) {
+  nom = (nom || "").trim(); const em = mail(email), bon = nom.length > 1 && /^\S+@\S+\.\S+$/.test(em) && (pw || "").length > 7 && !AUTH.users.find(x => mail(x.email) === em); let r = "", pb = null;
+  if (bon) try { r = await relier(em, pw, nom); } catch (e) { if (e.code === "existe" || e.code === "weak_password") throw e; pb = e; }
+  if (r === "ok") return authUser();
+  const u = await _creer(nom, email, pw, code); if (r === "attente") { u.attente = 1; mdp = pw; lsSet("marwind_users", AUTH.users); } else if (pb) msg = pb.message + " Votre compte marche déjà sur cet appareil.";
+  return u;
+};
+authLogout = function () {
+  const s = actif(); mdp = null; msg = ""; erreur = ""; if (s) { lsSet(CLE, null); appel("/auth/v1/logout?scope=local", { m:"POST" }, s.at).catch(() => {}); }
+  _sortir();
+};
+devCodeOk = async function (c) { const u = authUser(); if (!lie(u)) return _dev(c); try { await code(c); } catch (e) { return false; } return u.role === "dev"; };
+async function code(c) { let ok; try { ok = await rest("/rest/v1/rpc/activer_code", { m:"POST", b:{ p_code:c } }); } catch (e) { throw /essais/.test(e.detail || "") ? new Error("Trop d'essais : réessayez dans une heure.") : e; } if (ok) await droits(); return ok; }
+async function droits() {
+  const u = authUser(), L = await rest("/rest/v1/droits?select=role,pro"), d = L[0] || {}; if (u !== authUser() || !lie(u)) return;
+  const a = u.role + !!u.pro; u.role = d.role === "dev" ? "dev" : "user"; if (window.PRO) PRO.droits(u, !!d.pro); if (a !== u.role + !!u.pro) { lsSet("marwind_users", AUTH.users); authChrome(); if (TAB === "account") accountUi(); }
+}
+
+// ---------- ce qui est sur l'appareil, sous la même forme que dans la base ----------
+const plat = v => JSON.parse(JSON.stringify(v === undefined ? null : v)), trie = v => Array.isArray(v) ? v.map(trie) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map(k => [k, trie(v[k])])) : v;
+function somme(v) { const t = JSON.stringify(trie(v)); let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); }
+const FAVS0 = JSON.stringify(["navily", "routage", "meteo", "anc"]), TIRANT0 = 1.8;
+// chaque réglage : lire (null si rien), poser (valeur du compte), et ce qui compte comme « pas encore réglé » au premier raccordement
+const REGL = {
+  profil:{ lire:u => { const p = u.prefs || {}; return { nom:u.name, boat:p.boat || "", draft:p.draft || null, base:p.base || "uni" }; },
+    poser:(v, u) => { if (v.nom) u.name = v.nom; u.prefs = Object.assign({}, u.prefs, { boat:v.boat || "", base:v.base || "uni" }, v.draft ? { draft:v.draft } : {}); lsSet("marwind_users", AUTH.users); authApplyPrefs(u); if (BATHY.on) try { bathyBuild(); } catch (e) {} authChrome(); },
+    unir:(l, r) => { const o = Object.assign({}, l); for (const k in r) if (r[k] && !(k === "draft" && r[k] === TIRANT0) && !(k === "base" && r[k] === "uni")) o[k] = r[k]; return o; } },
+  port:{ lire:u => { const p = lsGet(PORTV, null), h = (u.prefs || {}).home || ""; return p || h ? { p:p || null, h:p ? "" : h } : null; },
+    poser:(v, u) => { v = v || {}; u.prefs = Object.assign({}, u.prefs, { home:v.h || "" }); lsSet("marwind_users", AUTH.users); lsSet(PORTV, v.p || null); if (window.SORTIE) SORTIE.port.relire(); } },
+  bateau:{ lire:() => lsGet("marwind_bateau", null), poser:v => { if (!v) return; lsSet("marwind_bateau", v); if (typeof RV !== "undefined" && RV) RV.b = v; } },
+  barre:{ lire:() => { const v = lsGet("marwind_favs", null); return v && JSON.stringify(v) !== FAVS0 ? v : null; }, poser:v => { FAVS = (v || JSON.parse(FAVS0)).filter(x => ALLTABS[x]).slice(0, FAV_MAX); favsSave(); navBuild(); } },
+  passages:{ lire:() => { const u = lsGet("marwind_pass", null) || {}, m = lsGet("marwind_pilot", null); return Object.keys(u).length || m != null ? { u, m } : null; }, poser:v => { if (!v) return; PASS.user = v.u || {}; passSave(); if (v.m != null) { BATHY.pilot = v.m; lsSet("marwind_pilot", v.m); } } }
+};
+const TS = new WeakMap(), traceDe = t => { const o = Object.assign({}, t); delete o.uid; return o; }, prises = u => (FISH.all || []).filter(r => r.uid === u.id);
+const taille = (r, k) => r[k] ? r[k].size : (r.phm || {})[k] || 0, priseDe = r => { const o = strip(r), p = taille(r, "photo"), t = taille(r, "thumb"); ["uid", "photo", "thumb", "phm"].forEach(k => delete o[k]); if (p || t) o.ph = { photo:p, thumb:t }; return plat(o); };
+const bonne = c => /^(reglage|trace|prise):[A-Za-z0-9_-]{1,60}$/.test(c);
+function inventaire(u, uid) {
+  const M = new Map(), met = (c, d, s) => { if (bonne(c)) M.set(c, { d, s:s || somme(d) }); };
+  for (const k in REGL) met("reglage:" + k, plat(REGL[k].lire(u)));
+  for (const t of TRK.list) if (!t.uid || t.uid === uid) { let s = TS.get(t); const d = traceDe(t); if (!s) TS.set(t, s = somme(d)); met("trace:" + t.id, d, s); }
+  for (const r of prises(u)) met("prise:" + r.id, priseDe(r));
+  return M;
+}
+const lireEtat = uid => { const e = lsGet(ETAT, null); return e && e.uid === uid ? e : { uid, cur:0, h:{}, sup:[], ph:{}, autre:!!(e && e.uid) }; };
+const ecrit = E => { E.sup = lireEtat(E.uid).sup; lsSet(ETAT, E); }, NUL = somme(null);
+
+// ---------- synchronisation : recevoir, puis envoyer ----------
+async function passe() {
+  const s = actif(); if (!s) return; const u = authUser(), uid = s.uid, meme = () => { const x = actif(); if (!x || x.uid !== uid) throw Object.assign(new Error("compte changé"), { session:true, muet:true }); };
+  if (!FISH.ready) return bientot(1500); await jeton(); await droits(); meme();
+  let E = lireEtat(uid); const sait = p => Object.keys(E.h).some(c => c.startsWith(p));
+  // stockage vidé par le téléphone : on redemande tout au serveur au lieu de croire à une suppression
+  if (sait("prise:") && !prises(u).length || sait("trace:") && lsGet("marwind_tracks", null) === null) { E.cur = 0; for (const c in E.h) if (!c.startsWith("reglage:")) delete E.h[c]; E.ph = {}; }
+  let M = inventaire(u, uid), change = false;
+  if (E.autre) { for (const [c, x] of M) if (c.startsWith("reglage:") && c !== "reglage:profil") E.h[c] = x.s; for (const t of TRK.list) if (!t.uid) t.uid = "autre"; trkSave(); M = inventaire(u, uid); E.autre = false; }   // l'appareil servait à un autre compte : ses réglages et ses traces ne passent pas dans celui-ci
+  for (;;) {
+    const L = await rest(`/rest/v1/elements?select=cle,donnees,supprime,rev&user_id=eq.${uid}&rev=gt.${E.cur}&order=rev.asc&limit=100`, { long:true }); meme();
+    for (const x of L) { const i = x.cle.indexOf(":"), t = x.cle.slice(0, i), id = x.cle.slice(i + 1), l = M.get(x.cle), b = E.h[x.cle], sr = x.supprime ? null : somme(x.donnees); if (E.sup.includes(x.cle)) continue;
+      if (l && l.s === sr) { E.h[x.cle] = sr; if (t === "prise" && x.donnees.ph) E.ph[id] = sigPh(x.donnees); continue; }
+      const touche = l && b !== undefined && l.s !== b;   // modifié ici depuis le dernier échange : la version d'ici partira
+      if (t === "reglage") { const R = REGL[id]; if (!R || touche || x.supprime) { if (R && !x.supprime) E.h[x.cle] = sr; continue; } let v = x.donnees; if (b === undefined && l) { if (v === null) { E.h[x.cle] = NUL; continue; } const f = R.unir ? R.unir(l.d, v) : v; if (l.s !== NUL && somme(f) !== l.s) reserve(id, l.d); v = f; } R.poser(v, u); E.h[x.cle] = sr; change = true; }
+      else if (t === "trace") {
+        if (x.supprime) { if (!touche) { TRK.list = TRK.list.filter(q => q.id !== id); change = true; } delete E.h[x.cle]; continue; }
+        E.h[x.cle] = sr; if (touche) continue; TRK.list = TRK.list.filter(q => q.id !== id).concat(Object.assign({}, x.donnees, { uid })).sort((a, q) => q.t0 - a.t0); change = true;
+      } else if (t === "prise") {
+        if (x.supprime) { if (!touche && l) { await _fDel(id); FISH.all = FISH.all.filter(q => q.id !== id); change = true; } delete E.h[x.cle]; delete E.ph[id]; continue; }
+        if (touche) { E.h[x.cle] = sr; continue; } await recevoir(x.donnees, u); meme(); E.h[x.cle] = sr; E.ph[id] = sigPh(x.donnees); change = true;
+      } }
+    if (L.length) { E.cur = L[L.length - 1].rev; if (change) trkSave(); ecrit(E); } if (L.length < 100) break;
+  }
+  if (change) montrer();
+  // envoi : suppressions demandées, puis ce qui a changé ici
+  const pris = lireEtat(uid).sup, P = pris.map(cle => ({ cle, supprime:true, donnees:null })); let N = 0; M = inventaire(u, uid);
+  for (const c of pris) if (c.startsWith("prise:")) await rest("/storage/v1/object/prises", { m:"DELETE", b:{ prefixes:["photo", "thumb"].map(k => chemin(uid, c.slice(6), k)) } });
+  for (const [c, x] of M) { if (x.s === E.h[c] || E.h[c] === undefined && x.s === NUL || pris.includes(c)) continue; if (c.startsWith("prise:")) await photos(c.slice(6), u, uid, E); meme(); P.push({ cle:c, supprime:false, donnees:x.d, s:x.s }); }
+  while (P.length) {
+    const lot = []; let n = 0; while (P.length && lot.length < 40 && n < 8e5) { const x = P.shift(); n += JSON.stringify(x.donnees).length; lot.push(x); }
+    await rest("/rest/v1/elements?on_conflict=user_id,cle", { m:"POST", long:true, h:{ Prefer:"resolution=merge-duplicates,return=minimal" }, b:lot.map(x => ({ user_id:uid, cle:x.cle, donnees:x.donnees, supprime:x.supprime })) }); meme();
+    for (const x of lot) if (x.supprime) delete E.h[x.cle]; else E.h[x.cle] = x.s; E.sup = lireEtat(uid).sup.filter(c => !lot.some(x => x.supprime && x.cle === c)); lsSet(ETAT, E); N += lot.length;
+  }
+  for (const t of TRK.list) if (!t.uid) { t.uid = uid; N++; } if (N) trkSave(); ecrit(E);
+}
+const chemin = (uid, id, k) => `${uid}/${id}-${k}.jpg`, sigPh = d => d.ph ? d.ph.photo + "/" + d.ph.thumb : "0/0";
+function reserve(k, v) { const a = lsGet(AVANT, []); a.unshift({ le:Date.now(), k, v }); lsSet(AVANT, a.slice(0, 20)); }
+async function recevoir(d, u) {
+  const o = Object.assign({}, d), ph = o.ph || {}, la = FISH.all.find(r => r.id === o.id && r.uid === u.id), phm = {}; delete o.ph; o.uid = u.id;
+  for (const k of ["photo", "thumb"]) { o[k] = null; if (!ph[k]) continue; if (la && la[k] && la[k].size === ph[k]) { o[k] = la[k]; continue; } try { o[k] = await rest("/storage/v1/object/authenticated/prises/" + chemin(u.nuage, o.id, k), { blob:true, long:true }); } catch (e) { if (e.reseau || e.session) throw e; } if (!o[k] || o[k].size !== ph[k]) phm[k] = ph[k]; if (o[k] && o[k].size !== ph[k]) o[k] = null; }
+  if (Object.keys(phm).length) o.phm = phm; await _fPut(o); FISH.all = FISH.all.filter(r => r.id !== o.id).concat(o); for (const k of ["photo", "thumb"]) delete FISH.urls[o.id + k];
+}
+async function photos(id, u, uid, E) {
+  const r = FISH.all.find(q => q.id === id && q.uid === u.id), s = sigPh(priseDe(r)); if (E.ph[id] === s) return;
+  for (const k of ["photo", "thumb"]) if (r[k]) await rest("/storage/v1/object/prises/" + chemin(uid, id, k), { m:"POST", brut:true, long:true, b:r[k], h:{ "x-upsert":"true", "Content-Type":"image/jpeg" } });
+  E.ph[id] = s;
+}
+function montrer() {   // sans déranger une saisie en cours
+  FISH.list = FISH.all.filter(r => (r.uid || "guest") === authUid()).sort((a, b) => b.ts - a.ts); fishMarkers();
+  if (TAB === "fish" && !FISH.draft && !FISH.view) fishUi(); else if (TAB === "account" && !document.querySelector("#panel :is(input, select):focus")) accountUi(); else if (TAB === "routage") renderPanel();
+}
+function synchro() {
+  if (occupe) return occupe; if (!actif() || DEV.offline || navigator.onLine === false) return Promise.resolve();
+  occupe = passe().then(() => { fin = Date.now(); erreur = ""; }).catch(e => { if (!e.muet) erreur = e.message || String(e); if (!e.reseau && !e.session) DEV.log.unshift({ t:Date.now(), m:"compte en ligne : " + (e.message || e) + " " + (e.detail || ""), w:"" }); }).finally(() => { occupe = null; carteMaj(); }); carteMaj(); return occupe;
+}
+function bientot(ms = 3000) { clearTimeout(minut); minut = setTimeout(synchro, ms); }
+// suppressions voulues par l'utilisateur
+function supprime(c) { const u = authUser(); if (!lie(u) || horsFile || !bonne(c)) return; const E = lireEtat(u.nuage); if (!E.sup.includes(c)) E.sup.push(c); lsSet(ETAT, E); bientot(); }
+const _fPut = fPut, _fDel = fDelRec, _trkS = trkSave, _trkD = trkDel;
+fPut = async function (r) { await _fPut(r); bientot(); }; trkSave = function () { _trkS(); if (!occupe) bientot(); };
+fDelRec = async function (id) { const r = (FISH.all || []).find(x => x.id === id), u = authUser(); await _fDel(id); if (r && u && r.uid === u.id) supprime("prise:" + id); };
+trkDel = function (id) { const t = TRK.list.find(x => x.id === id), u = authUser(); if (t && u && (!t.uid || t.uid === u.nuage)) supprime("trace:" + id); _trkD(id); };
+
+// ---------- écrans ----------
+const quand = () => { const m = Math.round((Date.now() - fin) / 6e4); return m < 1 ? "à l'instant" : m < 60 ? "il y a " + m + " min" : "à " + new Date(fin).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }); };
+function carteHtml(u) {
+  const pb = t => t ? `<p class="nu-e" role="alert">${esc(t)}</p>` : "", form = (t, b) => `<form id="nuF"><label class="flab" for="nuP">${t}</label><input id="nuP" type="password" autocomplete="current-password"><button class="btn" type="submit" style="margin-top:8px">${b}</button></form><button class="nu-l" type="button" id="nuO">Mot de passe oublié ?</button>`;
+  if (actif()) return `<h3>Sur tous mes appareils</h3><p>Connectez-vous avec le même e-mail sur votre téléphone et votre ordinateur : vous y retrouvez votre bateau, votre port d'attache, vos traces et votre carnet.</p><p role="status" class="muted">${occupe ? "Mise à jour en cours…" : fin ? "À jour, " + quand() + "." : navigator.onLine === false ? "Sans réseau : la mise à jour se fera au retour du réseau." : ""}</p>${pb(erreur)}<button class="btn" type="button" id="nuS" ${occupe ? "disabled" : ""}>Mettre à jour maintenant</button>`;
+  if (lie(u)) return `<h3>Sur tous mes appareils</h3><p>Entrez votre mot de passe pour reprendre la mise à jour. Vos données sont toujours sur cet appareil.</p>${pb(msg)}${form("Mot de passe", "Me reconnecter")}`;
+  if (u.attente) return `<h3>Confirmez votre e-mail</h3><p>Un message a été envoyé à <b>${esc(u.email)}</b>. Touchez le lien qu'il contient, puis revenez ici. Pensez aux courriers indésirables.</p>${pb(msg)}${mdp ? `<button class="btn" type="button" id="nuC">J'ai confirmé mon e-mail</button>` : form("Mot de passe", "J'ai confirmé mon e-mail")}`;
+  return `<h3>Retrouver mon compte partout</h3><p>Ce compte n'existe que sur cet appareil. Mettez-le en ligne pour l'ouvrir aussi sur votre téléphone ou votre ordinateur.</p><p class="muted">${ENVOI}</p>${pb(msg)}${form("Mot de passe (8 caractères minimum)", "Mettre mon compte en ligne")}`;
+}
+function carteMaj() { const c = document.getElementById("nuCarte"), u = authUser(); if (!c || !u || c.contains(document.activeElement) && document.activeElement.id === "nuP") return; c.innerHTML = carteHtml(u); brancher(u); }
+function brancher(u) {
+  const q = i => document.getElementById(i), f = q("nuF"), va = async pw => {
+    msg = ""; try { if (pw.length < 8) throw new Error("Mot de passe : 8 caractères minimum."); const r = await relier(u.email, pw, u.name); if (r === "attente") { if (u.attente) msg = "Pas encore confirmé : ouvrez le message reçu et touchez le lien."; u.attente = 1; mdp = pw; lsSet("marwind_users", AUTH.users); } else return flashBanner("✅ Compte en ligne : vos données arrivent"); }
+    catch (e) { msg = e.message; if (e.code === "email_not_confirmed") { u.attente = 1; mdp = pw; lsSet("marwind_users", AUTH.users); } } if (document.activeElement) document.activeElement.blur(); carteMaj();
+  };
+  if (f) f.onsubmit = e => { e.preventDefault(); const b = f.querySelector("button"); b.disabled = true; va(q("nuP").value); };
+  if (q("nuC")) q("nuC").onclick = e => { e.target.disabled = true; va(mdp); }; if (q("nuS")) q("nuS").onclick = () => synchro(); if (q("nuO")) q("nuO").onclick = () => oubli(u.email, t => { msg = t; carteMaj(); });
+}
+async function oubli(email, dit) {
+  if (!/^\S+@\S+\.\S+$/.test(mail(email))) return dit("Écrivez d'abord votre e-mail."); try { await appel("/auth/v1/recover?redirect_to=" + encodeURIComponent(SITE), { m:"POST", b:{ email:mail(email) } }); dit("Si un compte en ligne existe avec cet e-mail, un message vient de partir : touchez son lien pour choisir un nouveau mot de passe."); } catch (e) { dit(e.message); }
+}
+{ const _c = accountUi; accountUi = function () {
+  _c(); if (TAB !== "account") return; const u = authUser();
+  if (!u) { const f = document.getElementById("aForm"); if (!f) return; if (AUTH.mode === "reg") f.insertAdjacentHTML("beforeend", `<p class="muted" style="font-size:12px;line-height:1.45;margin:10px 0 0">${ENVOI}</p>`); else { f.insertAdjacentHTML("beforeend", `<button class="nu-l" type="button" id="aOubli">Mot de passe oublié ?</button>`); document.getElementById("aOubli").onclick = () => oubli($("#aMail").value, t => { $("#aErr").textContent = t; }); } return; }
+  const c = document.querySelector("#panel .card"); if (!c) return; c.insertAdjacentHTML("afterend", `<div class="card" id="nuCarte">${carteHtml(u)}</div>`); brancher(u);
+  const d = document.getElementById("uDel"); if (d && lie(u)) d.onclick = () => effacer(u); const e = $("#pSave"), h = e && e.onclick; if (h) e.onclick = () => { h(); bientot(); };
+}; }
+async function effacer(u) {
+  if (!actif()) { flashBanner("⚠️ Reconnectez-vous d'abord, pour supprimer aussi le compte en ligne"); return; }
+  if (!confirm("Supprimer définitivement ce compte, en ligne et sur cet appareil, avec ses traces, ses prises et ses photos ?")) return;
+  try {
+    if (occupe) await occupe; clearTimeout(minut); horsFile++;
+    for (;;) { const L = await rest("/storage/v1/object/list/prises", { m:"POST", b:{ prefix:u.nuage, limit:100, offset:0 } }); if (!L.length) break; await rest("/storage/v1/object/prises", { m:"DELETE", b:{ prefixes:L.map(x => u.nuage + "/" + x.name) } }); }
+    await rest("/rest/v1/rpc/supprimer_mon_compte", { m:"POST", b:{} });
+    for (const r of prises(u)) await _fDel(r.id).catch(() => {}); FISH.all = FISH.all.filter(r => r.uid !== u.id); TRK.list = TRK.list.filter(t => t.uid !== u.nuage); _trkS();
+    AUTH.users = AUTH.users.filter(x => x !== u); lsSet("marwind_users", AUTH.users); lsSet(CLE, null); try { localStorage.removeItem(ETAT); localStorage.removeItem(AVANT); } catch (e) {} _sortir(); flashBanner("Compte supprimé");
+  } catch (e) { flashBanner("⚠️ Suppression impossible : " + e.message); } finally { horsFile--; }
+}
+// retour d'un lien reçu par e-mail. La session du lien n'ouvre jamais le compte ici : un lien piégé ferait envoyer les données de l'appareil dans le compte d'un autre.
+{ const h = new URLSearchParams(location.hash.slice(1)), at = h.get("access_token"), type = h.get("type");
+  if (at || h.get("error_code")) {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    const d = document.createElement("div"); d.id = "nuLien"; d.style.cssText = "position:fixed;inset:0;z-index:5200;background:rgba(11,34,51,.62);display:flex;align-items:center;justify-content:center;padding:16px"; const carte = t => { d.innerHTML = `<div class="card" role="dialog" aria-modal="true" style="max-width:420px;width:100%;margin:0">${t}</div>`; };
+    const ok = () => { d.remove(); if (!authUser()) { AUTH.mode = "log"; if (ACCUEIL && ACCUEIL.ouvert) ACCUEIL.fermer(); goTab("account"); navShow(); } }, fini = (t, p) => { carte(`<h3>${t}</h3><p>${p}</p><button class="btn" type="button">Continuer</button>`); d.querySelector("button").onclick = ok; };
+    if (!at) fini("Lien expiré", "Ce lien ne marche plus ou a déjà servi. Si vous veniez confirmer votre e-mail, essayez simplement de vous connecter."); else if (type !== "recovery") fini("E-mail confirmé", "Retournez dans l'appli où vous avez créé votre compte, ou connectez-vous ici.");
+    else { carte(`<h3>Nouveau mot de passe</h3><form><label class="flab" for="nuN">8 caractères minimum</label><input id="nuN" type="password" autocomplete="new-password"><p role="alert" style="color:#A8402D;font-size:13px"></p><button class="btn" type="submit">Enregistrer</button></form>`);
+      d.querySelector("form").onsubmit = async e => { e.preventDefault(); const v = d.querySelector("input").value, m = d.querySelector("[role=alert]"), b = d.querySelector("button"); m.textContent = ""; if (v.length < 8) { m.textContent = "8 caractères minimum."; return; } b.disabled = true; try { await appel("/auth/v1/user", { m:"PUT", b:{ password:v } }, at); fini("Mot de passe changé", "Connectez-vous avec ce nouveau mot de passe sur chacun de vos appareils."); } catch (x) { m.textContent = x.message; b.disabled = false; } }; }
+    document.body.appendChild(d); lsSet("marwind_seen", true); const w = document.getElementById("welcome"); if (w) w.remove();   // la carte de bienvenue attendra
+  } }
+// ---------- quand échanger : à l'ouverture, au retour du réseau ou de l'appli, en la quittant, et toutes les 45 s si elle est à l'écran ----------
+window.addEventListener("online", () => bientot(500)); document.addEventListener("visibilitychange", () => { if (document.hidden) synchro(); else { bientot(500); const u = authUser(); if (u && u.attente && mdp) relier(u.email, mdp, u.name).catch(() => {}); } });
+setInterval(() => { if (!document.hidden) synchro(); }, 45000); bientot(2500);
+return { lie, code, synchro, get actif() { return !!actif(); } };
+})() : null;
+</script>
+<!-- ======================= COMPTE EN LIGNE : fin ======================= -->
 <script>if (ACCUEIL) ACCUEIL.demarrer();</script><!-- à garder en dernier : l'appli s'ouvre toujours sur l'accueil -->
 </body>
 </html>
