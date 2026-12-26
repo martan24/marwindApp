@@ -3963,8 +3963,12 @@ const AUTO = AUTO_ACTIF ? (() => {
     const P = (await ports(x.lat, x.lon, x.ile ? 5 : 3)).filter(p => p.d < (x.ile ? 7 : 4)), k = nrm(x.nom), p = P.find(p => nrm(p.nom).includes(k) && p.d < 2.5) || P[0]; return p ? { id:ident(p.lat, p.lon, x.nom), port:p.nom || "port de plaisance", d:p.d } : { id:ident(x.lat, x.lon, x.nom), port:null };
   }
 
+  async function rivage(p) {   // de l'eau à moins de ~3 milles ?
+    const z = 10, [X, Y] = llPx(p.lat, p.lon, z), r = Math.round(5500 / (156543 * Math.cos(p.lat * Math.PI / 180) / 2 ** z)), M = new Map(); let n = 0, e = 0;
+    for (let i = -r; i <= r; i += 2) for (let j = -r; j <= r; j += 2) { const x = Math.floor(X + i), y = Math.floor(Y + j), k = (x >> 8) + "/" + (y >> 8); if (!M.has(k)) M.set(k, await ofmMask(z, x >> 8, y >> 8).catch(() => null)); const m = M.get(k); if (!m) continue; n++; if (!m[(y & 255) * 256 + (x & 255)]) e++; } return n > 0 && e / n > .08;
+  }
   // parmi les homonymes les plus vraisemblables, le premier qui a un port de plaisance : écarte les villages de l'intérieur
-  async function meilleur(L, repere) { const T = classer(L, repere).slice(0, 4); let d = null; for (const x of T) { const c = await caler(x); d = d || { x, c }; if (c.port) return { x, c }; } return d; }
+  async function meilleur(L, repere) { const T = classer(L, repere).slice(0, 4); let d = null; for (const x of T) { const c = await caler(x); d = d || { x, c }; if (c.port || await rivage(x)) return { x, c }; } return d; }
 
   // ---------- tour d'une île quelconque ----------
   // contour élargi de l'île, dans le sens des aiguilles d'une montre ; null si ce n'est pas une île ou si elle est trop grande
