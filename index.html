@@ -1101,7 +1101,8 @@ function wpCoord(kind, i) {
 }
 function wpWeather(kind, i) {
   const w = wpCoord(kind, i); if (!w) return; map.closePopup();
-  setMeteoPoint(w.p[0], w.p[1], w.name, "wp"); METEO.wpRef = { kind, i }; goTab("meteo");
+  const mar = document.body.dataset.page === "marees";   // choisi depuis la page Marées : on y reste
+  setMeteoPoint(w.p[0], w.p[1], w.name, "wp"); METEO.wpRef = { kind, i }; goTab("meteo"); if ($("#left").classList.contains("hidden")) navShow(); if (mar && ACCUEIL) ACCUEIL.marees();
 }
 function syncWpWeather() {   // le waypoint source a été déplacé / effacé : vent et marée suivent
   if (METEO.src !== "wp" || !METEO.wpRef) return;
