@@ -1510,10 +1510,14 @@ function landGrid() {
 }
 function usableSea(p) { pickGrid([p]); return seaHere(p); }
 function seaHere(p) { landGrid(); const [cx, cy] = cellOf(p); return cx >= 0 && cx < NX && cy >= 0 && cy < NY && !LANDG[cx * NY + cy] && MAINSEA[cx * NY + cy] === 1; }
+// Goulet de Bonifacio : trop étroit pour la grille. On en sort par son axe, au lieu de rejoindre l'eau la plus proche à travers la citadelle.
+const GOULETS = [{ s:41.3868, n:41.3925, w:9.1475, e:9.166, axe:[[41.3891, 9.1603], [41.3892, 9.1558], [41.3893, 9.1515], [41.3875, 9.1475], [41.3863, 9.1465]], mer:[41.3835, 9.144] }];
+const accesNM = (g) => { let d = 0; for (let i = 1; i < g.length; i++) d += distNM(g[i - 1], g[i]); return d; };
 // point en mer utilisable le plus proche (si le port est "dans la terre", on s'arrête à l'eau la plus proche)
 function seaSnap(p) {
   pickGrid([p]);
   if (usableSea(p)) return { p, gap: 0 };
+  for (const G of GOULETS) if (p[0] >= G.s && p[0] <= G.n && p[1] >= G.w && p[1] <= G.e && usableSea(G.mer)) { const via = G.axe.filter(q => q[1] < p[1]); return { p:G.mer, gap:accesNM([p, ...via, G.mer]), via }; }
   const [cx, cy] = cellOf(p); let best = null, bd = 1e9, found = -1;
   for (let r = 1; r <= 80; r++) {
     for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
@@ -1628,7 +1632,7 @@ function shortestSeaPath0(start, end) {
   if (onLand(pts)) return SEA_FAIL;     // jamais de route sur la terre
   let d = S.gap + E.gap; for (let i = 1; i < pts.length; i++) d += distNM(pts[i-1], pts[i]);
   const names = pts.map((_, i) => i === 0 ? "Départ" : i === pts.length - 1 ? "Arrivée" : "Waypoint");
-  return { pts, dist: Math.round(d), ok: true, names, gapA: S.gap > 0 ? [start, S.p] : null, gapB: E.gap > 0 ? [E.p, end] : null };
+  return { pts, dist: Math.round(d), ok: true, names, gapA: S.gap > 0 ? [start, ...(S.via || []), S.p] : null, gapB: E.gap > 0 ? [E.p, ...(E.via || []).slice().reverse(), end] : null };
 }
 function routeDistNM(pts) { let d = 0; for (let i = 1; i < pts.length; i++) d += distNM(pts[i-1], pts[i]); return d; }
 
@@ -5224,7 +5228,7 @@ async function routeMarks(p, id) {
   if (q) { v1 = markViolations(q.pts, marks); if (v1 > v0) q = null; }
   const pre = MARKS.partial ? "⚠️ Balises chargées en partie (serveur saturé) · " : "✅ ";
   if (!q) return say((v0 ? "⚠️ " : pre) + marks.length + " balise(s) sur le trajet" + (v0 ? " · " + v0 + " passée(s) du mauvais côté : pas de passage plus sûr trouvé, corrigez en mode manuel" : " · toutes passées du bon côté"));
-  let d = 0; for (let i = 1; i < q.pts.length; i++) d += distNM(q.pts[i - 1], q.pts[i]); if (p.gapA) d += distNM(p.gapA[0], p.gapA[1]); if (p.gapB) d += distNM(p.gapB[0], p.gapB[1]);
+  let d = 0; for (let i = 1; i < q.pts.length; i++) d += distNM(q.pts[i - 1], q.pts[i]); if (p.gapA) d += accesNM(p.gapA); if (p.gapB) d += accesNM(p.gapB);
   const np = Object.assign({}, p, { pts:q.pts, names:q.names, dist:Math.round(d) }); ROUTE_INFO.dist = np.dist; drawAutoRoute(np);
   if (v1) { const bad = []; markViolations(q.pts, marks, bad); bad.forEach(m => routeLayers.push(L.circleMarker(m.p, { radius:12, color:"#facc15", weight:3, fill:false }).addTo(map).bindTooltip("⚠️ Balise peut-être passée du mauvais côté : vérifiez sur la carte marine"))); }
   if (v0) flashBanner("⚠️ Route ajustée pour respecter les balises (indicatif)");
@@ -5234,7 +5238,7 @@ function drawAutoRoute(path) {
   clearAutoRoute(); ROUTE_INFO.pts = path.pts; setTimeout(hudRender, 0);
   const pl = L.polyline(path.pts, { color:"#f59e0b", weight:4.5, opacity:0.95, lineJoin:"round", lineCap:"round" }).addTo(map);
   routeLayers.push(pl); updateClearBtn();
-  [path.gapA, path.gapB].forEach(g => { if (g) routeLayers.push(L.polyline(g, { color:"#94a3b8", weight:2, dashArray:"2 6" }).addTo(map).bindTooltip("Accès au port non tracé (" + distNM(g[0], g[1]).toFixed(1) + " mille)")); });
+  [path.gapA, path.gapB].forEach(g => { if (g) routeLayers.push(L.polyline(g, { color:"#94a3b8", weight:2, dashArray:"2 6" }).addTo(map).bindTooltip("Accès au port non tracé (" + accesNM(g).toFixed(1) + " mille)")); });
   pl.bindTooltip((path.ok ? "Route indicative par la mer : " : "Route directe (mer dégagée) : ") + path.dist + " milles", { permanent:true, direction:"center" });
   path.pts.forEach((p, i) => {
     if (i === 0 || i === path.pts.length - 1) return;
