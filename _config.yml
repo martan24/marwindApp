@@ -3,3 +3,4 @@
 exclude:
   - appli-iphone
   - supabase-dangers.sql
+  - supabase-comptes.sql
