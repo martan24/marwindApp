@@ -5118,12 +5118,12 @@ function mkTiles(pts) {
   }
   return [...set];
 }
-async function marksNear(pts) {
+async function marksNear(pts, lot = 10) {
   let c = {}; try { c = JSON.parse(localStorage.getItem(MK_KEY) || "{}") || {}; } catch (e) {}
   const now = Date.now(), tiles = mkTiles(pts), fresh = t => (MARKS.cache.get(t) || (c[t] && now - c[t].ts < 30 * 864e5 ? c[t] : null));
   const miss = tiles.filter(t => !fresh(t)); let fail = 0;
-  for (let k = 0; k < miss.length; k += 10) {
-    const part = miss.slice(k, k + 10), bb = part.map(t => { const [y, x] = t.split(":").map(Number); return `node["seamark:type"~"${MARK_RE}"](${(y * MK_T).toFixed(1)},${(x * MK_T).toFixed(1)},${((y + 1) * MK_T).toFixed(1)},${((x + 1) * MK_T).toFixed(1)});`; }).join("");
+  for (let k = 0; k < miss.length; k += lot) {
+    const part = miss.slice(k, k + lot), bb = part.map(t => { const [y, x] = t.split(":").map(Number); return `node["seamark:type"~"${MARK_RE}"](${(y * MK_T).toFixed(1)},${(x * MK_T).toFixed(1)},${((y + 1) * MK_T).toFixed(1)},${((x + 1) * MK_T).toFixed(1)});`; }).join("");
     const j = await overpass(`[out:json][timeout:60];(${bb});out;`, 65000);
     if (!j) { fail += part.length; continue; }
     const by = {}; part.forEach(t => by[t] = { ts:now, m:[] });
@@ -7154,7 +7154,7 @@ async function tourner(tok) {
 }
 async function raffine(G, tok) {   // côte précise, balises et bords, un tronçon après l'autre : l'écran se remplit au fur et à mesure
   const T = G.T, stop = () => tok !== S.tok || G.id !== ROUTE_REF || S.gt !== G, large = T.mode === "large", maj = d => { if (stop()) return; if (d) trace(); if (S.ouvert && S.vue === "plan") rendre(true); };
-  const M = await Promise.race([marksNear([].concat(...T.legs.map(l => l.pts))).catch(() => null), new Promise(r => setTimeout(() => r(null), 40000))]); if (stop()) return; G.bal = !!M && !MARKS.partial;
+  const M = await Promise.race([marksNear([].concat(...T.legs.map(l => l.pts)), 80).catch(() => null), new Promise(r => setTimeout(() => r(null), 40000))]); if (stop()) return; G.bal = !!M && !MARKS.partial;
   let t = large ? T.est.base : 0;
   for (const l of T.legs) { l.cours = true; maj(); const t0 = large ? t : l.sans > .5 ? null : l.base; try { await TCO.bords({ l, b:G.b, F:G.F, t0, id:G.id, stop, balises:G.bal ? undefined : false }); } catch (e) { l.echec = "Route à la voile non calculée"; DEV.log.unshift({ t:Date.now(), m:"tour de Corse : " + (e.message || e), w:"" }); } l.cours = false; if (stop()) return; l.fait = true; G.n++;
     if (large) { const x = TCO.duree(G.F, G.b, l.pts, t ?? 0, 0, T.VC); if (l.R) t = l.R.t1; else { if (t != null) { l.est0 = t; t = x.t1 - 6e5; if (l.finPrev || t > G.F.fin) { G.fin = l.est0; } } } l.t1 = t; T.fin = t; } else if (l.R) { l.t1 = l.R.t1; l.h = (l.t1 - l.t0) / 36e5; l.trop = !l.trav && l.h > T.H + .25; }
