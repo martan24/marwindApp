@@ -1989,7 +1989,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.26k";
+const APP_VERSION = "2026.12.26l";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -5785,6 +5785,8 @@ return { route, sain, interne, manque, douteuses, niveau, ABRI, GOULET, LIEUX, h
   #bateau svg.bo-d { width:100%; max-width:340px; display:block; margin:0 auto; } #bateau svg.bo-d text { font-size:11px; fill:var(--muted); }
   .bo-tab { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; } .bo-tab th { text-align:left; font-weight:600; color:var(--muted); font-size:12px; padding:4px 4px 4px 0; } .bo-tab td { padding:5px 4px 5px 0; border-top:1px solid var(--mist); }
   @media (max-width:799px) { body.fiche-bord .leaflet-control-container .leaflet-top, body.fiche-bord #clearRoute { visibility:hidden; } }
+  #sensBar { display:none; position:absolute; z-index:999; top:10px; left:60px; right:66px; max-width:340px; gap:4px; padding:4px; background:#fff; border-radius:16px; box-shadow:0 3px 14px rgba(23,60,86,.3); } body.sortie:not(.qpv):not(.fiche-bord) #sensBar:not([hidden]) { display:grid; grid-template-columns:1fr 1fr; } #sensBar button { min-height:48px; border:0; border-radius:12px; background:none; color:#173C56; font:700 15px/1.15 Inter,system-ui,sans-serif; cursor:pointer; } #sensBar small { display:block; font-weight:500; font-size:12px; margin-top:2px; } #sensBar button[aria-pressed=true] { background:#173C56; color:#fff; }
+  @media (min-width:800px) { #sensBar { left:auto; width:340px; } } body.dk #sensBar { background:#11232F; } body.dk #sensBar button { color:#C3D3DC; } body.dk #sensBar button[aria-pressed=true] { background:#54C3C5; color:#0A1620; }
   :root { --sab:env(safe-area-inset-bottom); }
   .bo-fi b { display:block; font-size:15px; } .bo-fi small { display:block; color:var(--muted); font-size:12px; margin:2px 0 8px; } .bo-fi dl { display:grid; grid-template-columns:auto 1fr; gap:3px 12px; margin:0; font-size:13px; } .bo-fi dt { color:var(--muted); } .bo-fi dd { margin:0; font-weight:700; text-align:right; } .bo-fi .bo-cl { margin-top:10px; width:100%; min-height:44px; border:0; border-radius:12px; background:#54C3C5; color:#173C56; font:700 14px Inter,system-ui,sans-serif; cursor:pointer; }
   #carnet { position:fixed; inset:0; z-index:4500; background:var(--foam); color:var(--navy); display:flex; flex-direction:column; font-family:Inter,system-ui,sans-serif; } #carnet[hidden] { display:none; } #carnet button { font-family:inherit; cursor:pointer; touch-action:manipulation; } #carnet :focus-visible { outline:3px solid #1B7F83; outline-offset:2px; }
@@ -6050,16 +6052,16 @@ const manoeuvre = (z, y) => !y || z.nat === "approx" ? "" : z.am == null ? y.am 
 const fiche = (R, i, n) => { const z = R.bords[i]; return `<div class="bo-fi"><b><span class="bo-am" style="background:${COUL(z)}"></span>${nomBord(z)}</b><small>${n ? n + " · " : ""}${z.nat[0] === "v" ? "bord" : "tronçon"} ${i + 1} sur ${R.bords.length}, de ${h2(z.t0)} à ${h2(z.t1)}</small>
   <dl><dt>Cap à tenir</dt><dd>${z.nat === "approx" ? "au près" : cap3(z.cap)}</dd>${z.a == null ? "" : `<dt>Angle au vent</dt><dd>${Math.round(z.a)}°</dd>`}<dt>Voiles</dt><dd>${voiles(z, R.b)}</dd><dt>Distance</dt><dd>${milles(z.d)}</dd><dt>Vitesse</dt><dd>${f1(z.v)} nd</dd><dt>Vent</dt><dd>${Math.round(z.vent)} nd ${ROSE[Math.round(z.dv / 45) % 8]}</dd>${z.cour >= .1 ? `<dt>Courant</dt><dd>${f1(z.cour)} nd</dd>` : ""}</dl><button class="bo-cl">Tous les points de passage</button></div>`; };
 let TRACE = null, CAR = null;   // route dessinée en ce moment, pour la feuille de route
-function dessine(R, retour) {   // vert : tribord amures, rouge : bâbord amures, gris : moteur. Chaque bord se touche pour lire son détail
-  clearAutoRoute(); ROUTE_INFO.pts = R.pts; ROUTE_INFO.dist = Math.round(R.d); CAR = { al:R, re:retour || null, L:{ al:[], re:[] } };
+function dessine(R, retour, s) {   // s : trajet montré en trait plein ("al" ou "re"), l'autre est en pointillés. Vert : tribord amures, rouge : bâbord amures, gris : moteur. Chaque bord se touche pour lire son détail
+  clearAutoRoute(); SENS = s === "re" && retour ? "re" : "al"; const vu = SENS === "re" ? retour : R; ROUTE_INFO.pts = vu.pts; ROUTE_INFO.dist = Math.round(vu.d); CAR = { al:R, re:retour || null, sens:SENS, vu:vu.pts, L:{ al:[], re:[] } };   // le trajet montré est aussi celui que suit la navigation
   if (!map.getPane("bords")) { map.createPane("bords").style.zIndex = 640; TRACE = L.svg({ pane:"bords", padding:.5 }); }   // au-dessus des flèches de courant et des ports
-  const mince = {}, tr = (R, k) => { const fin = k === "re"; if (!fin) routeLayers.push(L.polyline(R.pts, { pane:"bords", renderer:TRACE, color:"#fff", weight:8, opacity:.85, lineJoin:"round", interactive:false }).addTo(map));
+  const mince = {}, tr = (R, k) => { const fin = k !== SENS; if (!fin) routeLayers.push(L.polyline(R.pts, { pane:"bords", renderer:TRACE, color:"#fff", weight:8, opacity:.85, lineJoin:"round", interactive:false }).addTo(map));
     R.bords.forEach((z, i) => { const st = { color:COUL(z), weight:fin ? 2.5 : 4.5, opacity:fin ? .85 : 1 }, l = L.polyline(z.pts, Object.assign({ pane:"bords", renderer:TRACE, dashArray:fin ? "3 7" : z.nat === "mot" ? "8 7" : null, lineCap:"round", interactive:false }, st)).addTo(map); routeLayers.push(l); mince[k + i] = [l, st]; });
     R.bords.forEach((z, i) => { const y = R.bords[i - 1]; if (!fin && y && y.am != null && z.am != null && y.am !== z.am) routeLayers.push(L.circleMarker(z.pts[0], { pane:"bords", renderer:TRACE, radius:3.5, color:"#173C56", weight:2, fillColor:"#fff", fillOpacity:1, interactive:false }).addTo(map)); }); };
   const touche = (R, k) => R.bords.forEach((z, i) => {   // bande large et invisible : un doigt suffit
-    const t = L.polyline(z.pts, { pane:"bords", renderer:TRACE, color:"#fff", weight:k === "re" ? 16 : 22, opacity:0, lineCap:"butt" }).addTo(map); routeLayers.push(t); CAR.L[k][i] = t; const [l, st] = mince[k + i], P = document.querySelector("body.sortie #sortie .so-p"), F = document.getElementById("left");
-    t.bindPopup(() => fiche(R, i, retour ? k === "re" ? "Retour" : "Aller" : ""), { minWidth:220, maxWidth:270, autoPan:false }); t.on("popupopen", e => { l.setStyle({ weight:9, opacity:1, dashArray:null }); l.bringToFront(); document.body.classList.add("fiche-bord"); montre(e.popup); }); t.on("popupclose", () => { document.body.classList.remove("fiche-bord"); l.setStyle(Object.assign({ dashArray:k === "re" ? "3 7" : z.nat === "mot" ? "8 7" : null }, st)); }); });
-  if (retour) tr(retour, "re"); tr(R, "al"); if (retour) touche(retour, "re"); touche(R, "al"); updateClearBtn(); carnetSync(); setTimeout(hudRender, 0);
+    const t = L.polyline(z.pts, { pane:"bords", renderer:TRACE, color:"#fff", weight:k !== CAR.sens ? 16 : 22, opacity:0, lineCap:"butt" }).addTo(map); routeLayers.push(t); CAR.L[k][i] = t; const [l, st] = mince[k + i], P = document.querySelector("body.sortie #sortie .so-p"), F = document.getElementById("left");
+    t.bindPopup(() => fiche(R, i, retour ? k === "re" ? "Retour" : "Aller" : ""), { minWidth:220, maxWidth:270, autoPan:false }); t.on("popupopen", e => { l.setStyle({ weight:9, opacity:1, dashArray:null }); l.bringToFront(); document.body.classList.add("fiche-bord"); montre(e.popup); }); t.on("popupclose", () => { document.body.classList.remove("fiche-bord"); l.setStyle(Object.assign({ dashArray:k !== SENS ? "3 7" : z.nat === "mot" ? "8 7" : null }, st)); }); });
+  const T = [[R, "al"], [retour, "re"]].filter(x => x[0]).sort((x, y) => (x[1] === SENS) - (y[1] === SENS)); T.forEach(x => tr(...x)); T.forEach(x => touche(...x)); updateClearBtn(); carnetSync(); setTimeout(hudRender, 0);
 }
 function montre(p) {   // la fiche du bord reste visible au-dessus du volet
   setTimeout(() => { const e = p.getElement(), m = document.getElementById("map").getBoundingClientRect(); if (!e || !isMobile()) { if (e) map.panInside(p.getLatLng(), { paddingTopLeft:[460, 300], paddingBottomRight:[150, 60] }); return; } const v = document.querySelector("body.sortie #sortie .so-p") || document.querySelector("#left:not(.hidden)"), q = e.getBoundingClientRect(), hu = document.getElementById("hud"), ht = Math.max(m.top, hu && hu.offsetHeight ? hu.getBoundingClientRect().bottom : 0), bas = v ? v.getBoundingClientRect().top : m.bottom, x = q.left < m.left + 8 ? q.left - m.left - 8 : q.right > m.right - 8 ? q.right - m.right + 8 : 0, y = q.bottom > bas - 10 ? q.bottom - bas + 10 : 0, h = q.top - y < ht + 8 ? q.top - ht - 8 : y; if (x || h) map.panBy([x, h]); }, 0);
@@ -6072,15 +6074,24 @@ const legende = `<span class="bo-am" style="background:#1E8A55"></span>tribord a
 
 // ---------- feuille de route : tous les points de passage, par-dessus n'importe quel écran ----------
 const car = document.createElement("div"); car.id = "carnet"; car.hidden = true; car.setAttribute("role", "dialog"); car.setAttribute("aria-modal", "true"); car.setAttribute("aria-label", "Feuille de route"); document.body.appendChild(car);
-let SENS = "al", CRET = null; const enRoute = () => !!CAR && ROUTE_INFO.pts === CAR.al.pts;
+let SENS = "al", CRET = null; const enRoute = () => !!CAR && ROUTE_INFO.pts === CAR.vu;
+// ---------- aperçu de l'aller ou du retour : un seul choix pour la carte, « Ça passe ? » et la feuille de route ----------
+const segA = document.createElement("div"); segA.id = "sensBar"; segA.hidden = true; segA.setAttribute("role", "group"); segA.setAttribute("aria-label", "Trajet montré"); document.getElementById("mapwrap").appendChild(segA); L.DomEvent.disableClickPropagation(segA); L.DomEvent.disableScrollPropagation(segA);
+segA.addEventListener("click", e => { const b = e.target.closest("[data-sens]"); if (b) choisirSens(b.dataset.sens); });
+function choisirSens(k) { if (!enRoute() || !CAR.re || k === SENS) return; map.closePopup(); dessine(CAR.al, CAR.re, k); document.dispatchEvent(new CustomEvent("marwind-sens", { detail:k })); }
+function sensSync() {
+  const on = enRoute() && !!CAR.re; segA.hidden = !on; if (on) segA.innerHTML = [["al", "Aller"], ["re", "Retour"]].map(([k, n]) => `<button data-sens="${k}" aria-pressed="${k === SENS}">${n}<small>${h2(CAR[k].t0)} à ${h2(CAR[k].t1)}</small></button>`).join("");
+  const b = document.querySelector("#sortie .so-dep"); if (b) b.textContent = depart();
+}
+const depart = () => enRoute() && SENS === "re" ? "Suivre le retour" : "Partir";
 const pres1 = p => { let b = "", bd = .3; if (typeof FIN !== "undefined" && FIN) for (const m of FIN.marques) if (m.name) { const d = distNM(m.p, p); if (d < bd) { bd = d; b = m.name; } } return b; };
 const lieuGPS = p => [[p[0], "N", "S"], [p[1], "E", "O"]].map(([v, a, b]) => { const m = Math.round(Math.abs(v) * 6e4), d = Math.floor(m / 6e4); return d + "°" + ((m - d * 6e4) / 1e3).toFixed(3).padStart(6, "0").replace(".", ",") + "'" + (v < 0 ? b : a); }).join(" ");
-const carnetSync = () => { const b = document.getElementById("navCarnet"); if (b) b.hidden = !enRoute(); };
+const carnetSync = () => { const b = document.getElementById("navCarnet"); if (b) b.hidden = !enRoute(); sensSync(); };
 { const _c = clearAutoRoute; clearAutoRoute = function () { _c.apply(this, arguments); carnetSync(); }; }
 function carnetHtml() {
   const tete = `<div class="ca-h"><button data-x>${ACCUEIL_SVG("ret")}Retour</button><b>Feuille de route</b><button data-home>${ACCUEIL_SVG("home")}Accueil</button></div>`;
   if (!enRoute()) return tete + `<div class="ca-s"><div class="ca-v"><b>Aucune route à la voile en cours</b><p>Préparez une sortie à la voile, ou calculez une route : ses points de passage s'afficheront ici.</p><button data-route>Calculer une route</button></div></div>`;
-  if (!CAR.re) SENS = "al"; const R = CAR[SENS], B = R.bords, j = new Date(R.t0).toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" }); let cum = 0;
+  const R = CAR[SENS], B = R.bords, j = new Date(R.t0).toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" }); let cum = 0;
   return tete + `<div class="ca-s">${CAR.re ? `<div class="ca-seg" role="group" aria-label="Trajet"><button data-sens="al" aria-pressed="${SENS === "al"}">Aller</button><button data-sens="re" aria-pressed="${SENS === "re"}">Retour</button></div>` : ""}
     <p class="ca-r"><b>Départ ${j} à ${h2(R.t0)}, arrivée à ${h2(R.t1)}</b><br>${resume(R)}</p>
     <ol>${B.map((z, i) => { cum += z.d; const q = z.pts[z.pts.length - 1], y = B[i + 1], m = y ? manoeuvre(y, z) : "Arrivée", n = pres1(q); return `<li><button data-i="${i}" aria-label="Voir le point ${i + 1} sur la carte"><span class="ca-n" style="background:${COUL(z)}">${i + 1}</span><span class="ca-t"><b>${h2(z.t1)}</b>${m ? `<em>${m}</em>` : ""}<small>${n ? "près de la balise " + esc(n) + "<br>" : ""}${lieuGPS(q)}</small></span></button>
@@ -6090,12 +6101,12 @@ function carnetHtml() {
 const ACCUEIL_SVG = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${k === "home" ? '<path d="M4 11l8-7 8 7v9H4z"/><path d="M9.5 20v-6h5v6"/>' : '<path d="M15 5l-7 7 7 7"/>'}</svg>`;
 const carnet = {
   get actif() { return enRoute(); }, get ouvert() { return !car.hidden; },
-  ouvrir(sens) { if (sens) SENS = sens; CRET = document.activeElement; car.innerHTML = carnetHtml(); car.hidden = false; const b = car.querySelector("[data-x]"); if (b) b.focus({ preventScroll:true }); },
+  ouvrir(sens) { if (sens) choisirSens(sens); CRET = document.activeElement; car.innerHTML = carnetHtml(); car.hidden = false; const b = car.querySelector("[data-x]"); if (b) b.focus({ preventScroll:true }); },
   fermer() { car.hidden = true; car.innerHTML = ""; if (CRET && CRET.isConnected && CRET.focus) try { CRET.focus({ preventScroll:true }); } catch (e) {} }
 };
 car.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); carnet.fermer(); } });
 car.addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return; const d = b.dataset; if (d.x !== undefined) return carnet.fermer(); if (d.sens) { SENS = d.sens; car.innerHTML = carnetHtml(); car.querySelector(`[data-sens="${SENS}"]`).focus(); return; }
+  const b = e.target.closest("button"); if (!b) return; const d = b.dataset; if (d.x !== undefined) return carnet.fermer(); if (d.sens) { choisirSens(d.sens); car.innerHTML = carnetHtml(); car.querySelector(`[data-sens="${SENS}"]`).focus(); return; }
   if (d.home !== undefined) { carnet.fermer(); if (ACCUEIL) ACCUEIL.ouvrir(); return; } if (ACCUEIL && ACCUEIL.ouvert) ACCUEIL.fermer(); if (d.route !== undefined) { carnet.fermer(); if (window.SORTIE && SORTIE.S.ouvert) SORTIE.fermer(); goTab("routage"); navShow(); return; }
   if (d.i !== undefined) { const l = CAR.L[SENS][+d.i], P = CAR[SENS].bords[+d.i].pts, c = P[P.length - 1]; carnet.fermer(); if (window.SORTIE && SORTIE.S.ouvert) SORTIE.volet("bas"); else if (isMobile()) sheetSet(TAB === "routage" && !document.body.classList.contains("navmode") ? "bas" : "closed"); if (NAV.on) navLibre(); setTimeout(() => { map.setView(c, Math.max(14, map.getZoom()), { animate:false }); l.openPopup(P[Math.floor(P.length / 2)] && L.latLng((P[0][0] + c[0]) / 2, (P[0][1] + c[1]) / 2)); }, 260); }
 });
@@ -6186,7 +6197,7 @@ function tranche(k) {   // J'avance, je recule, j'y vais quand même
   if (v) { const s = c.querySelector("#bSpeed"); if (s) { s.previousElementSibling.style.display = "none"; s.style.display = "none"; } [...c.querySelectorAll(".row")].filter(r => /Durée estimée/.test(r.textContent)).forEach(r => r.style.display = "none"); }
   else if (BO) { const s = c.querySelector("#bSpeed"); if (s) s.addEventListener("change", () => { BO.vm = SPEED; lsSet("marwind_bateau", BO); }); }
 }; }
-return { get b() { return BO; }, get trace() { return enRoute() ? CAR : null; }, estVoile, GENERIQUE, MODELES, ouvrir, polaire, lire, pres, portant, lireFichier, champ, estime, calcule, dessine, carnet, tableau, resume, legende, nVir, env, versCap, progres, polCalcul, moyenne, set b(x) { BO = x; EST.clear(); regle(); } };
+return { get b() { return BO; }, get trace() { return enRoute() ? CAR : null; }, sens:choisirSens, depart, estVoile, GENERIQUE, MODELES, ouvrir, polaire, lire, pres, portant, lireFichier, champ, estime, calcule, dessine, carnet, tableau, resume, legende, nVir, env, versCap, progres, polCalcul, moyenne, set b(x) { BO = x; EST.clear(); regle(); } };
 })();
 </script>
 <!-- ======================= BATEAU ET POLAIRES : fin ======================= -->
@@ -6665,7 +6676,7 @@ function dessine(pts) { drawAutoRoute({ pts, ok:true, dist:Math.round(routeDistN
 function cadrer() {
   const P = ROUTE_INFO.pts, pan = document.querySelector("#sortie .so-p"); if (!P || !pan || !S.ouvert) return; map.invalidateSize({ pan:false });
   const m = document.getElementById("map").getBoundingClientRect(), q = pan.getBoundingClientRect(), mob = isMobile();
-  map.fitBounds(L.latLngBounds(P), { animate:false, paddingTopLeft:[mob ? 34 : Math.max(20, q.right - m.left + 30), 34], paddingBottomRight:[34, mob ? Math.max(20, m.bottom - q.top + 26) : 40] });
+  map.fitBounds(L.latLngBounds(P), { animate:false, paddingTopLeft:[mob ? 34 : Math.max(20, q.right - m.left + 30), 34 + (mob ? document.getElementById("sensBar")?.offsetHeight || 0 : 0)], paddingBottomRight:[34, mob ? Math.max(20, m.bottom - q.top + 26) : 40] });
 }
 async function fonds(pts) {
   if (typeof FIN !== "undefined" && FIN && FIN.pret(pts)) { const q = FIN.plusHaut(pts); return q && { prof:q.prof, p:q.p, fin:true }; }
@@ -6868,7 +6879,7 @@ const chips = () => { const p = S.p, D = rspot(p.dep), T = p.tour ? ILES.find(i 
 const decales = () => { const L = [S.p.dep, S.p.dest].map(i => i && rspot(i)).filter(s => s && DECALES.has(s.name)).map(court); return L.length ? `<p class="non"><b>Position à vérifier :</b> ${esc(L.join(" et "))}. Le point de l'appli est approximatif, la distance et les horaires aussi.</p>` : ""; };
 const quelBateau = () => typeof RV === "undefined" || !RV || RV.b ? "" : `<div class="so-c"><b>Quel est votre bateau ?</b><span style="width:100%">Calcul fait pour ${voilier(S.p.act) ? "un voilier de croisière de 10 m" : "un bateau à moteur à " + fr(vit(S.p.act), 0) + " nœuds"}.</span><button data-c="v">Choisir mon bateau</button></div>`;
 const notes = () => quelBateau() + (S.notes.length || S.inc.length ? `<p class="non"><b>À savoir :</b> ${esc(S.notes.concat(S.inc.map(x => "« " + majus(x.nom) + " » : lieu inconnu dans l'appli")).join(". "))}.</p>` : "") + (S.sup.length ? `<p><b>Non précisé, j'ai choisi :</b> ${esc(S.sup.join(", "))}.</p>` : "") + decales() + (S.choix ? `<div class="so-c"><b>${S.choix.t}</b>${S.choix.L.map(([v, n]) => `<button data-ck="${esc(v)}" aria-pressed="${v === S.p[S.choix.k]}">${esc(n)}</button>`).join("")}</div>` : "");
-const pied = ok => `<div class="so-f"><form data-f="r"><input id="soR" aria-label="Changer quelque chose" placeholder="« plutôt dimanche »" autocomplete="off"><button aria-label="Envoyer">${ic("fl")}</button></form><div><button data-man>Passer en manuel</button><button class="so-dep" data-go ${ok ? "" : "disabled"}>Partir</button></div></div>`;
+const pied = ok => `<div class="so-f"><form data-f="r"><input id="soR" aria-label="Changer quelque chose" placeholder="« plutôt dimanche »" autocomplete="off"><button aria-label="Envoyer">${ic("fl")}</button></form><div><button data-man>Passer en manuel</button><button class="so-dep" data-go ${ok ? "" : "disabled"}>${typeof RV !== "undefined" && RV ? RV.depart() : "Partir"}</button></div></div>`;
 // volet du plan : « bas » montre toute la route, « mi » le résumé, « haut » les détails. On le tire au doigt ou on touche le bouton
 let VOL = "mi"; const VOLS = ["bas", "mi", "haut"];
 const barre = () => { const N = S.nav; return `<div class="so-gl"><i></i><div${N && (N.al || N.calcul) ? "" : ' style="grid-template-columns:1fr"'}><button data-vol>${VOL === "bas" ? "Voir le détail" : "Voir toute la route"}</button>${N && N.al ? `<button class="fr" data-carnet>Feuille de route</button>` : N && N.calcul ? `<button class="fr" disabled>Calcul des bords…</button>` : ""}</div></div>`; };
@@ -6956,7 +6967,7 @@ if (ACCUEIL) { /* c'est l'accueil qui s'ouvre, voir en fin de page */ } else if 
      - La couper : mettre QP_ACTIF à false. -->
 <style>
   .th-vpasse { background:linear-gradient(160deg, transparent 0 26%, #D63C3C 27% 36%, #F5A524 37% 45%, #3FB868 46% 58%, #8ECDF2 59% 74%, transparent 75%), #eef4f7; }
-  #qpBar { position:absolute; z-index:999; left:60px; right:66px; top:10px; max-width:420px; background:#fff; color:#173C56; border-radius:16px; box-shadow:0 3px 14px rgba(23,60,86,.3); padding:10px 12px; font:13px/1.35 Inter,system-ui,sans-serif; } #mapwrap.hudon #qpBar { top:74px; } body.sortie #qpBar { top:calc(10px + env(safe-area-inset-top)); } #qpBar[hidden], body.navmode #qpBar, body.page #qpBar, body.fiche-bord #qpBar { display:none; } body.qpv #clearRoute { display:none !important; } body.sortie.qph #mvBar:not([hidden]) { display:flex; bottom:calc(92px + env(safe-area-inset-bottom)); }
+  #qpBar { position:absolute; z-index:999; left:60px; right:66px; top:10px; max-width:420px; background:#fff; color:#173C56; border-radius:16px; box-shadow:0 3px 14px rgba(23,60,86,.3); padding:10px 12px; font:13px/1.35 Inter,system-ui,sans-serif; } #mapwrap.hudon #qpBar { top:74px; } body.sortie #mapwrap #qpBar { top:10px; } #qpBar[hidden], body.navmode #qpBar, body.page #qpBar, body.fiche-bord #qpBar { display:none; } body.qpv #clearRoute { display:none !important; } body.sortie.qph #mvBar:not([hidden]) { display:flex; bottom:calc(92px + env(safe-area-inset-bottom)); }
   #qpBar b { font-size:14px; } #qpBar .qp-r { display:flex; gap:6px; margin-top:8px; } #qpBar button { flex:1; min-height:44px; border:0; border-radius:12px; background:#E4EEF0; color:#173C56; font:700 13px Inter,system-ui,sans-serif; padding:4px 8px; cursor:pointer; } #qpBar button[aria-pressed=true] { background:#173C56; color:#fff; } #qpBar .qp-ko { background:#B3412F; color:#fff; }
   .qp-l { display:flex; flex-wrap:wrap; gap:3px 12px; margin-top:6px; font-size:12px; } .qp-l i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
   #qp { position:fixed; inset:0; z-index:4500; background:var(--foam); color:var(--navy); display:flex; flex-direction:column; font-family:Inter,system-ui,sans-serif; } #qp[hidden] { display:none; }
@@ -7032,8 +7043,9 @@ async function calcule() {   // recalcule seulement si la route, l'heure ou le b
   const s = source(), k = signe(s); if (k === sigT && (etat !== "ko" || !s)) return; sigT = k; const n = ++N; if (!s) { T = null; etat = ""; sens = "al"; rendu(); if (MV.passe) mvBarre(); return; }
   etat = "lit"; T = null; rendu(); const P = [].concat(...s.al.map(z => pas(z.pts.map(P2), 200)), ...(s.re || []).map(z => pas(z.pts.map(P2), 200)));
   try { await lit(P); if (n !== N) return; T = { te:s.te, prevu:s.prevu, al:controle(s.al, s.te), re:s.re ? controle(s.re, s.te) : null }; etat = "ok"; } catch (e) { if (n !== N) return; etat = "ko"; DEV.log.unshift({ t:Date.now(), m:"où ça passe : " + (e.message || e), w:"" }); }
-  if (T && !T.re && sens === "re" || T && !T.prevu) sens = "al"; rendu(); if (MV.passe) mvBarre();
+  if (T && !T.re && sens === "re" || T && !T.prevu) sens = "al"; const tr = V && V.trace; if (tr && sens !== "h") sens = tr.sens; rendu(); if (MV.passe) mvBarre();
 }
+document.addEventListener("marwind-sens", e => { if (sens === "h" || sens === e.detail) return; sens = e.detail; barre(); peindre(); reperes(); });
 const rendu = () => { barre(); peindre(); reperes(); if (!box.hidden) page(); if (TAB === "fonds" && PASS.kind === "route") passUi(); };
 const mots = n => n > 1 ? `Voir les ${n} points bloquants` : "Voir le point bloquant";
 function contenu() {
@@ -7097,11 +7109,11 @@ function liste() { avant = document.activeElement; box.hidden = false; page(); b
 function fermer() { if (box.hidden) return; box.hidden = true; box.innerHTML = ""; if (avant && avant.isConnected) try { avant.focus({ preventScroll:true }); } catch (e) {} }
 box.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); fermer(); } });
 function carte(k, i) {   // vue en couleurs ; k, i : centrée sur un point de la liste
-  fermer(); if (ACCUEIL && ACCUEIL.ouvert) ACCUEIL.fermer(); const so = window.SORTIE && SORTIE.S.ouvert; if (so) SORTIE.volet("bas"); else { if (["fonds", "meteo", "fish", "social", "data", "ia", "account", "more", "dev"].includes(TAB)) goTab("navily"); if (isMobile()) sheetSet("closed"); } if (MV.open) MV.open(false); if (k) sens = k; else if (sens === "h") sens = "al"; mvSet("passe"); calcule(); barre(); reperes();
+  fermer(); if (ACCUEIL && ACCUEIL.ouvert) ACCUEIL.fermer(); const so = window.SORTIE && SORTIE.S.ouvert; if (so) SORTIE.volet("bas"); else { if (["fonds", "meteo", "fish", "social", "data", "ia", "account", "more", "dev"].includes(TAB)) goTab("navily"); if (isMobile()) sheetSet("closed"); } if (MV.open) MV.open(false); const tr = V && V.trace; if (k) { sens = k; if (V) V.sens(k); } else if (tr) sens = tr.sens; else if (sens === "h") sens = "al"; mvSet("passe"); calcule(); barre(); reperes();
   setTimeout(() => { map.invalidateSize({ pan:false }); const C = mode() === "h" ? null : T[sens]; if (!C) return; if (k && C.L[i]) { map.setView(C.L[i].s.p, Math.max(15, map.getZoom()), { animate:false }); C.L[i].m.openPopup(); } else map.fitBounds(L.latLngBounds(C.S.map(s => s.p)), { animate:false, paddingTopLeft:[24, 270], paddingBottomRight:[24, 110] }); peindre(); }, 280);
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-qp]"); if (!b) return; const k = b.dataset.qp; if (k === "x") return fermer(); if (k === "liste") return liste(); if (k === "carte") return carte(); if (k === "sal" || k === "sre" || k === "sh") { sens = k.slice(1); map.closePopup(); mvBarre(); barre(); peindre(); reperes(); return; }
+  const b = e.target.closest("[data-qp]"); if (!b) return; const k = b.dataset.qp; if (k === "x") return fermer(); if (k === "liste") return liste(); if (k === "carte") return carte(); if (k === "sal" || k === "sre" || k === "sh") { sens = k.slice(1); map.closePopup(); if (sens !== "h" && V) V.sens(sens); mvBarre(); barre(); peindre(); reperes(); return; }
   if (k === "route") { fermer(); if (ACCUEIL && ACCUEIL.ouvert) ACCUEIL.fermer(); if (window.SORTIE && SORTIE.S.ouvert) SORTIE.fermer(); goTab("routage"); navShow(); return; } const m = /^(al|re)(\d+)$/.exec(k); if (m) carte(m[1], +m[2]);
 });
 function vue(on) { if (on) { if (!vue.lie) { vue.lie = true; map.on("moveend", peindre); } if (F) F.charge().then(peindre); calcule(); } else sigT = T ? sigT : ""; barre(); peindre(); reperes(); }
