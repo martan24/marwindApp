@@ -1,14 +1,14 @@
 # Ports de plaisance d'Europe : latitude,longitude,nom. Overture Maps 2026-12-16, © les contributeurs OpenStreetMap, licence ODbL ; compléments Overture Places
 27.1627,33.8292,Continental Hotel Marina
 27.2257,33.8421,Marina Hurghada
-27.3498,35.6980,
+27.3498,35.6980,~Douba
 27.4188,33.6706,Fanadir Marina
 27.4120,33.6752,Abu Tig Marina North Basin
 27.3783,33.6827,مارينا ابيدوس
 27.7464,-15.6235,Puerto Deportivo Pasito Blanco
 27.8165,-15.7652,Puerto de Mogán
 27.7853,-15.7184,Puerto Mogan
-27.8557,35.3406,
+27.8557,35.3406,~Alsourah
 28.0235,-16.6099,Puerto De Las Galletas, San Miguel
 27.9902,-15.3687,Puerto Taliarte
 28.0895,-17.1071,Marina de La Gomera
@@ -24,7 +24,7 @@
 28.3605,-16.3660,Puerto Deportivo La Galera
 28.4009,-16.3225,Puerto Deportivo de Radazul
 28.3924,-13.8556,Puerto Castillo
-28.4036,34.7402,
+28.4036,34.7402,~Maqnah
 28.4663,-16.2437,Puerto Deportivo de Santa Cruz
 28.4949,-16.2089,Marina Tenerife
 28.6792,-17.7673,Marina La Palma
@@ -32,26 +32,26 @@
 28.8599,-13.8153,Marina Rubicón
 28.9168,-13.7033,Puerto Calero
 28.9626,-13.5386,Marina Lanzarote
-29.2286,-13.5033,
+29.2286,-13.5033,~Caleta del Sebo
 29.2233,-13.4525,Puerto De Orzola
-29.2507,34.9400,
+29.2507,34.9400,~Haql
 29.4438,32.4860,Marina Wadi El Doam
 29.3954,34.9650,Military Marina
 29.5511,34.9624,מרינה אילת
-29.8991,32.4646,
-29.9420,32.5628,
-30.0368,31.2287,
+29.8991,32.4646,~El-Adabîya
+29.9420,32.5628,~Suez
+30.0368,31.2287,~Le Caire
 29.9562,31.2511,مرسى حكاوي
-30.4233,-9.6172,
+30.4233,-9.6172,~Agadir
 30.9632,28.7654,Marina Marassi
 31.1264,30.6427,مرسى نيلي
 31.5084,-9.7742,Port d'Essaouira
 31.6826,34.5556,מרינה אשקלון
 31.7957,34.6274,מרינה אשדוד
-31.9807,24.5456,
+31.9807,24.5456,~ⵍⴽ لُكّ
 32.0865,34.7673,מרינה תל אביב
 32.1621,34.7939,מרינה הרצליה
-32.4378,14.9025,
+32.4378,14.9025,~Zurayqi
 32.4994,14.5719,ميناء زليتن للصيد البحري
 32.5372,34.9015,נמל הדייגים
 32.6456,-16.9080,Cais de recreio do Funchal
@@ -61,28 +61,28 @@
 32.7179,-16.7603,Marina de Machico
 32.7414,-16.7119,Marina Quinta do Lorde
 32.7926,12.7467,مرفأ ديلة للصيد البحري
-32.8814,13.1483,
-32.9024,21.9646,
-33.0127,35.0890,
+32.8814,13.1483,~Tripoli
+32.9024,21.9646,~Susah
+33.0127,35.0890,~Nahariya
 33.0621,-16.3161,Porto Santo
-33.4121,35.2637,
-33.4708,35.3049,
+33.4121,35.2637,~Aadloun
+33.4708,35.3049,~Akabyé
 33.5647,35.3685,Port des Pêcheurs
-33.8730,-7.0510,
+33.8730,-7.0510,~Skhirat-Plage
 33.9031,35.4967,Baie d'Olive
-33.8991,35.5511,
+33.8991,35.5511,~Burj Hammoud
 33.9325,35.5842,La Marina Waterfront City
 34.0296,-6.8221,Bouregreg Marina
-34.1215,35.6433,Port de Pêche
+34.1215,35.6433,Port de Pêche (Jbeil)
 34.6676,33.0390,Limassol Marina
 34.7545,32.4082,Paphos Marina
-34.9285,24.8013,
+34.9285,24.8013,~Kalí Liménes
 34.8563,32.3614,Coral Bay
 34.9177,33.6407,Larnaca Marina
 34.8900,35.8760,مرفأ أرواد
 34.8759,35.8795,مرفأ ارواد الجديد
-34.9847,25.2865,
-34.9978,25.3724,
+34.9847,25.2865,~Τσούτσουρος
+34.9978,25.3724,~Καστρί
 34.9909,25.4543,Λιμανάκι Άρβη
 35.0034,25.5877,Μαρίνα Μύρτου
 35.0032,25.7366,Λιμανάκι Ιεράπετρα
@@ -92,37 +92,37 @@
 35.0954,24.6900,Marina of Agia Galini
 35.0826,24.7368,Marina of Kokkinos Pyrgos
 35.2240,23.6766,Marina of Paleochora
-35.2460,23.8051,
+35.2460,23.8051,~Soúgia
 35.1987,24.1375,Marina of Chora Sfakion
 35.1803,24.2311,Marina of Frangokastello
 35.1938,24.3800,New Harbour Plakias
 35.1898,24.3934,Marina of Plakias
 35.1865,25.7184,Μαρίνα Ἁγίου Νικολάου
 35.2078,26.1085,Marina Sitia
-35.3273,-4.9368,
+35.3273,-4.9368,~Bni Bouzra
 35.3434,25.1359,Ενετικό Λιμάνι
-35.3358,25.3001,
-35.3218,25.3927,
+35.3358,25.3001,~Káto Goúves
+35.3218,25.3927,~Λιμένας Χερσονήσου
 35.2950,25.4722,Malia Marina
 35.3082,25.5191,Marina of Sisi
 35.3198,25.5617,Λιμάνι Μιλάτου
 35.2627,25.7226,Μαρίνα Ελούντας
 35.3433,33.3040,Marina Kyrenia
-35.3648,23.5333,
-35.4361,23.5686,
-35.3646,24.2602,
+35.3648,23.5333,~Λιβάδια
+35.4361,23.5686,~Σφηνάρι
+35.3646,24.2602,~Γεωργιούπολη
 35.3683,24.4813,Μαρίνα Ρεθύμνου
 35.4193,24.6915,Marina of Panormos
 35.4136,24.7840,Μαρίνα Μπαλί
-35.3547,25.0429,
-35.5052,23.6405,
-35.5458,23.7799,
-35.5199,23.9120,
+35.3547,25.0429,~Παλαιόκαστρο
+35.5052,23.6405,~Kíssamos
+35.5458,23.7799,~Κολυμβάρι
+35.5199,23.9120,~Πλατανιάς
 35.5160,24.0082,Μαρίνα Νέας Χώρας
 35.5192,24.0209,Yachthafen Chania
 35.5232,24.0464,Αγία Κυριακή
-35.5039,24.1739,
-35.4525,24.1786,
+35.5039,24.1739,~Μαράθι
+35.4525,24.1786,~Kalives
 35.5458,35.7534,روتانا مارينا
 35.5002,35.7827,مرسا الصيادين
 35.7194,-5.3356,Port Kabila
@@ -142,7 +142,7 @@
 36.1362,-5.3561,Queensway Quay Marina
 36.1486,-5.3556,Marina Bay
 36.0976,32.9391,Bozyazı Limanı(Yoğun Duvar)
-36.1844,-5.9339,
+36.1844,-5.9339,~Barbate
 36.1798,-5.3885,Puerto Deportivo de Puente Mayorga
 36.1586,-5.3573,Alcaidesa Marina
 36.1807,-5.3339,Puerto Pesquero de La Atunara
@@ -159,7 +159,7 @@
 36.3964,-6.2084,Puerto Deportivo de Sancti-Petri
 36.4405,-6.2069,Puerto Deportivo de Gallineras
 36.3555,-5.2296,Puerto Deportivo de la Duquesa
-36.4146,-5.1577,Puerto Deportivo
+36.4146,-5.1577,Puerto Deportivo (Estepona)
 36.3736,10.5459,Port de Plaisance Yasmine Hammamet
 36.4167,27.3859,Λιβάδι
 36.4492,28.2265,λιμάνι Μανδράκι
@@ -177,7 +177,7 @@
 36.5392,32.0015,Alanya Limanı
 36.5292,34.2289,Kumkuyu Marina
 36.6166,-6.3541,Puerto Deportivo de Rota
-36.5959,-4.5120,
+36.5959,-4.5120,~Arroyo de la Miel-Benalmádena Costa
 36.6167,27.8579,Marina Symi in Pedi - Dodecanese - Berths for Re
 36.6226,29.1054,Marina Yat Limanı
 36.6008,30.5727,Kemer Marina
@@ -186,15 +186,15 @@
 36.7161,-4.4147,IGY Málaga Marina
 36.7082,-4.4125,Marina Real Club Mediterráneo
 36.7146,-4.3452,Puerto Deportivo del Candado
-36.7187,-4.1675,
+36.7187,-4.1675,~Benajarafe
 36.7482,-4.0658,Puerto de Caleta de Vélez
 36.7265,-3.7263,Marina del Este
 36.7245,-3.5272,Marina Motril
 36.6960,-2.7927,Puerto Deportivo de Almerimar
-36.7184,14.8325,Porto turistico
+36.7184,14.8325,Porto turistico (Pozzallo)
 36.7332,15.1205,Marina di Marzamemi
 36.7228,25.2727,Marina d’Ios
-36.6917,28.0425,
+36.6917,28.0425,~Bozburun
 36.7563,-2.6053,Marina Puerto Deportvo de Roquetas de Mar
 36.8147,-2.5604,Puerto Deportivo de Aguadulce
 36.8313,-2.4618,Club Náutico Almería
@@ -210,8 +210,8 @@
 36.7803,14.5458,Porto Turistico Marina di Ragusa
 36.8077,14.5932,Marina di Ragusa - Scicli
 36.7622,14.6332,Porto Francesco Nigito
-36.8238,22.2819,
-36.7507,24.4458,
+36.8238,22.2819,~Άγιος Νικόλαος
+36.7507,24.4458,~Μανδράκια
 36.7855,24.5800,Μαρίνα Ψάθης (Κιμώλου)
 36.7700,27.6173,Kairos Marina
 36.8448,28.2865,Albatros Marina
@@ -223,10 +223,10 @@
 36.8668,10.3516,Sidi Bou Said
 36.8908,14.4246,Porto di Scoglitti
 36.9201,15.1605,Porticciolo di Falaride
-36.8638,21.9223,
-36.9431,24.7518,
-36.9348,25.4739,
-36.9296,25.6001,
+36.8638,21.9223,~Agios Andreas
+36.9431,24.7518,~Φάρος
+36.9348,25.4739,~Καλαντός
+36.9296,25.6001,~Κουφονήσι
 36.8515,27.0765,Λιμάνι Μαστιχαρίου
 36.8961,27.2881,Λιμάνι Κω
 36.8918,27.3023,Kos Marina
@@ -257,7 +257,7 @@
 37.0656,14.2307,Porto Rifugio di Gela
 37.1120,15.2516,Porto Rifugio
 37.0677,15.2911,Porto Piccolo
-37.1161,22.9027,
+37.1161,22.9027,~Poulithra
 37.1424,24.5157,Λιβάδι
 37.0873,25.1524,Παροικιά
 37.1017,25.2661,fishing port
@@ -279,33 +279,33 @@
 37.2581,-6.9629,Marina del Odiel
 37.2513,-1.7672,Puerto Deportivo de Villaricos La Esperanza
 37.2758,9.8813,Marina de Bizerte
-37.2866,13.5283,
+37.2866,13.5283,~Porto Empedocle
 37.2604,13.5784,Porto di San Leone
 37.2573,21.6653,Λιμάνι
-37.3259,23.1468,
+37.3259,23.1468,~Portochéli
 37.2947,26.7671,Μαρίνα Λειψών
 37.3376,27.2617,D - Marin Didim
 37.3952,-1.5987,Puerto Deportivo Juan Montiel
 37.4041,-1.5781,Puerto de Águilas
-37.4151,23.3401,
+37.4151,23.3401,~Hydra Plage
 37.3506,23.4658,Ύδρα
-37.4231,23.4844,
+37.4231,23.4844,~Βλαχαίικα
 37.3897,24.3982,Marina Merichas Kythnos
 37.4427,24.4257,Marina Loutra Kythnos
 37.3974,24.8764,Αλιευτικό καταφύγιο Φοίνικα
 37.4359,24.9367,Αλιευτικό καταφύγιο Ερμούπολης (Καρνάγιο)
 37.4300,24.9417,Μαρίνα Σύρου
-37.4478,25.3275,
+37.4478,25.3275,~Mykonos
 37.3860,27.4310,Didim-Akbük Balıkçı Barınağı
-37.5042,13.0774,
+37.5042,13.0774,~Sciacca
 37.4999,15.0982,N.I.C.
 37.5139,15.1064,Porto turistico Rossi
 37.5198,15.1105,Porto di San Giovanni li Cuti
 37.5305,15.1139,Porto Ulisse
-37.5351,22.9170,
+37.5351,22.9170,~Vivari
 37.5015,23.4530,Poros Harbour
 37.5520,-8.7920,Portinho da Entrada da Barca
-37.5569,-1.2736,
+37.5569,-1.2736,~Mazarrón
 37.5974,-0.9872,Dársena de Botes
 37.5965,-0.9797,Yacht Port Cartagena
 37.5810,-0.8423,Puerto Deportivo de Portmán
@@ -317,7 +317,7 @@
 37.5561,15.1491,Porto di Acicastello
 37.5622,15.1629,Porto di Aci Trezza
 37.6468,21.3216,Κατάκολο
-37.6313,26.1818,
+37.6313,26.1818,~Évdilos
 37.7386,-25.6651,Marina de Ponta Delgada
 37.7153,-25.4292,Marina Vila Franca do Campo
 37.6521,-0.7834,Club Náutico Los Nietos
@@ -325,27 +325,27 @@
 37.6623,-0.7320,Club Náutico Dos Mares
 37.6606,15.1959,Porto Di Pozzillo
 37.7313,15.2084,Porto dell'Etna
-37.7010,21.3180,
+37.7010,21.3180,~Skafidia
 37.6799,23.1525,Μαρίνα Νέας Επιδαύρου
 37.7451,23.4281,Παλαιός Λιμένας
 37.6909,23.4529,Πέρδικα
 37.7113,24.0586,Marina Lavrio
 37.8208,-0.7565,Puerto Marina de Salinas
 37.8409,15.2796,Porticciolo di Saja
-37.8403,20.8203,
+37.8403,20.8203,~Ψαρού
 37.7953,20.9012,A.N.O.Z
 37.7706,23.4549,Καβουρόπετρα
 37.7730,23.4884,Μαρίνα Σουβάλας
 37.8388,23.7615,Μαρίνα Ναυτικού Αθλητικού Ομίλου Βούλας
 37.8036,23.7744,Vouliagmeni Marina
 37.8163,23.8027,Ιχθυόσκαλα Βάρκιζας
-37.7781,24.0842,
+37.7781,24.0842,~Τσονίμα
 37.9467,-8.8583,Porto de Recreio do Clube Náutico de Sines
 37.8996,-0.7480,Puerto Deportivo Miguel Caballero
-37.9357,21.1481,
-37.9413,22.9359,
-37.8791,23.4611,
-37.9398,23.5381,
+37.9357,21.1481,~Kyllini
+37.9413,22.9359,~Corinthe
+37.8791,23.4611,~Peristéria
+37.9398,23.5381,~Selínia
 37.9369,23.6306,Λιμένας Κρουαζιέρας Πειραιά
 37.9439,23.6325,Επιβατικός Λιμένας Πειραιά
 37.9348,23.6493,Marina de Zéa
@@ -357,23 +357,23 @@
 37.8773,23.7270,Μαρίνα Αγίου Κοσμά
 37.8708,23.7342,4η Μαρίνα Γλυφάδας
 37.8629,23.7434,3η Μαρίνα Γλυφάδας
-37.8864,24.0138,
+37.8864,24.0138,~Liménas Markópoulou
 37.8567,24.7851,Batsi
 37.8704,27.2618,Setur Kuşadası Marina
-37.8756,30.8556,
+37.8756,30.8556,~Eğirdir
 37.9503,-8.8650,Porto de Recreio de Sines
 37.9739,-0.6874,Marina Internacional
 38.0267,12.8859,Marina di C/mare del Golfo
-38.0172,13.6159,Club Nautico
+38.0172,13.6159,Club Nautico (San Nicola l'Arena)
 38.0451,15.6533,Marina di Porto Bolaro
 38.0096,22.7544,Marina Kiatou
-37.9637,22.8078,
-38.0361,23.5377,
-37.9923,23.5691,
+37.9637,22.8078,~Βραχάτι
+38.0361,23.5377,~Éleusis
+37.9923,23.5691,~Skaramangás
 37.9530,23.6101,Λιμένας Αγίου Γεωργίου
-38.0465,23.9995,
+38.0465,23.9995,~Rafína
 37.9735,24.0114,Δημοτικό Ναυταθλητικό Κέντρο
-38.0254,24.2690,
+38.0254,24.2690,~Μαρμάρι
 38.0101,27.1054,Özdere Limanı
 38.1091,-0.6450,Port Esportiu Marina de les Dunes
 38.0592,12.5577,Marina privata Hotel Tirreno
@@ -384,11 +384,11 @@
 38.0987,13.4171,Porto della Bandita
 38.1241,15.1112,Marina di Portorosa
 38.1201,15.6493,Porto di Reggio Calabria
-38.0810,22.6236,
+38.0810,22.6236,~Xylokastro
 38.1894,-0.5605,Marina Miramar Puerto Deportivo
 38.1669,-0.4784,Port La Caleta
 38.1822,12.7315,Diporto Nautico San Vitese
-38.2160,13.3225,
+38.2160,13.3225,~Capaci
 38.1507,13.3745,Porto dell'Arenella
 38.1557,14.7723,Marina di Capo d'Orlando
 38.2264,15.2435,Porto Santa Maria Maggiore
@@ -400,12 +400,12 @@
 38.3277,16.4339,Porto delle Grazie
 38.2520,21.7322,Βόρειος Λιμένας Πατρών
 38.2625,21.7378,Patras Marina
-38.3288,21.7661,
+38.3288,21.7661,~Antirio
 38.3316,21.8428,Arachovitika marina
-38.2574,22.0935,
-38.3224,23.7950,
-38.2955,23.8987,
-38.2664,24.1580,
+38.2574,22.0935,~Egio
+38.3224,23.7950,~Νέα Παλάτια
+38.2955,23.8987,~Ágii Apóstoli
+38.2664,24.1580,~Panagia
 38.3216,26.3013,Çeşme Marina
 38.3236,26.3447,Setur Çeşme Marina
 38.2534,26.3841,Marin Alaçatı Yat Limanı
@@ -416,17 +416,17 @@
 38.4307,-0.3852,Club Náutico Campello
 38.4200,14.9616,Marina di Vulcanello
 38.3912,21.8286,Μαρίνα Ναυπάκτου
-38.3694,22.0758,
-38.3858,23.8003,
+38.3694,22.0758,~Τριζόνια
+38.3858,23.8003,~Érétrie
 38.3949,24.0443,Λιμάνι Καράβου
-38.3874,26.1389,
-38.4109,26.4846,
+38.3874,26.1389,~Chios
+38.4109,26.4846,~Ildır
 38.5323,-28.6255,Port de plaisance d'Horta
 38.5345,-28.5293,Marina da Madalena
 38.4940,-8.9025,Troia Marina
 38.5204,-8.8936,Doca do Clube Naval Setubalense
 38.5210,-8.8854,Doca de Recreio das Fontaínhas
-38.4948,-8.8338,
+38.4948,-8.8338,~Sado
 38.5083,-0.2178,Club Náutico de Villajoyosa
 38.5031,-0.1316,el Mollet
 38.4773,14.9629,Porto Pignataro Srl
@@ -468,26 +468,26 @@
 38.7969,0.1861,Club Náutico de Jávea
 38.8289,20.7114,Lefkas Marina
 38.8277,22.7122,Λιμάνι Άγιου Σεραφείμ
-38.7578,22.8597,
-38.8471,23.1217,
-38.7627,23.3226,
-38.8428,24.5370,
+38.7578,22.8597,~Άγιος Κωνσταντίνος
+38.8471,23.1217,~Ήλια
+38.7627,23.3226,~Λίμνη
+38.8428,24.5370,~Λιναριά
 38.9318,-0.0940,Club Náutico de Oliva
 38.9110,1.4366,Ibiza Magna
 38.9146,1.4426,Marina Ibiza
 38.9273,8.7186,Porto di Teulada
-38.9368,8.9398,
-38.9097,17.0274,
-38.9419,17.1479,
+38.9368,8.9398,~Santa Margherita di Pula
+38.9097,17.0274,~Le Castella
+38.9419,17.1479,~Spiagge Rosse
 38.9491,20.7633,Cleopatra Marina
-38.9218,20.8856,
+38.9218,20.8856,~Vonitsa
 38.8688,21.1622,Μαρίνα Αμφιλοχίας-Gulf Marina
-38.8801,22.7760,
+38.8801,22.7760,~Παραλία Ραχών
 38.9536,-8.9863,Porto de Recreio João Maria Conde
 39.0321,-8.7936,Clube Náutico de Salvaterra de Magos
 38.9784,1.3018,Club Naútico.
 38.9837,1.5397,Marina Santa Eulalia
-39.0151,8.5727,
+39.0151,8.5727,~Is Solinas
 39.0303,9.0333,Perd'è Sali
 39.0074,23.2078,Μόλος
 38.9731,26.3692,Αλιευτικό καταφύγιο Πλωμαρίου
@@ -496,13 +496,13 @@
 39.0738,8.4571,Marina Lido Sant'Antioco
 39.1187,9.5073,Marina di Villasimius
 39.0553,16.0926,Porto turistico di Amantea
-39.0894,17.1273,Porto Nuovo
-39.0798,17.1367,Porto Vecchio
+39.0894,17.1273,Porto Nuovo (Crotone)
+39.0798,17.1367,Porto Vecchio (Crotone)
 39.1485,23.4064,Koukounaries Marina
-39.1312,25.9348,
-39.1028,26.5068,
+39.1312,25.9348,~Σκάλα Ερεσού
+39.1028,26.5068,~Κέδρο
 39.1023,26.5619,Επιβατικό λιμάνι
-39.1573,-0.2518,
+39.1573,-0.2518,~Cullera
 39.2020,8.3804,Marina di Portoscuso
 39.2117,9.0997,Marina Motomar
 39.2116,9.1125,Marina Portus Karalis
@@ -510,13 +510,13 @@
 39.1921,9.1623,Marina Piccola
 39.2062,9.3034,Marina di Capitana
 39.2475,17.1076,Marina Di Strongoli
-39.2016,20.1883,
-39.1814,26.4996,
+39.2016,20.1883,~Γάιος
+39.1814,26.4996,~Παραλία Θερμής
 39.3078,26.1106,Τσιχράντα
 39.3226,26.1518,Αυλάκι Β
 39.3231,26.1611,Αυλάκι Α
 39.3377,26.1793,Καβάκι
-39.3472,26.3583,
+39.3472,26.3583,~Γενί Λιμάνι Κάπης
 39.3131,26.6864,Ayvalık Marina
 39.3791,-31.1699,Marina das Lajes
 39.3519,-9.3771,Marina da Ribeira
@@ -548,10 +548,10 @@
 39.5008,2.7484,Club Nàutic de s'Arenal
 39.5388,3.3331,Marina Porto Cristo
 39.5482,19.9132,Benitses Marina
-39.4535,20.0024,
+39.4535,20.0024,~Petrití
 39.5054,20.2624,Λιμανάκι Ηγουμενίτσας
-39.4529,20.2750,
-39.4704,26.2136,
+39.4529,20.2750,~Πλαταριά
+39.4704,26.2136,~Koyunevi
 39.5854,-9.0723,Porto de Recreio do Clube Naval da Nazaré
 39.5612,-0.2832,Port Esportiu Pobla Marina
 39.5565,2.6246,Dàrsena de Ca'n Barberà
@@ -578,42 +578,42 @@
 39.8393,19.4114,Αυλάκια
 39.7805,19.5199,Κεντρικός Λιμένας και Μαρίνα Μαθρακίου
 39.7586,19.5232,Apidies
-39.7907,19.9229,
+39.7907,19.9229,~Kassiópi
 39.9212,-8.1327,Praia Fluvial do Cabril
-39.8629,-0.0743,Club Nàutic
+39.8629,-0.0743,Club Nàutic (Borriana / Burriana)
 39.9042,3.0849,Port de Pollença
 39.8659,3.1445,Marina de Bonaire
 39.9275,3.8350,Porto Cala'n Bosch
-39.9393,3.9587,
+39.9393,3.9587,~Serpentona
 39.8947,4.2588,Marina de Menorca
 39.9039,8.4915,Porto turistico di Oristano
-39.8768,8.6067,
+39.8768,8.6067,~Santa Justa/Santa Giusta
 39.9375,9.7042,Marina di Arbatax
 39.9194,15.7625,Marina Di Tortora Calabria
 39.8713,20.0031,Porti i Sarandës
 39.8956,25.2150,Σαρπιόσκαλα
 39.9700,0.0149,Club Naútico
 40.0011,3.8357,Port de Ciutadella
-40.0073,4.1991,
+40.0073,4.1991,~Port d'Addaia
 39.9916,9.6928,Porto turistico Marina di Baunei e Santa Maria N
 40.0004,15.3718,Marina di Camerota
 39.9878,15.7095,Porto di Maratea
 40.0339,18.4540,Porticciolo
-40.0195,25.4350,
+40.0195,25.4350,~Plaka
 40.1475,-8.8596,Marina António Duarte Silva
 40.0758,0.1338,Port d'Orpesa
-40.0549,4.1310,
+40.0549,4.1310,~Fornells
 40.0580,17.9855,Marina Yachting Portolano
 40.1401,17.9858,Marina Santa Caterina
 40.0669,18.0004,Porto Gaio
 40.0933,23.7815,Λιμανάκι
-40.1024,23.9861,
+40.1024,23.9861,~Sarti
 40.2408,0.2758,Marejada Club de vela
 40.2212,14.9844,porto Agnone-S. Nicola
 40.1786,15.0258,Marina di Acciaroli
-40.1724,15.0826,
-40.2381,23.2813,
-40.3433,-8.1881,
+40.1724,15.0826,~Pioppi
+40.2381,23.2813,~Νέα Μουδανιά
+40.3433,-8.1881,~Vale da Aguieira
 40.3413,-2.8144,Club Náutico Bolarque
 40.2861,8.4751,Porticciolo di Bosa Marina
 40.2936,8.4794,Nautica Pinna
@@ -632,8 +632,8 @@
 40.3892,17.6042,Porto Torre Colimena
 40.3512,18.1737,Marina Di San Cataldo
 40.3644,23.9184,Τρυπητή
-40.4057,26.6720,Marina
-40.3949,27.7893,
+40.4057,26.6720,Marina (Gelibolu)
+40.3949,27.7893,~Erdek
 40.3547,27.9604,Bandırma Liman Sahası
 40.3617,27.9758,Bandırma Balıkçı Barınağı
 40.3563,28.9328,Güzelyalı Yat Limanı
@@ -645,7 +645,7 @@
 40.6281,-8.7352,Marina Clube da Gafanha
 40.6438,-8.7316,Ancoradouro do Jardim Oudinot
 40.6454,-8.6992,Associação Náutica da Gafanha da Encarnação
-40.5902,-8.0146,
+40.5902,-8.0146,~Póvoa da Catarina
 40.5519,0.5321,Port de les Cases d'Alcanar
 40.5721,0.5519,Port industrial d'Alcanar
 40.6160,0.6007,Port de la Ràpita
@@ -688,7 +688,7 @@
 40.8351,14.2526,Porto di Napoli Molosiglio
 40.8396,17.4706,Porto di Torre Canne
 40.7912,17.5871,Porto di Villanova
-40.8156,29.3193,
+40.8156,29.3193,~Tuzla
 40.7688,29.4272,Eskihisar Balıkçı Barınağı
 40.7673,29.5687,Tavşancıl Sandal   Kayık Barınağı
 40.7716,29.7328,Yarımca Yat Tekne Barınağı
@@ -715,7 +715,7 @@
 40.9991,17.2145,Porto storico di pescatori - Cala Paura
 41.0171,28.5780,Kıyı İstanbul Marina
 40.9623,28.6595,West İstanbul Marina
-40.9706,28.7170,
+40.9706,28.7170,~Avcılar
 40.9560,28.8236,Yeşilköy Marina
 40.9711,28.8759,Ataköy Marina
 40.9719,29.0360,Setur Fenerbahçe Marina
@@ -741,8 +741,8 @@
 41.1326,9.5360,Marina Porto Cervo, Sardinia
 41.1291,16.8618,Lega Navale Bari
 41.0890,16.9995,Porto di Torre a Mare
-41.0597,17.0977,
-41.1056,20.6345,
+41.0597,17.0977,~Mola di Bari
+41.1056,20.6345,~Радожда
 41.1382,29.0560,Tarabya Marina
 41.1137,29.0571,İstinye Marina
 41.1862,-8.7047,Marina de Leça
@@ -756,8 +756,8 @@
 41.2113,1.7329,Port de Vilanova i la Geltrú
 41.2337,1.8243,Port esportiu d'Aiguadolç
 41.2381,1.8660,Port industrial de Vallcarca
-41.2359,9.1948,Porto turistico
-41.1963,9.2719,
+41.2359,9.1948,Porto turistico (Lungòni/Santa Teresa Gallura)
+41.1963,9.2719,~Lu Caloni
 41.1795,9.3856,Porto Turistico Palau
 41.2117,9.4046,Porto Turistico di La Maddalena
 41.2165,9.4334,Porto Arsenale La Maddalena (ex Arsenale Militar
@@ -772,7 +772,7 @@
 41.2546,13.6077,Porto di Formia
 41.3277,16.2901,Porto di Barletta
 41.2812,16.4215,Porto di Trani
-41.3226,19.4258,
+41.3226,19.4258,~Durrës
 41.3189,36.3339,Yelken Kulübü
 41.3725,-8.7638,Marina da Póvoa
 41.3502,-8.7425,Marina de Vila do Conde
@@ -789,37 +789,37 @@
 41.4758,2.3126,Port esportiu del Masnou
 41.4895,2.3674,Port de Premià
 41.5297,2.4459,Port de Mataró
-41.5445,8.8517,
-41.5240,9.2755,
+41.5445,8.8517,~Tizzano
+41.5240,9.2755,~Bocca del'Oro
 41.4622,12.8985,Porto di San Felice Circeo
 41.5549,-8.4223,Marina Portimão
 41.5579,2.5057,Port Balis
 41.5772,2.5592,Port d'Arenys
-41.6329,8.8128,
+41.6329,8.8128,~Campomoro
 41.5912,9.2872,Port de plaisance et de pêche de Porto-Vecchio
-41.6274,15.9201,Lega Navale
+41.6274,15.9201,Lega Navale (Manfredonia)
 41.6354,15.9349,Cala delle Sirene
 41.6943,-8.8209,Porto de Recreio de Viana do Castelo
-41.6776,-8.1813,
+41.6776,-8.1813,~Rio Caldo
 41.6737,2.7986,Port de Blanes
 41.7037,2.8811,Port de Cala Canyelles
 41.7198,2.9373,Badia de Tossa
-41.7091,8.7964,
-41.6953,8.8785,
-41.6799,9.3764,
+41.7091,8.7964,~Porto Pollo
+41.6953,8.8785,~Cappiciolo
+41.6799,9.3764,~Pinarellu
 41.7443,12.2258,Porticciolo Il Faro
 41.7460,12.2524,Porto di Fiumicino
 41.7189,12.3021,Lega Navale Italiana
 41.7231,32.3366,Amasra Tarlaağzı Limanı
 41.7458,32.3928,Amasra Büyük Limanı
-41.6542,41.6433,
+41.6542,41.6433,~Batoumi
 41.7789,3.0362,Port de Sant Feliu de Guíxols
 41.8027,3.0609,Marina de Port d'Aro
 41.8433,3.1244,Port de Palamós
 41.8458,3.1349,Port Esportiu Marina Palamos
-41.7985,8.7367,
-41.8425,8.7633,
-41.7699,12.2255,Porto Canale
+41.7985,8.7367,~Portigliolo
+41.8425,8.7633,~Molini
+41.7699,12.2255,Porto Canale (Fiumicino)
 41.7517,12.2716,Circolo Nautico San Marco
 41.8136,19.5877,Porti i Shëngjinit
 41.9001,-8.8782,Porto da Guarda
@@ -832,23 +832,23 @@
 41.9298,15.8874,Marina di Rodi Garganico
 41.9487,16.0095,Porto di Peschici
 41.8865,16.1730,Marina di Vieste
-41.9926,8.6657,
-42.0428,8.7367,
+41.9926,8.6657,~Lava
+42.0428,8.7367,~Orcino
 42.0353,11.8722,Marina di Santa Marinella
-42.0252,11.9410,
+42.0252,11.9410,~Santa Severa
 41.9546,14.7799,Porto Turistico Marina Sveva
 42.0019,15.0016,Marina di San Pietro
 41.9786,33.9658,İlişi Limanı
 41.9808,34.0212,Abana Limanı
-41.9604,34.4129,
+41.9604,34.4129,~Taşgüney
 42.0500,35.0407,Akliman
-42.0231,35.1466,
+42.0231,35.1466,~Sinop
 42.1196,-8.8435,Porto Deportivo de Baiona
 42.1184,3.1474,Port de la Clota Grossa
 42.0527,3.2043,Port de l'Estartit
 42.1309,8.5971,Port de Cargèse
-42.1120,8.6907,
-42.0849,11.8008,Lega Navale
+42.1120,8.6907,~Sagone
+42.0849,11.8008,Lega Navale (Civitavecchia)
 42.0631,11.8121,Marina Riva di Traiano
 42.0697,14.7781,Le Marinelle
 42.0685,14.7876,Marina Sveva
@@ -868,7 +868,7 @@
 42.3490,8.6142,Port de Girolata
 42.2664,8.6933,Porto
 42.3401,9.5409,Port de Taverna
-42.3017,12.1779,
+42.3017,12.1779,~Punta del Lago
 42.3470,14.4128,Marina di Ortona
 42.2803,18.8396,Marina Budva
 42.2644,20.0097,Terminali i Fierzës
@@ -882,7 +882,7 @@
 42.3730,3.1631,Port de Llançà
 42.4256,3.1663,Port de Portbou
 42.4417,3.1673,Port Cerbère
-42.4141,8.6479,
+42.4141,8.6479,~Galéria
 42.3934,11.2105,Porto di Porto Ercole
 42.4273,14.2844,Marina di Francavilla
 42.4334,18.6033,Portonovi Marina
@@ -892,16 +892,16 @@
 42.4304,18.7690,Port of Kotor
 42.4385,27.5282,Лодкостоянка Ченгене Скеле
 42.4494,27.6396,Fisherman's Marina
-42.4238,27.6926,Яхтено пристанище
-42.3900,41.5611,
+42.4238,27.6926,Яхтено пристанище (Sozopol)
+42.3900,41.5611,~ანაკლია
 42.4578,-8.9191,Porto de Pedras Negras
 42.4956,-8.8614,Porto Do Grove
 42.5417,3.0504,Port-Argelès
 42.5263,3.0853,Port du Boramar
-42.4810,3.1349,
+42.4810,3.1349,~Banyuls-sur-Mer
 42.4665,14.2317,Marina di Pescara
 42.4504,18.5335,Marina - Škver
-42.5131,18.6947,
+42.5131,18.6947,~Risan
 42.5626,-8.9890,Porto Deportivo de Ribeira
 42.6050,-8.9350,Porto Deportivo da Pobra do Caramiñal
 42.6158,-8.8895,Porto do Cabo da Cruz
@@ -922,7 +922,7 @@
 42.7145,10.9835,Porto della Maremma
 42.6559,14.0360,Porto Turistico Portorose
 42.6705,18.1254,ACI Marina Dubrovnik
-42.6581,27.7258,Яхтено пристанище
+42.6581,27.7258,Яхтено пристанище (Nessebar)
 42.7065,27.7683,Marina Dinevi
 42.8054,-9.1363,Porto de Portocubelo
 42.7764,-9.0565,Porto de Muros
@@ -930,7 +930,7 @@
 42.7633,-8.9444,Real Club Náutico Portosín
 42.8123,3.0273,Port de Plaisance - La Presqu'Île
 42.8030,3.0332,Port de Plaisance - Saint-Ange
-42.8360,9.4806,Port
+42.8360,9.4806,Port (Marine de Pietracorbara)
 42.8101,9.4896,Marine de Sisco
 42.8081,10.1959,Circolo Vela Marciana Marina
 42.8050,10.3144,Portoferraio Edilnautica
@@ -961,7 +961,7 @@
 42.9560,13.8878,Porto di San Benedetto del Tronto
 42.9603,16.7124,Marina Korkyra
 42.9585,17.1368,ACI Marina Korčula
-43.0095,17.2661,
+43.0095,17.2661,~Trpanj
 43.1031,-9.2140,Marina Muxía
 43.1420,3.0073,Port-la-Nautique
 43.1035,3.0858,Port Barberousse
@@ -970,7 +970,7 @@
 43.1283,5.7781,Port de l'Aricot
 43.0785,5.7842,Port Saint-Pierre des Embiez
 43.0760,5.8008,Port du Brusc
-43.1162,5.8013,Port
+43.1162,5.8013,Port (Sanary-sur-Mer)
 43.0962,5.8117,Port de la Coudoulière
 43.1020,5.8823,Port de La Seyne-sur-Mer
 43.0808,5.9012,Port de la Petite Mer
@@ -1005,7 +1005,7 @@
 43.1625,16.3942,ACI marina Palmižana
 43.1846,16.5946,Stari Grad
 43.1792,16.6755,ACI Marina Vrboska
-43.1693,17.1907,
+43.1693,17.1907,~Blato
 43.3148,-8.8801,Porto de Barizo
 43.3226,-8.8060,Porto de Malpica de Bergantiños;Porto de Malpica
 43.3488,-8.3836,Porto Deportivo Club Marítimo de Oza
@@ -1019,7 +1019,7 @@
 43.3041,-2.2005,Getaria kirol gunea / Dársena Deportiva
 43.2900,-2.1788,Zarauzko portua
 43.3224,-1.9882,Kirol portua
-43.3240,-1.9177,
+43.3240,-1.9177,~Pasaia
 43.2554,2.1270,Port de Bram
 43.2546,3.2982,Port Jean Gau
 43.3200,3.4646,Port d'Agde
@@ -1063,18 +1063,18 @@
 43.3948,-1.6834,Port de Socoa
 43.3855,-1.6668,Ciboure - Larraldenia
 43.3827,-1.6574,La Nivelle - Port
-43.4190,3.6016,
+43.4190,3.6016,~Mèze
 43.3945,3.6625,Port des Quilles
 43.4140,3.6923,Port de la Pointe Courte
-43.4439,3.6950,Port de Plaisance
-43.3996,3.6973,Port de Pêche
+43.4439,3.6950,Port de Plaisance (Balaruc-les-Bains)
+43.3996,3.6973,Port de Pêche (Sète)
 43.4030,3.7040,IGY Sète Marina
 43.4129,3.7041,Bassin du Midi
 43.4325,3.7748,Frontignan
 43.4481,4.4237,Port Gardian
 43.3881,4.8503,Port - Abri
 43.4277,4.9409,Port Saint-Gervais
-43.4034,4.9844,Port de plaisance
+43.4034,4.9844,Port de plaisance (Port-de-Bouc)
 43.4032,5.0363,Port Terra
 43.4062,5.0523,Port de Ferrières
 43.3598,5.2981,Port de La Lave
@@ -1091,13 +1091,13 @@
 43.3901,13.6679,Marina di Porto Potenza
 43.4416,16.6942,Luka Omiš
 43.3577,16.9469,Sportsko-turistička luka Baška Voda
-43.4112,39.9331,
+43.4112,39.9331,~Сириус
 43.4795,-8.2595,Peirao da Graña
 43.4629,-8.2589,Porto de Mugardos
 43.5400,-7.0364,Porto Deportivo de Ribadeo
 43.5421,-6.7238,Puerto de Navia
-43.5451,-5.6668,Puerto Deportivo
-43.5259,-5.3895,
+43.5451,-5.6668,Puerto Deportivo (Gijon)
+43.5259,-5.3895,~El Puntal
 43.4636,-5.0630,Puerto Deportivo de Ribadesella
 43.4621,-3.7940,Puerto deportivo de Puerto Chico
 43.4836,-1.5649,Port de Biarritz
@@ -1105,7 +1105,7 @@
 43.5223,-1.4964,Port Bayonne Anglet
 43.5413,1.4904,Port Sud
 43.5319,3.9213,Bassin intérieur Paul Riquet
-43.5245,3.9332,Port de plaisance
+43.5245,3.9332,Port de plaisance (Palavas-les-Flots)
 43.5166,4.1313,Port de Plaisance de Port-Camargue
 43.4980,4.9981,Port des heures claires
 43.5446,5.0323,Port de plaisance Notre-Dame
@@ -1139,11 +1139,11 @@
 43.6142,-7.3094,Porto de Nois
 43.5691,-7.2505,Porto Deportivo de Foz
 43.5787,-6.2214,Puerto De Portiella
-43.5557,-6.0758,
+43.5557,-6.0758,~L'Arena
 43.5619,-5.9216,Puerto deportivo de Avilés
 43.6212,-5.7835,Puerto de Luanco
-43.5726,3.8995,
-43.5531,3.9699,Port de Plaisance
+43.5726,3.8995,~Lattes
+43.5531,3.9699,Port de Plaisance (Les Cabanes de Carnon)
 43.5563,4.0816,Port de la Grande Motte
 43.5672,4.1014,Port Grégau
 43.5668,4.1872,Port de Plaisance d'Aigues-Mortes
@@ -1161,7 +1161,7 @@
 43.6821,-7.8548,Porto Marítimo de Ortigueira
 43.6676,-7.5948,Porto Deportivo de Viveiro
 43.6513,-1.4351,Port de Capbreton
-43.6743,4.4356,
+43.6743,4.4356,~Saint-Gilles
 43.7443,4.5201,Port De Bellegarde
 43.7380,5.9565,Marina du domaine de Pierrelongue
 43.6567,7.1717,Port du Cros-de-Cagnes
@@ -1183,7 +1183,7 @@
 43.7830,7.5183,Port de Menton-Garavan
 43.7887,7.5991,Cala del Forte
 43.7790,7.6753,Porto di Bordighera
-43.8386,7.9120,
+43.8386,7.9120,~Cavi
 43.7590,15.3455,ACI Marina Piškera
 43.8276,15.5925,Marina Hramina
 43.7837,15.6452,ACI Marina Jezera
@@ -1194,13 +1194,13 @@
 43.7714,24.5122,Portul Turistic Corabia
 43.8449,25.9430,Yacht Club Port Rousse
 43.8040,28.5413,LifeHarbour
-43.9076,1.9854,
+43.9076,1.9854,~Lagrave
 43.8589,7.9687,Marina Di San Lorenzo
 43.8786,8.0209,Porto di Imperia SPA
 43.9201,8.1063,Porto di San Bartolomeo al Mare
 43.8567,10.2400,Darsena Viareggio
 43.8528,13.0200,Porto di Fano
-43.9493,15.1447,
+43.9493,15.1447,~Zaglav
 43.8825,15.2856,ACI Marina Žut
 43.9234,15.4181,Luka Tkon
 43.9418,15.4422,Marina Kornati
@@ -1211,20 +1211,20 @@
 43.9519,8.1545,Porto di Andora
 44.0177,8.1932,Porto Luca Ferrari
 44.0464,9.9860,Porto Bocca di Magra
-44.0294,10.0610,
+44.0294,10.0610,~Massa
 43.9811,10.1473,Porto del Cinquale
 44.0078,12.6575,Porto di Riccione
 43.9645,12.7847,Porto di Vallugola
-44.0235,15.0596,
-43.9924,15.3254,
+44.0235,15.0596,~Vela Rava
+43.9924,15.3254,~Dobropoljana
 43.9596,15.4242,Molum Marine club
 44.1068,0.8889,Port De Valence D Agent
 44.0886,0.9690,Halte nautique de Malause
-44.0853,1.0314,
+44.0853,1.0314,~La Pointe
 44.1007,1.0896,Port de Plaisance de Moissac
 44.1316,8.2654,Marina di Loano
 44.1347,9.6830,Port Of Vernazza
-44.0983,9.7371,
+44.0983,9.7371,~Riomaggiore
 44.0519,9.8353,Marina di Porto Venere
 44.0971,9.8600,Porto Lotti
 44.0627,9.9707,Ar Nav
@@ -1232,10 +1232,10 @@
 44.0747,9.9814,Marina 3B
 44.0918,12.5347,Marina di Viserba
 44.1437,14.8473,Veli Rat
-44.1097,14.9406,
+44.1097,14.9406,~Dragove
 44.0846,14.9959,Brbinj
 44.0507,15.1104,Marina Veli Iž
-44.0959,15.1694,
+44.0959,15.1694,~Sutomišćica
 44.1466,15.2089,Diklo
 44.1298,15.2101,D-Marin Borik
 44.0618,15.2109,Batalaža
@@ -1245,7 +1245,7 @@
 44.0551,15.2998,D-Marin Dalmacija
 44.0638,28.6425,Marina Eforie
 44.1749,8.3697,Porto di Finale Ligure
-44.2371,9.4914,
+44.2371,9.4914,~Moneglia
 44.1998,9.5564,Porticciolo di Framura
 44.2049,12.3972,Darsena
 44.2162,15.1660,Pliša
@@ -1260,7 +1260,7 @@
 44.2714,14.7668,Marina Ist
 44.2579,15.2129,Školjić
 44.3227,15.2543,Luka Fortica
-44.2948,15.4382,
+44.2948,15.4382,~Starigrad
 44.3877,0.5040,Port de plaisance de Castelmoron-sur-Lot
 44.3521,8.5682,Marina di Varazze
 44.3991,8.6866,Porto di Arenzano
@@ -1273,25 +1273,25 @@
 44.3748,14.7017,Luka Silba
 44.3802,14.7757,Marina Olib
 44.4421,15.0550,Luka Pag
-44.3768,15.2665,Marina
+44.3768,15.2665,Marina (Barić Draga)
 44.4472,26.0405,Debarcader
 44.4430,26.0617,Debarcaderul Regie
 44.4340,26.0809,Debarcader Operă
 44.4312,26.0951,Debarcader Națiunile Unite
 44.4174,26.1130,Debarcader Timpuri Noi
 44.4195,26.1532,Debarcader IOR
-44.3728,38.3616,
+44.3728,38.3616,~Криница
 44.3661,38.5227,115 причал
 44.3588,38.5241,Причал 114
-44.4638,-1.1973,
+44.4638,-1.1973,~Brouhailles
 44.5245,-1.1737,Port de Cazaux
 44.4812,-1.1029,Port de l'Estey
-44.4900,1.2946,
+44.4900,1.2946,~Caïx
 44.4860,4.6933,Port de Viviers
 44.4885,12.2874,Marinara
 44.5334,14.4664,Marina Mali Lošinj
 44.4704,14.9540,ACI Marina Šimuni
-44.4653,22.1474,
+44.4653,22.1474,~Доњи Милановац
 44.4989,33.5977,248
 44.5000,34.2010,Яхт-клуб СКМ
 44.4919,38.1322,Морской клуб
@@ -1304,16 +1304,16 @@
 44.6439,-0.9998,Port de Biganos
 44.6345,-0.3219,Port de Cadillac
 44.5552,12.2745,Marina di Porto Reno
-44.6131,22.6065,
+44.6131,22.6065,~Кладово
 44.5657,33.4107,Казачья Бухта
 44.5969,33.4485,Атолл
 44.6041,33.4503,Яхтклуб  ЮГ
 44.5511,34.3030,Порт  Артек
-44.5606,38.0286,
+44.5606,38.0286,~Guelendjik
 44.6750,-1.2404,Port de La Vigne
 44.7185,-1.2036,zone 11
 44.7340,-1.1910,Port du Four
-44.6599,-1.1476,Port de Plaisance
+44.6599,-1.1476,Port de Plaisance (Arcachon)
 44.7436,-1.1098,Port ostréicole et de plaisance
 44.7349,-1.0933,Port du Bétey
 44.7225,-1.0763,Port de Fontainevieille
@@ -1321,11 +1321,11 @@
 44.7101,-1.0551,Port de Cassy
 44.6773,-1.0257,Port d'Audenge
 44.6567,-1.0114,Port de Tuiles
-44.6520,4.7757,
+44.6520,4.7757,~La Coucourde
 44.6711,12.2347,Marina degli Estensi
-44.7289,14.8087,
-44.6740,26.0773,
-44.6761,34.4209,
+44.7289,14.8087,~Grci
+44.6740,26.0773,~Tâncăbești
+44.6761,34.4209,~Alouchta
 44.7108,37.7858,Яхт-Клуб  Русское Море
 44.6910,37.7951,Яхт-клуб  Семь футов
 44.6697,37.8006,Порт-марина  Алексино
@@ -1352,29 +1352,29 @@
 44.7653,37.3876,Яхт-клуб  Форт Утриш
 44.9327,-0.4382,Port de Cavernes
 44.9355,-0.3616,Port de Izon
-44.8801,0.8237,
+44.8801,0.8237,~Le Moulin d'Aval
 44.9138,4.8736,Port de l'Épervière
-44.8927,12.4625,
+44.8927,12.4625,~Scardovari
 44.8730,13.8449,ACI Marina Pula
 44.9482,14.4150,ACI Marina Cres
 44.8955,29.5895,Portul Sfântu Gheorghe
 44.8912,29.6024,Green Village Marina
 44.9904,-1.1052,Marina de Talaris
 45.0162,4.8454,Halte Fluviale
-45.0169,12.2128,
-44.9527,14.0343,
+45.0169,12.2128,~Porto Viro
+44.9527,14.0343,~Krnički Porat
 45.0301,14.6278,Marina Punat
-44.9548,35.3726,
-45.0275,35.3933,
+44.9548,35.3726,~Орджоникидзе
+45.0275,35.3933,~Théodosie
 45.1255,-0.6653,Port de Blaye
 45.1031,-0.6483,Port de Plassac
 45.0779,-0.6382,Roque-de-Thau
 45.0701,4.8306,Halte Nautique Marcel Guinand
-45.0841,9.7547,
-45.1259,10.0010,
+45.0841,9.7547,~Mortizza
+45.1259,10.0010,~Crémone
 45.1456,10.8113,Club Motonautico Mantovano
 45.1314,10.8254,La Vallazza
-45.0746,10.9381,
+45.0746,10.9381,~Correggio Micheli
 45.1428,12.3082,Porto Fossone
 45.0606,12.3549,Marina di Albarella
 45.1273,13.6237,Marina Valalta
@@ -1392,8 +1392,8 @@
 45.1862,13.5938,Marina Bijela Uvala
 45.2244,13.5950,Marina Poreč
 45.1504,13.5999,Marina Vrsar
-45.2095,14.5514,
-45.1559,14.5987,
+45.2095,14.5514,~Kanćinar
+45.1559,14.5987,~Čižići
 45.2149,14.6232,Vodna
 45.1928,14.6655,Luka Pazdehova
 45.1879,14.6730,Luka Omorika
@@ -1402,7 +1402,7 @@
 45.1570,14.7184,Luka Selce
 45.1514,14.7221,Luka Slana
 45.1865,28.8099,Marina Tulcea
-45.2294,37.5649,Лодочная станция
+45.2294,37.5649,Лодочная станция (Курчанская)
 45.3283,-0.7157,Port de Vitrezay
 45.3197,8.9100,Ayala
 45.3474,12.3162,Marina Alberoni
@@ -1418,15 +1418,15 @@
 45.2808,14.5807,Luka Bakarac
 45.3444,19.0168,Marina Vukovar
 45.2601,27.9700,Debarcader
-45.3103,37.3799,
+45.3103,37.3799,~Temriouk
 45.2668,37.4314,Лодочный кооператив №1
 45.4288,-0.7557,Port Maubert
-45.4423,2.5067,
+45.4423,2.5067,~Val
 45.4215,8.0457,Porto turistico di Viverone
 45.4024,8.0475,Porto turistico di Masseria
 45.4446,10.6842,Porto Cappuccini
 45.4466,10.6943,porto Manfredi
-45.4215,12.2558,
+45.4215,12.2558,~Fusina
 45.4278,12.3453,Marina di San Giorgio Maggiore
 45.4342,12.3710,Polo Nautico Vento di Venezia
 45.4394,13.5151,ACI Marina Umag
@@ -1438,7 +1438,7 @@
 45.4549,4.7729,Port de plaisance des Roches de Condrieu
 45.5433,5.7750,Port de Lépin le Lac plage
 45.5399,5.7837,Port de Lépin le Lac Pomarin
-45.5435,5.8131,Port de Plaisance
+45.5435,5.8131,Port de Plaisance (Aiguebelette le Port)
 45.5209,10.5384,Porto di Moniga del Garda
 45.4702,10.5428,Desenzano
 45.5446,10.5666,Porto Dusano
@@ -1452,8 +1452,8 @@
 45.4678,10.7114,Porto di Pacengo
 45.4773,10.7169,Nautica Casarola
 45.5082,10.7309,Porto nuovo di Lazise
-45.4795,12.2994,
-45.5216,12.3733,
+45.4795,12.2994,~Campalto
+45.5216,12.3733,~Ca' Noghera
 45.4722,12.4488,Marina Fiorita Srl
 45.4884,12.5843,Porto Turistico di Jesolo Marina
 45.5268,13.5675,Pristanišče Piran
@@ -1463,13 +1463,13 @@
 45.5351,13.6538,Marina Izola / Marina Isola
 45.5417,13.7203,Mandrač Badaševica
 45.5477,13.7238,Pristanišče Koper / Porto di Capodistria
-45.5138,32.6929,
+45.5138,32.6929,~Tchornomorskoe
 45.5668,-1.0632,Port Bloc
 45.5564,-1.0602,Port-Médoc
 45.6200,-1.0279,Port de Royan
 45.5987,-1.0066,Port de Saint-Georges-de-Didonne
 45.5546,-0.9453,Port de Meschers
-45.5737,5.8002,Port de plaisance
+45.5737,5.8002,Port de plaisance (Novalaise le Lac)
 45.6486,5.8879,Port des Quatre Chemins
 45.6039,10.5211,Porto Mauro Melzani
 45.6131,10.5529,Porto di Barbarano
@@ -1477,10 +1477,10 @@
 45.5805,10.5586,Porto San Felice
 45.5619,10.5612,Porto Torchio
 45.6428,10.6201,Porto privato Cartiera di Toscolano
-45.5765,10.7039,
+45.5765,10.7039,~Garda
 45.6488,12.2954,Porto di Silea
 45.6405,12.2980,Porto di Casier
-45.5683,12.5027,
+45.5683,12.5027,~Millepertiche
 45.6003,12.8777,Marina Darsena dell`Orologio
 45.6344,12.9957,Marina Resort Porto Baseleghe
 45.5970,13.7225,Marina di San Bartolomeo
@@ -1492,8 +1492,8 @@
 45.6059,13.7668,Porticciolo di Muggia
 45.6139,13.7842,FIPS San Sabba
 45.5630,18.6805,Zimska luka
-45.6093,20.0592,
-45.5932,20.1297,
+45.6093,20.0592,~Бечеј
+45.5932,20.1297,~Нови Бечеј
 45.5842,32.8265,Рыбный стан
 45.6843,-1.1839,Port de La Palmyre
 45.7371,-1.0569,Port de Chatressac
@@ -1519,15 +1519,15 @@
 45.7269,10.7168,Porto di Tignale
 45.6872,10.7496,Castelletto di Brenzone
 45.7218,10.7793,Yacht Club Acquafresca
-45.6540,12.8049,
-45.6704,12.9653,
+45.6540,12.8049,~Borghetto
+45.6704,12.9653,~Prati Nuovi
 45.6717,13.0659,Adriamare
 45.6570,13.0659,Marina Punta Verde
 45.6945,13.0748,Marina Resort Punta Gabbiani
 45.6995,13.1480,Marina Punta Faro
 45.6823,13.3759,Porto San Vito
 45.7230,13.3766,Camping Paradiso
-45.6809,13.3854,Porto Canale
+45.6809,13.3854,Porto Canale (Grado)
 45.7428,13.4265,Associazione Nautica Palazzatto
 45.6758,13.4342,Marina Splusette
 45.6901,13.4585,Camping Punta Spin
@@ -1539,11 +1539,11 @@
 45.6934,13.7371,Cedas / Čedaž - Molo G
 45.6818,13.7509,Porticciolo di Barcola
 45.7672,-1.1388,Bassin à flot de La Tremblade
-45.8193,-1.1111,
+45.8193,-1.1111,~Bel Air
 45.7849,1.8796,Port de Nergout
-45.8252,5.4231,
-45.7816,5.4583,Port de Plaisance
-45.7662,5.7626,
+45.8252,5.4231,~Montalieu-Vercieu
+45.7816,5.4583,Port de Plaisance (Briord)
+45.7662,5.7626,~Les Mures
 45.8101,5.7874,Port de Chanaz
 45.7956,5.8194,Port de Conjux
 45.7994,5.8440,Port de plaisance de Châtillon
@@ -1561,7 +1561,7 @@
 45.8142,9.4204,Molo di Vercurago
 45.7615,9.6038,Porto Di Clanezzo
 45.8092,10.0702,Porto turistico di Lovere
-45.8162,10.7931,Porto Vecchio
+45.8162,10.7931,Porto Vecchio (Limone sul Garda)
 45.7637,10.8071,Porto Malcesine
 45.7970,10.8362,Fraglia Vela Malcesine
 45.7881,13.0129,Marina Punta Gabbiani
@@ -1576,13 +1576,13 @@
 45.7847,13.5826,Marina Timavo - Pesca Service
 45.7732,13.5990,Porticciolo di Duino / Devinski pristan
 45.7650,13.6358,Marina Portopiccolo
-45.7942,20.1462,
+45.7942,20.1462,~Ада
 45.8833,-1.1899,Port du Château, échouage
 45.8558,-1.1682,Port du Chapus
 45.9298,-1.0069,Port de Soubise
 45.9432,-0.9571,Bassin de Plaisance Lapérousse
 45.9315,4.0312,Port de Bully
-45.9122,4.8114,Port de Plaisance
+45.9122,4.8114,Port de Plaisance (Parcieux)
 45.8563,4.8361,Port Plaisance Albigny
 45.9282,8.4812,Porto turistico comunale di Feriolo di Baveno
 45.8836,8.5435,Nuovo Porto di Stresa
@@ -1593,27 +1593,27 @@
 45.9462,8.6614,Porto comunale Caldè
 45.9053,8.8990,Porto di Porto Ceresio
 45.9306,8.9010,Porto Comunale Vedo-Arbostora
-45.9206,8.9293,Porto
+45.9206,8.9293,Porto (Brusino Arsizio)
 45.9109,9.1316,Brienno
 45.9121,9.3230,Lega Navale Italiana Sezione Mandello Del Lario
 45.8588,9.3665,Valmadrera Parè
 45.8833,10.8436,Fraglia della vela
 45.8780,10.8563,Porto San Nicolò
-45.8688,10.8763,Porto Vecchio
+45.8688,10.8763,Porto Vecchio (Torbole)
 45.8507,18.8547,Komunalno pristanište Batina
 46.0366,-1.3704,Port de Saint-Denis d'Oléron
 46.0009,-1.3231,Port du Douhet
 45.9674,-1.2407,Port de Boyardville
 45.9964,-1.0984,Port Nord
-45.9568,5.8336,Port de Plaisance
+45.9568,5.8336,Port de Plaisance (Seyssel)
 45.9629,8.6230,Porto Belvedere
 45.9909,8.6486,Oggebbio Marina
 45.9615,8.6795,Nuovo porto turistico di Porto Valtravaglia
 46.0191,8.6833,Porto turistico Portobello
 46.0444,8.7326,Nuovo porto La Gabella
-45.9991,8.7347,Porto Nuovo
+45.9991,8.7347,Porto Nuovo (Luino)
 46.0363,8.7420,Porto della Madonnina
-46.0039,8.7427,Porto vecchio
+46.0039,8.7427,Porto vecchio (Luino)
 46.0252,8.7508,Porto di Colmegna
 45.9691,8.8607,Porto di Ponte Tresa
 45.9672,8.8733,Nautica Caslano
@@ -1623,8 +1623,8 @@
 45.9976,8.9485,Pontile Belvedere
 46.0024,8.9629,Circolo Velico Lago di Lugano
 45.9754,8.9734,Campione d'Italia
-46.0229,9.0406,
-46.0336,9.1188,
+46.0229,9.0406,~Albogasio
+46.0336,9.1188,~Porlezza
 45.9854,9.2304,Villa Carlotta
 46.0193,9.2383,Marina di Menaggio
 45.9776,9.2518,Porto Turistico di Loppia
@@ -1643,7 +1643,7 @@
 46.0765,9.2989,Porto di Dervio
 46.0891,9.3099,Corenno Plinio
 46.1387,9.3716,Alto Lario Marine Center
-46.0695,30.4503,
+46.0695,30.4503,~Zatoka
 46.1066,32.9118,Скадовський морський торговельний порт
 46.2151,-1.5084,Bassin de chasse de la Criée
 46.2064,-1.3671,Port de Saint-Martin-de-Ré
@@ -1659,18 +1659,18 @@
 46.2246,6.1821,Port de la Tour-Carrée
 46.1588,8.8034,Lanca degli Stornazzi
 46.1662,8.8044,Porto Regionale di Locarno
-46.1728,8.8184,Marina
+46.1728,8.8184,Marina (Minusio)
 46.1780,8.8404,Porto Minusio
 46.1664,8.8552,Porto Campofelice
 46.1575,9.3399,Marina di Domaso
-46.1595,13.7433,
+46.1595,13.7433,~Modrejce
 46.2243,30.6080,Яхт клуб,ГО
 46.3335,-1.3135,Port de l'Aiguillon-sur-mer
 46.3231,-1.3053,Port de La Faute-sur-mer
 46.3283,-1.1156,Port de l'Epine
 46.3323,-0.4926,Base nautique de Noron
 46.2525,4.0109,Halte Nautique d'Artaix
-46.3249,4.8476,Port de Plaisance
+46.3249,4.8476,Port de Plaisance (Mâcon)
 46.2532,6.1541,Port Gitana
 46.2632,6.1633,Port du Creux de Genthod
 46.2761,6.1708,Port de Versoix-Bourg
@@ -1687,7 +1687,7 @@
 46.4399,-1.6781,Port Bourgenay
 46.4082,-1.5820,Port de Jard-sur-Mer
 46.4337,4.9351,Port de plaisance de Pont de Vaux
-46.4220,5.2947,
+46.4220,5.2947,~Domsure
 46.3591,6.2184,Port de Crans
 46.3788,6.2401,Port de Nyon
 46.3913,6.2573,Port des Aberiaux
@@ -1743,8 +1743,8 @@
 46.5787,5.7012,Port de la Saisse
 46.6233,31.1109,Южненський яхт-клуб
 46.6315,31.5833,Порт Очаків
-46.6126,32.5730,
-46.7268,-2.3478,Port de pêche
+46.6126,32.5730,~Kherson
+46.7268,-2.3478,Port de pêche (Port-Joinville)
 46.6943,-2.3452,Port de La Meule
 46.6935,-1.9388,Port de Saint-Gilles-Croix-de-Vie
 46.7405,7.6299,Lachenkanal
@@ -1755,20 +1755,20 @@
 46.6940,7.7425,Merligen
 46.6557,7.7695,Leissigen
 46.6639,7.8079,Därligen
-46.6898,7.8976,
+46.6898,7.8976,~Bönigen
 46.6576,13.8952,Segelschule Rainer
 46.6829,13.9771,Kärnter Yachtklub Ossiachersee
 46.7163,17.4759,Fenyves Yacht Club
 46.7775,4.8615,Port de plaisance de Chalon-sur-Saône
 46.7920,4.8852,Bassin Louis Patricot
-46.8154,4.9386,
+46.8154,4.9386,~Le Port
 46.8046,6.6405,Port de Grandson
 46.8482,6.7206,Port de Concise
 46.8072,6.7280,Port d'Yvonand
 46.8204,6.7822,Port de Cheyres
 46.8095,13.5528,Kärntner Yacht Club Millstättersee
 46.7637,17.2641,Keszthelyi Yacht Kikötő
-46.7504,17.3341,
+46.7504,17.3341,~Balatongyörök
 46.7919,17.6909,Balatonlelle BH Vitorláskikötő
 46.8138,17.7691,Hunyady József vitorláskikötő
 46.7554,33.3358,Яхт-клуб «Maxim marine»
@@ -1782,14 +1782,14 @@
 46.9259,6.9547,Port de Portalban
 46.9294,7.0456,Vallamand
 46.9063,7.0490,Port d'Avenches
-46.9300,7.1156,Sportboothafen
+46.9300,7.1156,Sportboothafen (Morat)
 46.9023,8.6230,Genossenschaft Bootshafen Flüelen
 46.9391,17.8694,Hajógyári kikötő
 46.8567,17.8811,Balatonföldvár BH Vitorláskikötő
 46.9434,17.8811,Kékszalag port
 46.8888,17.8836,Tihanyi Yacht Club
 46.9173,17.8941,BaHart Tihanyi kikötő
-47.0252,-2.2979,Port de plaisance
+47.0252,-2.2979,Port de plaisance (L'Herbaudière)
 46.9833,-2.2902,Port du Morin
 46.9979,-2.0303,Port des Brochets
 46.9515,3.1592,Port de plagny
@@ -1801,23 +1801,23 @@
 47.0478,7.1000,Port de Erlach
 47.0383,7.1090,Port de Vinelz
 47.0477,7.1501,Lüscherz
-46.9545,8.2815,
+46.9545,8.2815,~Alpnachstad
 47.0427,8.3254,Tribschenhorn
 46.9796,8.3353,Bootshafen Stansstad
 47.0034,8.3709,Bootshafen Hostatt Kehrsiten
 46.9800,8.4204,Hafen Buochs
 46.9936,8.5170,Hafen Felsenegg Gersau
 47.0003,8.5802,Marina Fallenbach Brunnen
-47.0449,8.5922,
+47.0449,8.5922,~Steinerberg
 46.9942,8.6000,Föhnhafen Brunnen
 46.9518,8.6198,Bootshafen Sisikon
-47.0258,8.9467,
+47.0258,8.9467,~Vorauen
 46.9523,17.8932,Balatonfüredi Yacht Club
 46.9740,17.9628,Ypsilon Yacht Club Kishajó Kikötő
 46.9830,17.9785,Alsóörs Marina
 47.0307,18.1096,Kenese Marina Port
 47.0231,18.1271,BFYC Balatonfői Yacht Club
-46.9753,31.9586,Яхт-клуб
+46.9753,31.9586,Яхт-клуб (Mykolaïv)
 46.9798,31.9926,Комунаровець
 47.1382,-2.2437,Port de la Pointe Saint Gildas
 47.1090,-2.1138,Port de la Noëveillard
@@ -1838,12 +1838,12 @@
 47.1185,9.1701,Bootshafen Mühlehorn
 47.1273,9.3021,Hafen Walenstadt
 47.0606,18.0369,Laguna Yacht Club
-47.0554,18.9289,
+47.0554,18.9289,~Kulcs
 47.1162,39.3941,Узяк
 47.1063,39.4480,Лодочная станция  Нептун
 47.1582,-2.2120,Port Gravette
 47.1750,-2.1656,Port de Comberge
-47.1930,-1.6464,
+47.1930,-1.6464,~Bouguenais
 47.1955,-1.5796,Port de Trentemoult
 47.1983,5.3876,Port Royal
 47.1714,8.5058,Bootshafen Zug
@@ -1865,7 +1865,7 @@
 47.2054,8.8982,Hafen Seewald
 47.2254,8.9194,Hafen Helbling
 47.2235,8.9471,Schmerikon Rheinkies
-47.1830,16.1774,
+47.1830,16.1774,~Ollersdorf im Burgenland
 47.2079,38.9509,Таганрогский яхт-клуб
 47.3437,-2.8742,Port Argol
 47.3455,-2.5123,Port de plaisance de la Turballe
@@ -1875,9 +1875,9 @@
 47.2822,-1.8855,Port de la Côte
 47.2938,-1.5384,Ancre - Base nautique de la Grimaudière
 47.2827,-1.3842,Port de la Pierre Percée
-47.3440,-1.2896,
+47.3440,-1.2896,~Oudon
 47.3409,6.3575,Halte Nautique
-47.3027,8.2176,
+47.3027,8.2176,~Im Heuel
 47.3257,8.5749,Sansarahaabe Küsnacht
 47.3200,8.5781,Hafen Küsnacht
 47.2546,8.6187,Hafen Käpfnach
@@ -1885,9 +1885,9 @@
 47.3423,8.6783,Marina Maur
 47.2564,8.6818,Hafen Weieren
 47.2527,8.6896,Dorf-Haab
-47.3421,8.7903,
-47.2916,18.2454,
-47.2690,20.4596,
+47.3421,8.7903,~Auslikon
+47.2916,18.2454,~Öreghegy
+47.2690,20.4596,~Nagykörű
 47.3691,-3.2190,Port de Sauzon
 47.3926,-2.9571,Port Saint-Gildas
 47.3824,-2.5440,Port de Piriac-sur-Mer
@@ -1908,7 +1908,7 @@
 47.4875,-2.7910,Port Saint-Jacques
 47.5212,-2.3063,Le Port Neuf
 47.4721,-0.5614,Port de la Cale de la Savatte et du Quai des Car
-47.5107,6.8517,
+47.5107,6.8517,~Étupes
 47.4566,8.3239,Boots-Steg GB Neuenhof
 47.5487,9.3841,Camping Luxburg
 47.5018,9.4484,Bootshafen Steinach
@@ -1934,28 +1934,28 @@
 47.5290,9.7421,Lochau Osthafen
 47.5068,9.7476,Hafen Bregenz
 47.4894,11.7140,Yachtklub Achenkirch YKA
-47.4784,20.5789,
+47.4784,20.5789,~Abádszalók
 47.4988,34.3835,Старий яхт-клуб
 47.5882,-3.0263,Port de la Trinité sur Mer
 47.6405,-2.9523,Port du Bono
 47.6156,-2.8290,Le port
 47.6469,-2.0882,Port de plaisance de Redon
 47.6224,-0.5040,Port de Cheffes
-47.5864,1.3429,
-47.6343,2.7405,
+47.5864,1.3429,~Blois
+47.6343,2.7405,~Briare
 47.5854,5.8294,Halte Nautique de Ray-sur-Saône
 47.5965,6.8578,Port de Botans
 47.5809,7.8428,Yachthafen Möhlin
 47.5804,7.9060,MSSC Brennet e.V.
 47.5523,8.5586,Bootshafen Tössegg
-47.6497,8.8861,Bojenfeld
+47.6497,8.8861,Bojenfeld (Eschenz)
 47.6475,8.9223,Bojenfeld Mammern
 47.6480,9.1942,Bootshafen Seegarten Kreuzlingen
 47.6442,9.2103,Gemeindehafen Bottighofen
 47.6366,9.2244,Bootshafen Münsterlingen
 47.6304,9.2529,Bojenfeld Landschlacht
-47.5957,9.3256,Bojenfeld
-47.5904,9.3365,Bojenfeld
+47.5957,9.3256,Bojenfeld (Kesswil)
+47.5904,9.3365,Bojenfeld (Uttwil)
 47.5851,9.3463,Bootshafen Uttwil
 47.5632,9.3835,SBS Jachthafen Romanshorn
 47.5696,9.3836,Gemeindehafen Romanshorn
@@ -1981,10 +1981,10 @@
 47.6523,5.9751,Bassin de Scey-sur-Saône
 47.6835,6.0404,Port de la Maladière
 47.7428,7.3408,Port de Plaisance Mulhouse
-47.7053,7.5030,
+47.7053,7.5030,~Niffer
 47.6592,8.9269,Bojenfeld Wangen
 47.7267,8.9394,Gemeindehafen Moos
-47.7361,8.9583,Bojenfeld
+47.7361,8.9583,Bojenfeld (Radolfzell am Bodensee)
 47.7190,8.9589,Bojenfeld Iznang
 47.6717,8.9712,Bojenfeld Hemmenhofen
 47.7341,8.9735,Bojenfeld Radolfzell
@@ -2032,7 +2032,7 @@
 47.7737,-3.6077,Anse de Doëlan
 47.7725,-3.5295,Port du Pouldu
 47.8148,-0.0890,Port de Malicorne
-47.7746,0.0289,
+47.7746,0.0289,~Ligron
 47.7979,3.5767,Aquarelle
 47.7697,7.2373,Base de Voile Départementale
 47.8149,9.0520,Yachthafen Ludwigshafen
@@ -2079,8 +2079,8 @@
 47.9178,16.7628,Gemeindehafen Breitenbrunn
 47.9349,16.8364,Segelhafen West
 47.9177,16.8526,Marina Weiden
-47.8857,35.0901,
-48.0077,-4.5535,
+47.8857,35.0901,~Zaporijia
+48.0077,-4.5535,~Sainte-Évette
 48.0023,0.1895,Le Port du Mans
 48.0292,7.5711,Fuchs Hafen
 48.0310,11.0977,Bayerische Seglervereinigung e.V.
@@ -2091,20 +2091,20 @@
 47.9993,11.3560,Yachthafen Rambeck
 47.9700,13.1064,Segelclub Mattsee Hafengelände
 48.0327,17.2273,DYC Marína - Prístavisko Čunovo
-48.0089,17.3042,
+48.0089,17.3042,~Šamorín
 48.0700,-4.6630,port de brezellec
 48.0981,-4.3402,Port de Tréboul
-48.0728,-2.7557,
-48.0833,3.2914,
+48.0728,-2.7557,~Le Port
+48.0833,3.2914,~Villeneuve-sur-Yonne
 48.0804,7.3760,Port De Plaisance De Colmar
 48.0702,11.1107,Echinger Segel-Club e.V.
-48.0837,14.4621,
+48.0837,14.4621,~Maria im Winkl
 48.0652,16.3684,Bootsverleih Laxenburg
 48.1437,16.8983,Jachtclub Marchfeld
 48.0747,17.1398,DYC Marína - Prístavisko Jarovce
-48.1211,21.4152,
-48.2056,-3.0491,
-48.2269,14.5806,
+48.1211,21.4152,~Tokaj
+48.2056,-3.0491,~Beau Rivage
+48.2269,14.5806,~Au an der Donau
 48.1871,14.8303,Marina Raderbauer
 48.2226,14.8538,Hafen Grein - Bootsverein Turul
 48.2481,16.4125,Yachtclub Seewind
@@ -2113,18 +2113,18 @@
 48.2090,16.4290,Marina Wien
 48.2170,16.4332,Wiener Ruderclub Pirat
 48.1583,17.1486,Štrkovecká Lodenica
-48.2176,17.4131,
+48.2176,17.4131,~Senec
 48.2090,17.8017,Královský prístav
 48.2799,-4.5901,Port Vauban
-48.2568,4.3343,
-48.3056,14.3325,
+48.2568,4.3343,~Mesnil-Saint-Père
+48.3056,14.3325,~Plesching
 48.3336,16.0492,Gästehafen Tulln
 48.3337,16.0690,Yachthafen Tulln
 48.3335,16.0850,Feuerwehrhafen
 48.3384,16.1367,Wipfingerbucht
 48.3370,16.1597,YCM - Yachthafen Muckendorf
 48.3477,16.2130,Jachthafen Greifenstein - Yacht Club Donau
-48.3365,16.3250,
+48.3365,16.3250,~Korneuburg
 48.2818,16.3523,Kuchelauer Hafen
 48.2723,16.3602,Yachthafen Kuchelau
 48.2818,16.3629,Segelhafen Nord
@@ -2147,7 +2147,7 @@
 48.5256,-2.7435,Port du Légué
 48.4894,-2.0026,Port de Lyvet
 48.5251,-1.9860,Port de Plouër-sur-Rance
-48.5282,2.6306,
+48.5282,2.6306,~Le Mée-sur-Seine
 48.5252,7.8089,Wassersportclub Goldscheuer e.V.
 48.5431,18.7779,Lodenica Hliník nad Hronom
 48.4928,34.9638,Хвиля
@@ -2156,7 +2156,7 @@
 48.4680,35.0939,Буревісник
 48.4657,35.1058,Зозуля
 48.4587,35.1092,Дніпро
-48.4900,35.1817,
+48.4900,35.1817,~Олександрівка
 48.5981,-4.5639,Port De L'aber Wrac'h
 48.6472,-3.9514,Port de Henvic
 48.6456,-2.8248,Port du Portrieux
@@ -2172,21 +2172,21 @@
 48.6341,7.7528,Port de plaisance du canal
 48.5879,7.7928,Plaisance Club de Strasbourg
 48.6381,13.1866,Bootsportverein - Vilshofen
-48.5900,13.3892,
+48.5900,13.3892,~Zieglstadl
 48.6410,14.2203,Marina Lipno
-48.5752,26.7205,
+48.5752,26.7205,~Велика Слобідка
 48.6065,27.3150,Спуск катерів та човнів на воду
-48.5955,34.4081,
-48.5580,35.1420,
-48.6223,35.2355,
+48.5955,34.4081,~Dniprovske
+48.5580,35.1420,~Pidhorodne
+48.6223,35.2355,~Самар
 48.6567,-4.2167,petit port
 48.7161,-3.9659,Port de Plaisance de Roscoff
 48.7252,-3.5823,Port De Locquemeau
 48.7014,-2.8963,Gwin Zégal
-48.6694,-1.8568,Port de Pêche
-48.7271,4.5944,Port de Plaisance
+48.6694,-1.8568,Port de Pêche (Cancale)
+48.7271,4.5944,Port de Plaisance (Vitry-le-François)
 48.6774,5.8838,Port de France
-48.6712,6.2073,
+48.6712,6.2073,~Jarville-la-Malgrange
 48.7157,6.9217,Port du Houillon
 48.7175,7.0984,Port fluvial Niderviller / Tannenheim
 48.6755,7.9098,Hafen Freistett
@@ -2194,8 +2194,8 @@
 48.7173,7.9511,Marina Park Offendorf
 48.7705,-3.5864,Pors Termen
 48.8045,-3.4406,Bassin à flot
-48.7863,-3.2219,Port de plaisance
-48.7878,-3.1012,
+48.7863,-3.2219,Port de plaisance (Porz Bihan)
+48.7878,-3.1012,~Lézardrieux
 48.8332,-1.6058,Avant-Port
 48.8338,2.2259,Port de Boulogne-Legrand
 48.8271,2.2268,Port de Sèvres
@@ -2228,20 +2228,20 @@
 48.9333,2.5274,Gare d'eau de Sevran
 48.8668,2.5718,Port de Gournay
 48.8825,2.7216,Base Nautique de Lagny
-48.9395,7.0272,Port De Plaisance
+48.9395,7.0272,Port De Plaisance (Bissert)
 48.9190,8.1807,Ruder-Club Rastatt 1898 e.V.
 49.0269,1.6291,Port de l'Îlon
 48.9964,1.7234,Port De Plaisance De Limay
 49.0009,1.9595,Verneuil-sur-Seine
 49.0309,2.0609,Port-Cergy
-48.9712,5.5081,
+48.9712,5.5081,~Lacroix-sur-Meuse
 49.0400,8.3085,Yachthafen Maxau
 48.9645,8.3292,Neuburgweierer Segelverein
 49.0027,9.1554,Bootshafen Walter
 49.0243,12.0826,Regensburger Motorboot und Wassersport Verein
 49.0126,14.4539,Marina České Vrbné
 48.9790,14.4653,Lannova loděnice
-48.9984,33.6473,
+48.9984,33.6473,~Горішні Плавні
 49.0982,1.4871,Yacht-Club de Vernon
 49.1224,2.2188,Port de Plaisance de l’Isle Adam
 49.1047,6.1228,Port de Plaisance de Scy-Chazelles
@@ -2251,12 +2251,12 @@
 49.1227,8.3628,Club Nautico Karlsruhe - Leimersheim
 49.0706,9.1628,Marina Lauffener Segelclub
 49.1444,9.2137,Wilhelmskanal
-49.1237,9.3835,
+49.1237,9.3835,~Weiler
 49.1425,10.9182,Seezentrum Enderndorf
-49.1129,11.4363,
+49.1129,11.4363,~Berching
 49.0986,13.1585,Tretboot-Hafen
 49.0755,17.4564,Přístav Staré Město
-49.1185,19.4809,Marina
+49.1185,19.4809,Marina (Bobrovník)
 49.1294,19.5144,Yacht club Ružomberok
 49.0513,33.1515,Кристал
 49.1818,-2.1172,Elizabeth Marina
@@ -2264,34 +2264,34 @@
 49.1641,-2.0315,La Rocque Harbour
 49.1983,-2.0225,Le Havre de Gouray
 49.2215,-2.0175,Sainte-Catherine
-49.1829,-0.3540,Port de Plaisance
+49.1829,-0.3540,Port de Plaisance (Caen)
 49.2489,4.0256,Halte Nautique de Reims Centre
 49.2314,6.1659,Riv’Escale
 49.1813,6.2002,Base Nautique d'Olgy
 49.1560,8.3844,Segelfreunde Liedolsheim
 49.1871,8.4819,Segelclub Graben-Neudorf e.V.
-49.2316,16.5162,
-49.1518,18.3795,
+49.2316,16.5162,~Rozdrojovice
+49.1518,18.3795,~Upohlav
 49.1614,32.6949,Адамівка
 49.3294,-1.7074,Port de Portbail
-49.3097,-1.2359,Port de Plaisance
+49.3097,-1.2359,Port de Plaisance (Carentan-les-Marais)
 49.3210,-1.1026,Port de plaisance d'Isigny-sur-Mer
 49.3327,-0.4631,Bassin Joinville
-49.2747,-0.2482,Port de Plaisance
+49.2747,-0.2482,Port de Plaisance (Ouistreham)
 49.2937,-0.0968,Port Guillaume
-49.2960,1.0287,
+49.2960,1.0287,~Saint-Aubin-lès-Elbeuf
 49.3443,6.1672,Port public
 49.3203,8.4472,Yachthafen Speyer
-49.2681,8.4548,
-49.3103,8.4604,Marina
+49.2681,8.4548,~Rheinhausen
+49.3103,8.4604,Marina (Spire)
 49.3409,12.4406,Yachtclub Neunberg
 49.3778,-1.7819,Port de Barneville-Carteret
 49.3644,0.0716,Marina de Deauville
 49.3616,0.0810,Bassin Morny
 49.4202,0.2332,Vieux Bassin
-49.4317,0.8838,
-49.4487,1.0554,Port de plaisance
-49.4241,2.8319,
+49.4317,0.8838,~Le Mesnil-sous-Jumièges
+49.4487,1.0554,Port de plaisance (Canteleu)
+49.4241,2.8319,~Compiègne
 49.3842,6.2242,Port de Plaisance Nautic'Ham
 49.4434,6.6298,Yachthafen Merzig
 49.3955,7.6956,Segel- und Yacht-Club Kaiserslautern e.V.
@@ -2306,22 +2306,22 @@
 49.4069,8.4930,Hafen- Segelgemeinschaft Waldsee
 49.4167,8.5022,MCK Motoryacht-Club Mannheim
 49.4146,8.8796,HSVK Verein
-49.4471,20.2798,
-49.4055,20.3693,Przystań Spływu Dunajcem
+49.4471,20.2798,~Sygulina
+49.4055,20.3693,Przystań Spływu Dunajcem (Kąty)
 49.3912,20.3991,Prístav pltí Červený kláštor
 49.4159,20.4461,Prístav pltí pri chate Pieniny
-49.4227,20.4594,Przystań Flisacka
+49.4227,20.4594,Przystań Flisacka (Kras)
 49.3655,22.4336,Centrum Wypoczynkowo-Szkoleniowe Unitra
 49.3712,22.4357,Jacht Klub Siarkopol
 49.3821,22.4464,Ekomarina
 49.4427,32.0826,Човнова станція
-49.4280,32.4566,
-49.3890,32.6870,
+49.4280,32.4566,~Vassioutyntsi
+49.3890,32.6870,~Jovnyné
 49.4535,-2.5343,Albert Marina
 49.4603,-2.5314,Queen Elizabeth II Marina
 49.4828,-2.5169,Saint-Sampson Harbour
 49.5032,-2.5050,Beaucette Marina
-49.5174,-1.2913,Port
+49.5174,-1.2913,Port (Le Havre de Quinéville)
 49.4700,3.6683,Base nautique Cap'Aisne
 49.5096,6.3644,Sportboothafen Schwebsange
 49.5482,25.5824,Причал водних велосипедів
@@ -2347,7 +2347,7 @@
 49.7203,19.1812,Klub Żeglarski Halny
 49.7381,20.7278,Fedko Przystań Koszarka
 49.7616,0.3650,Port de Plaisance de Fécamp
-49.8383,3.2836,Port de Plaisance
+49.8383,3.2836,Port de Plaisance (Saint-Quentin)
 49.8142,6.7469,Yachthafen Schweich
 49.8385,8.4453,Marina Georg Fretter
 49.8372,8.4586,Yacht Club Erfelden
@@ -2356,17 +2356,17 @@
 49.8240,10.2006,Bootsanlegestelle Campingplatz
 49.8008,10.2162,Mainblick
 49.7725,13.3962,JK Plzeň
-49.7527,14.4192,
-49.7998,14.4224,
+49.7527,14.4192,~Živohošť
+49.7998,14.4224,~Ždáň
 49.8014,19.1980,Klub Żeglarski LOK „Dryf”
-49.8174,19.5456,Przystań Leniówka
-49.8178,19.5777,Przystań Oblasek
+49.8174,19.5456,Przystań Leniówka (Zielona)
+49.8178,19.5777,Przystań Oblasek (Ostałowa Zagórska)
 49.7997,19.5828,U Jerzego
-49.7867,22.7709,Przystań Wodna Stowarzyszenia Róża Wiatrów
+49.7867,22.7709,Przystań Wodna Stowarzyszenia Róża Wiatrów (Zygm
 49.8660,0.7116,Port de Saint-Valery-en-Caux
 49.9279,1.0823,Port de plaisance - Bassin Jehan Ango
 49.9374,4.6387,Revin
-49.8860,4.7363,Port de plaisance
+49.8860,4.7363,Port de plaisance (Monthermé)
 49.8507,6.8923,Yachthafen Neumagen-Dhron
 49.9093,7.0574,Schutzhafen Kues
 49.8598,8.3583,Oppenheimer Hafen
@@ -2380,7 +2380,7 @@
 49.9043,17.5689,Leskovec nad Moravicí
 49.9030,18.3256,Bogumin \ Pudłów - Kładka antoszowicka
 49.9214,18.3284,Stary Bogumin, most graniczny - 725,9 PB
-49.9307,18.4186,Przystań kajakowa - Wierzniowice, most drogowy
+49.9307,18.4186,Przystań kajakowa - Wierzniowice, most drogowy (
 49.9400,18.8275,Port żeglarski Jacht Klubu PTTK Pszczyna
 50.0400,7.8110,Steganlage Wassersportverein Lorch
 50.0402,8.1995,Schiersteiner Hafen
@@ -2391,11 +2391,11 @@
 50.0440,8.9968,Marina Karlstein
 49.9958,9.0641,Segelclub Kleinostheim
 49.9643,9.1365,Boots-Sport-Club Nautilus
-49.9937,14.3937,
+49.9937,14.3937,~Černošice
 49.9936,18.2872,Pomost betonowy - Krzyżanowice - 712,5 LB
 49.9527,18.3284,Pomost betonowy - Zabełków - 718,2 LB
 50.0322,19.9968,Akademicki Związek Sportowy Kraków
-49.9742,31.0450,
+49.9742,31.0450,~Rjychtchiv
 50.0455,31.4907,Переяславський Крейсерський Яхт-Клуб
 50.1438,7.7276,Loreleyhafen
 50.0890,8.6335,Frankfurter Kanu-Verein 1913
@@ -2407,10 +2407,10 @@
 50.0582,14.4121,Smíchovský přístav
 50.1088,14.4551,Přístav Holešovice
 50.1055,14.4693,DOCK
-50.0848,18.9894,Przystań Kajakowa
+50.0848,18.9894,Przystań Kajakowa (Tychy)
 50.1262,19.2193,Yacht Club  Opty
 50.1390,19.4481,Jacht Klub LOK Chrzanów
-50.0511,19.9342,Przystań Wawel
+50.0511,19.9342,Przystań Wawel (Cracovie)
 50.0515,20.0580,Yacht Club Polski Kraków
 50.1637,-5.0841,Falmouth Marina
 50.1524,-5.0619,Port Pendennis Marina
@@ -2423,16 +2423,16 @@
 50.2260,7.4409,Wassersportfreunde Brodenbach
 50.1672,7.6930,Sportboothafen Am Hunt
 50.1548,7.7076,Stadthafen St.Goar
-50.1643,14.4029,
-50.2354,14.5625,
+50.1643,14.4029,~Brnky
+50.2354,14.5625,~Jiřice
 50.1883,14.6737,Přístaviště Brandýs nad Labem - Stará Boleslav
 50.1862,15.0470,Veřejné přístaviště Nymburk
 50.1679,18.2592,Prom - Grzegorzowice - 687,0 LB
 50.2389,19.3315,Jawor
 50.1642,30.7412,Яхт-клуб «Південний»
 50.2512,-3.7653,Lincombe Boatyard
-50.2562,3.2985,
-50.2504,3.9147,
+50.2562,3.2985,~Estrun
+50.2504,3.9147,~Hautmont
 50.3344,7.5559,Sportboothafen Rörig Güls
 50.3151,7.6260,Yachtclub Lahn e.V.
 50.3333,7.7014,Kutscher's Marina
@@ -2441,10 +2441,10 @@
 50.2582,14.3023,Přístaviště Nelahozeves
 50.3280,18.6323,Marina Gliwice
 50.2939,18.7063,Marina Gliwice - Przystań motorowodna - Sklep że
-50.2991,18.9219,Przystań Skałka
+50.2991,18.9219,Przystań Skałka (Świętochłowice)
 50.3413,20.6712,Przystań kajakowa Wiślica
-50.3407,30.5906,Яхтклуб
-50.2608,30.6381,Яхт клуб
+50.3407,30.5906,Яхтклуб (Лісники)
+50.2608,30.6381,Яхт клуб (Kozyn)
 50.3891,-4.3162,Lynher Boatyard
 50.3717,-4.1940,Torpoint Yacht Harbour
 50.3645,-4.1693,Mayflower Marina
@@ -2460,7 +2460,7 @@
 50.3600,7.5618,Yachtclub Rhein Mosel
 50.3675,7.5675,Post-Sportverein
 50.3564,7.6095,Rhein-Marina Kaiser Wilhelm
-50.3664,14.4596,
+50.3664,14.4596,~Vliněves
 50.3717,18.1181,Marina Lasoki
 50.3820,18.5537,Jacht Klub  Dal
 50.3803,18.5692,Stowarzyszenie Sportów Wodnych  Górnik
@@ -2506,16 +2506,16 @@
 50.7109,-1.9604,Parkstone Yacht Haven
 50.7053,-1.9504,Salterns Marina
 50.6887,-1.9467,Royal Motor Yacht Club
-50.7311,-1.7906,
+50.7311,-1.7906,~Christchurch
 50.7056,-1.5035,Yarmouth Harbour
 50.7254,-1.2769,Island Harbour Marina
 50.7244,1.5965,Bassin Napoléon
 50.6506,4.2351,Port de plaisance d'Ittre
 50.6535,5.6254,Royal yacht club de la Meuse
 50.7011,8.4670,SRCA Segel- und Ruderclub Aartal
-50.6579,17.9198,Przystań Opolskiego Towarzystwa Kajakowego
-50.7391,18.1017,
-50.6730,18.2825,Przystań Ziaja Talent
+50.6579,17.9198,Przystań Opolskiego Towarzystwa Kajakowego (Opol
+50.7391,18.1017,~Rybaczówka
+50.6730,18.2825,Przystań Ziaja Talent (Granica)
 50.7569,-1.5326,Berthon Marina
 50.7512,-1.5283,Lymington Yacht Haven
 50.8013,-1.4224,Bucklers Hard Marina
@@ -2527,7 +2527,7 @@
 50.7912,-1.1184,Haslar Marina
 50.7948,-1.1081,Gunwharf Quays Marina
 50.8429,-1.0992,Port Solent
-50.7929,-1.0305,
+50.7929,-1.0305,~Portsmouth
 50.8331,-0.9665,Northney Marina
 50.7858,-0.9426,Sparkes Marina
 50.8425,-0.9314,Emsworth Marina
@@ -2547,8 +2547,8 @@
 50.8238,5.7012,Maastricht Marina Pietersplas
 50.7844,5.7012,Watersportvereniging Eijsden
 50.7968,5.7022,Jachthaven Portofino
-50.7651,14.2061,
-50.7832,23.0289,
+50.7651,14.2061,~Děčín
+50.7832,23.0289,~Las
 50.8949,-1.4041,Town Quay Marina
 50.8954,-1.3905,Ocean Village Marina
 50.9223,-1.3808,Priory Boat Yard
@@ -2560,27 +2560,27 @@
 50.8710,-1.3117,Mercury Yacht Harbour
 50.8758,-1.3046,Universal Marina
 50.8822,-1.3002,Swanwick Marina
-50.9317,3.1839,
+50.9317,3.1839,~Kachtem
 50.8975,3.3429,Jachthaven Ooigem
-50.8835,4.3781,
+50.8835,4.3781,~Neder-Over-Heembeek
 50.8874,4.7038,Jachthaven Leuven
 50.9428,5.3384,Royal Hasselt Yachting Club
 50.9278,6.9646,Rheinau Sporthafen Köln Marina RSK
 50.8733,7.0474,Yachthafen: Club für Wassersport Porz
 50.8662,17.4686,Marina Brzeg
-50.8722,20.7254,
+50.8722,20.7254,~Cedzyna
 50.9607,1.8427,Bassin de l'Ouest
 51.0348,2.3689,Port de Plaisance du Bassin de la Marine
 51.0468,2.3727,Port de Plaisance du Grand Large
-51.0407,2.3771,Port de Plaisance
+51.0407,2.3771,Port de Plaisance (Dunkerque)
 50.9781,3.5227,Deinze Yacht Club
 51.0372,3.6874,Jachthaven Sneppebrug
 50.9554,4.5912,Jachthaven Kampenhout Sas
 50.9614,9.7882,Segelclub Bebra e.V.
 51.0062,12.9835,Bootsverleih P. Groß
 51.0363,14.9910,KS Turów sekcja żeglarska
-51.0292,15.3110,Przystań żeglarska  Izery
-50.9684,15.6545,Przystań Horyzont
+51.0292,15.3110,Przystań żeglarska  Izery  (Sucha)
+50.9684,15.6545,Przystań Horyzont (Pilchowice)
 51.1326,-3.0060,Bridgwater Marina
 51.0704,2.6665,Jachthaven Veurne
 51.1407,2.7405,Oude Jachthaven
@@ -2615,7 +2615,7 @@
 51.1505,4.5830,Jachthaven VVW Emblem
 51.1783,4.8584,Jachthaven Herentals
 51.2428,5.3673,Jachthaven De Meerpaal
-51.1773,5.5861,
+51.1773,5.5861,~Bocholt
 51.1526,5.8589,Thorner Zeilclub
 51.1567,5.8763,Marina ComfortParc Wessem
 51.1938,5.9506,Marina Oolderhuuske
@@ -2627,33 +2627,33 @@
 51.1854,6.7407,Düsseldorfer Segler-Verein e.V. Seit 1920
 51.2497,6.7577,Yachthafen Düsseldorf
 51.2173,6.7587,Marina Düsseldorf
-51.1986,6.8831,
+51.1986,6.8831,~Erkrath
 51.1841,10.1648,Alter Hafen Wanfried
 51.2249,12.3431,Sportboothafen Anglerverband
-51.1678,12.4403,Hafen
+51.1678,12.4403,Hafen (Kahnsdorf)
 51.2266,12.4484,Lagovida-Hafen
 51.2272,12.7265,Seesportverein Albin Köbis Grimma e.V.
 51.1613,13.4811,SG Kanu Meißen e.V
 51.1542,15.5521,Sailing Team
-51.1918,22.5326,Przystań  Marina
-51.1886,22.5418,przystań wypożyczalni
+51.1918,22.5326,Przystań  Marina  (Zemborzyce Podleśne)
+51.1886,22.5418,przystań wypożyczalni (Wólka Abramowicka)
 51.3446,-2.6232,Chew Valley Lake Sailing Club
 51.3354,-2.2369,Bradford-on-Avon Marina
 51.3381,-2.2037,Hilperton Marina
 51.2943,-0.5275,Cartbridge Basin
 51.3242,-0.4923,Pyrford Marina
 51.2540,0.4825,East Farleigh Boat Yard
-51.2923,0.5123,
+51.2923,0.5123,~Maidstone
 51.3471,0.8119,Swale Marina
 51.3293,0.8811,Youngboats Marine Services
 51.3353,0.8934,Hollowshore Moorings
-51.3235,1.2577,
+51.3235,1.2577,~Plucks Gutter
 51.2781,1.3405,Highway Marina
 51.3308,1.4195,Royal Harbour Marina (Inner)
 51.3113,3.1185,Jachthaven Blankenberge
 51.3335,3.2036,Royal Belgian Sailing Club
 51.3462,3.2636,Royal Belgium Sailing Club
-51.3184,3.7336,
+51.3184,3.7336,~Koninginnehaven
 51.3280,3.8539,Noordelijke Jachthaven
 51.3483,3.8857,Tijhaven Griete
 51.3034,4.2895,Yacht Club Scaldis
@@ -2663,17 +2663,17 @@
 51.2978,6.0808,WSV Poseidon
 51.3368,6.6922,Crefelder Yacht Club (CYC)
 51.2525,6.7303,Sporthafen Lörick
-51.2928,6.7919,
-51.3189,9.5232,
+51.2928,6.7919,~Ratingen
+51.3189,9.5232,~Cassel
 51.3077,11.8134,Marina Mücheln
 51.2978,11.8696,Marina Braunsbedra
-51.3126,12.2390,
+51.3126,12.2390,~Markranstädt
 51.2673,12.3223,Leipziger Seesportclub e.V.
 51.2633,12.3437,Hafen Zöbigker
 51.2563,12.4250,Slipstelle Auenhainer Bucht
 51.2501,16.8453,Port Uraz
-51.3191,19.9034,Przystań dla kajakarzy
-51.3188,21.9151,Przystań w Janowcu
+51.3191,19.9034,Przystań dla kajakarzy (Taraska)
+51.3188,21.9151,Przystań w Janowcu (Kazimierz Dolny)
 51.3232,21.9419,Port Jachtowy Kazimierskiego Towarzystwa Wiślane
 51.4486,-3.1869,Cardiff Marina
 51.4452,-3.1733,Penarth Marina
@@ -2684,7 +2684,7 @@
 51.3992,-2.4487,Saltford Marina
 51.3530,-2.0548,Caen Hill Marina
 51.3619,-1.9650,Devizes Marina
-51.4027,-1.3027,
+51.4027,-1.3027,~Newbury
 51.3935,-1.1555,Frouds Bridge Marina
 51.4289,-1.0646,Burghfield Sailing Club
 51.4105,-0.5057,Penton Hook Marina
@@ -2708,11 +2708,11 @@
 51.4481,3.5870,VVW Schelde
 51.3858,3.8174,Tijhaven Ellewoutsdijk
 51.4202,3.9154,Jachthaven Hoedekenskerke
-51.3820,4.0340,
+51.3820,4.0340,~Walsoorden
 51.4420,5.4243,Eindhovense Jachtenvereniging Beatrix
 51.3925,6.1503,WSV De Maas
 51.4377,6.7604,Innenhafen
-51.4277,6.8773,Stadthafen
+51.4277,6.8773,Stadthafen (Mülheim an der Ruhr)
 51.3583,6.9442,Motorboot-Club-Kettwig 1965
 51.4005,7.0045,ETUV e.V.
 51.4032,7.0301,Seglerkameradschaft Scheppen
@@ -2729,12 +2729,12 @@
 51.4288,21.9476,JachtKlub  Azoty  Puławy
 51.4146,21.9510,Marina Puławy
 51.4814,-9.3774,Baltimore
-51.4751,-3.7013,
+51.4751,-3.7013,~Porthcawl
 51.4577,-3.1745,Cardiff Yacht Club
 51.4894,-2.7607,Portishead Quays Marina
 51.4814,-2.6844,Pill Marina
 51.5373,-1.1344,Goring Thames Sailing Club
-51.4782,-1.0406,
+51.4782,-1.0406,~Purley on Thames
 51.4622,-0.9486,Thames   Kennet Marina
 51.5016,-0.8766,Thameside Marina
 51.5066,-0.8699,Val Wyatt Marine
@@ -2743,7 +2743,7 @@
 51.4817,-0.5816,Kris Cruisers
 51.5102,-0.5352,Highline Yachting
 51.5183,-0.4820,Packet Boat Marina
-51.5214,-0.3809,
+51.5214,-0.3809,~Southall
 51.4651,-0.3212,Thisleworth Marine
 51.4817,-0.3021,Brentford Dock Marina
 51.4763,-0.2704,Chiswick Quay Marina
@@ -2765,22 +2765,22 @@
 51.5494,3.6666,Jachtclub Veere
 51.5108,3.7023,Jachthaven Oranjeplaat
 51.5474,3.8137,jachthaven Wolphaartsdijk RYCB
-51.5061,3.8900,Stadshaven
+51.5061,3.8900,Stadshaven (Goes)
 51.5391,3.9254,jachthaven Hansa
 51.4971,4.0556,Beatrixhaven
 51.5000,4.2703,WSV De Schelde
 51.5052,5.4973,Sonse Jachthaven
 51.5059,6.5682,Kamp-Lintforter Segelclub
-51.4829,6.8239,Sportboothafen
+51.4829,6.8239,Sportboothafen (Oberhausen)
 51.4943,6.8823,Heinz-Schleußer-Marina
 51.5448,7.0950,Stölting Marina
-51.4789,8.1006,
+51.4789,8.1006,~Delecke
 51.4843,8.1747,Yachtclub Sauerland
 51.4592,11.9461,Wassersportclub Rabeninsel Halle
 51.4858,11.9530,Stadthafen Halle (Saale)
 51.5123,14.0070,Stadthafen Senftenberg
 51.4926,14.1139,Wassersportzentrum Lausitzer Seenland
-51.4736,19.9982,
+51.4736,19.9982,~Borki
 51.6157,-3.9383,Swansea Marina
 51.6294,-3.8343,Monkstone Cruising and Sailing Club
 51.5863,-3.7902,Port Talbot Sea Cadets
@@ -2871,27 +2871,27 @@
 51.7235,7.4191,YC Dortmund Ems e.V. Olfen
 51.7273,9.9600,Hafen Northeimer Segelclub e.V.
 51.6926,14.1019,Segel und Wassersportgemeinschaft „Gräbendorfer
-51.7327,15.8267,
+51.7327,15.8267,~Bytom Odrzański
 51.6686,16.0919,Marina Głogów
 51.7265,18.1451,YKP Kalisz
 51.6847,39.2299,Яхт-клуб Акватория
 51.6917,39.2333,Эллинг-Парк
-51.7275,39.2335,Лодочная станция
+51.7275,39.2335,Лодочная станция (Центральный район)
 51.6608,39.2380,Воронежский яхтклуб
 51.7159,39.2426,Лодочная пристань  Турист
 51.7400,39.2597,Лодочная станция  Инютинка
-51.8455,-8.3334,
-51.8054,-8.2957,
+51.8455,-8.3334,~Monkstown
+51.8054,-8.2957,~Crosshaven
 51.8120,-3.3686,Merthyr Tydfil Sailing Club
 51.8458,-3.1513,Beacon Park Boats
 51.8433,-3.1306,Herons Rest Marina
 51.8243,-3.0989,Castle Boats
 51.8172,-3.0599,Govilon Boat Club
-51.7801,-3.0153,
+51.7801,-3.0153,~Llanellen
 51.7648,-1.3593,Oxford Cruisers
 51.7634,-1.2795,Bossoms Marina
 51.7582,-1.2704,College Cruisers
-51.8365,-0.6549,
+51.8365,-0.6549,~Cooks Wharf
 51.7848,-0.6131,Cow Roast Marina
 51.7712,0.0240,Roydon Mill Marina
 51.8320,0.1681,Hallingbury Marina
@@ -2916,10 +2916,10 @@
 51.8193,4.9628,Jachthaven Sleeuwijk
 51.8168,5.0073,WSV Woudrichem
 51.7856,5.1127,WSV Het Esmeer
-51.8139,5.2439,Stadshaven
+51.8139,5.2439,Stadshaven (Zaltbommel)
 51.7908,5.3374,Jachthaven de Maas
 51.7663,5.3525,Jachthaven Kerkdriel
-51.8125,5.4103,
+51.8125,5.4103,~Heerewaarden
 51.7984,5.4805,WSV De Maaskant
 51.8267,5.5399,Watersportcentrum Maasbommel
 51.8213,5.6325,Watersportvereniging Het Haventje
@@ -2928,7 +2928,7 @@
 51.7522,5.8251,Jachthaven 't Loo
 51.7516,5.8449,WSV De Kraaijenbergse Plassen
 51.8372,6.2221,Yachthafen Emmerich am Rhein
-51.7524,7.2074,
+51.7524,7.2074,~Haltern am See
 51.8022,7.4053,Motoryachtclub Kanalstadt Datteln
 51.7787,7.4079,Anleger / Steg Peters
 51.8450,7.4694,Yachthafen KranenCamp
@@ -3076,7 +3076,7 @@
 52.2427,-4.2627,Aberaeron Harbour
 52.2135,-2.2360,Northwick Marina
 52.1965,-2.2164,Worcester Marina
-52.1611,-1.8635,
+52.1611,-1.8635,~Bidford on Avon
 52.1744,-1.7929,Welford Boat Station
 52.1819,-1.7071,Shakespeare Marina
 52.1718,-1.3745,Cowroast Fenny Marina
@@ -3130,7 +3130,7 @@
 52.2317,5.3080,Jachthaven Kroeze
 52.2196,5.3092,Jachthaven Eembrugge
 52.1667,5.3743,Jachthaven WSV DE Eemkruisers
-52.1650,6.4214,Passantenhaven
+52.1650,6.4214,Passantenhaven (Lochem)
 52.2210,6.8573,Jachthaven Enschede
 52.1864,8.9297,Warmwasser-Hafen, WYC Erder
 52.1811,8.9581,WMYC
@@ -3139,9 +3139,9 @@
 52.1637,14.2414,Spreepark Beeskow
 52.2167,16.9783,Radzewice Port
 52.2041,17.8832,Marina Ląd
-52.2091,20.2018,
+52.2091,20.2018,~Kuznocinek
 52.2231,21.0460,Port Czerniakowski
-52.1899,21.0730,Przystań  Różanka  koła PZW nr 56 MZK
+52.1899,21.0730,Przystań  Różanka  koła PZW nr 56 MZK (Mokotów)
 52.2120,21.1035,Warszawski Klub Wodniaków PTTK
 52.2650,-9.7154,The Basin
 52.2665,-2.1211,Droitwich Spa Marina
@@ -3169,7 +3169,7 @@
 52.2977,0.2438,Tip Tree Marina
 52.3088,0.2520,Upware Marina
 52.3467,0.2526,Fish and Duck Marina
-52.3198,1.6638,
+52.3198,1.6638,~Walberswick
 52.3375,4.6205,Van Merlenhaven
 52.3475,4.6414,Haarlemsche Jachtwerf
 52.2598,4.7297,Jachthavenbedrijf Persoon
@@ -3219,12 +3219,12 @@
 52.2521,15.8960,Zbąszyński Klub Żeglarski
 52.2509,15.9066,Stanica Wędkarska
 52.2591,16.7471,Klub Wodny LOK  Saling
-52.2635,16.8762,Przystań Puszczykowo
+52.2635,16.8762,Przystań Puszczykowo (Mosina)
 52.3075,18.2682,Klub Żeglarski przy Kopalni Węgla Brunatnego „Ko
 52.3245,18.3106,bernardynkaport
 52.2867,20.2776,Motoprzystań
 52.4099,-4.0873,Aberystwyth Marina
-52.3813,-2.7520,
+52.3813,-2.7520,~Bromfield
 52.3531,-1.9741,Withybed Moorings
 52.4430,-1.9375,Whitehouse Wharf
 52.4476,-1.4572,Coventry Cruising Club
@@ -3279,7 +3279,7 @@
 52.3621,9.7391,MASCHSEE NORD Segel- u. Yachtschule Gerhardt
 52.3537,9.7461,Yachtschule Hannover
 52.3840,9.8718,Hannoverscher Motorboot Club von 1975
-52.4139,10.6383,
+52.4139,10.6383,~Allerbüttel
 52.4312,10.8072,1. Motorbootclub Wolfsburg
 52.4318,10.8184,Wolfsburger Yacht Club Allertal e.V.
 52.3836,11.3012,Sportboothafen Calvörde
@@ -3320,10 +3320,10 @@
 52.3844,13.6420,Verein Schmöckwitzer Wassersportler - VSW e.V.
 52.3793,13.6472,Yachthafen Schmöckwitz
 52.4433,13.6774,Catamaran und Surfclub Müggelsee e.V.
-52.3527,14.0766,
+52.3527,14.0766,~Fürstenwalde/Spree
 52.3548,14.5501,Marina Winterhafen
 52.4419,16.7985,Oddział Żeglarski PTTK Waganunda
-52.4294,16.8756,Przystań Rusałka RafaMarina
+52.4294,16.8756,Przystań Rusałka RafaMarina (Ogrody)
 52.4119,17.9232,Czarter Powidz
 52.3717,18.3125,Przystań Wodna w Ślesinie
 52.4346,20.6933,Marina Modlin
@@ -3331,9 +3331,9 @@
 52.4473,21.0058,AZS Zegrze
 52.4340,21.0329,Port jachtowy  Wodnik
 52.4365,21.0420,Port Nieporęt
-52.3748,22.7631,
-52.3970,30.9734,
-52.4439,31.0350,Яхт клуб
+52.3748,22.7631,~Mężenin-Kolonia
+52.3970,30.9734,~Gomel
+52.4439,31.0350,Яхт клуб (Цэнтральны раён)
 52.4923,-2.2015,Ashwood Marina
 52.5231,-2.0767,Lord Ward's Arm
 52.4871,-2.0764,Withymoor Island
@@ -3387,7 +3387,7 @@
 52.5033,8.3525,SVH
 52.5383,11.9721,Tangermünder Wassersportverein
 52.5250,12.3407,Boots- und Kahnhafen Premnitz
-52.4992,12.4492,
+52.4992,12.4492,~Pritzerbe
 52.4689,12.8490,Bootsliegeplatz Ketzin
 52.4582,13.0509,Bootscenter Krampnitzsee
 52.4503,13.0997,SAV Hechtsprung e.V.
@@ -3422,10 +3422,10 @@
 52.5705,-1.4227,Stoke Golding Wharf
 52.5551,-1.4158,The Barge
 52.5640,-0.4076,Yarwell Mill
-52.5607,-0.2892,
-52.5543,0.0652,
+52.5607,-0.2892,~Orton Longueville
+52.5543,0.0652,~March
 52.5819,0.3429,Denver Moorings
-52.6246,1.3449,
+52.6246,1.3449,~Norwich
 52.6145,1.4386,Brundall Bay Marina
 52.5572,1.5782,Reedham Marina
 52.5769,1.6499,Burgh Castle Marina
@@ -3435,7 +3435,7 @@
 52.6397,5.0675,Karperskuyl
 52.6407,5.0812,Marina Kaap Hoorn
 52.6311,5.1710,Vluchthaven Wijdenes
-52.5835,5.3671,
+52.5835,5.3671,~Lelystad
 52.6353,5.4161,Trintelhaven
 52.5522,5.4595,Flevo Marina
 52.6118,5.7480,Marina Schokkerstrand
@@ -3451,7 +3451,7 @@
 52.6259,10.0723,Celler Hafen
 52.6463,12.4196,Yachthafen Ferchesar
 52.5908,12.9778,SG Wasserfreunde Brieselang e.V.
-52.6341,13.2133,Stadthafen
+52.6341,13.2133,Stadthafen (Hennigsdorf)
 52.6197,13.2190,Heiligenseer Segel-Club
 52.5691,13.2280,Segelschule Berlin
 52.5914,13.2615,Club de Pêche Français de Berlin
@@ -3467,7 +3467,7 @@
 52.5864,21.4484,Własny Port
 52.7121,-2.1055,Otherton Boat Haven
 52.6752,-2.0998,Hatherton Marina
-52.6520,-1.9158,
+52.6520,-1.9158,~Brownhills
 52.7298,-1.8340,Kings Bromley Marina
 52.6957,-1.7837,Streethay Wharf
 52.6815,-1.7779,Lichfield Cruising Club
@@ -3477,7 +3477,7 @@
 52.7282,-1.1243,Sileby Mill Mooring Basin
 52.6753,-1.1096,Raynsway Marina
 52.7030,-1.1008,Junction Boatyard
-52.6694,0.1583,
+52.6694,0.1583,~Wisbech
 52.7121,1.4085,Kings Staithe
 52.7479,1.4928,Cox's Boatyard
 52.7031,1.5448,Read Dyke
@@ -3528,9 +3528,9 @@
 52.8475,5.6946,Lemmer Binnen
 52.8109,5.9151,JH Ossenzijl
 52.8360,5.9344,Passantenhaven Driewegsluis
-52.7838,6.0870,
-52.8441,6.3388,Passantenhaven
-52.7859,7.2478,
+52.7838,6.0870,~Zuidveen
+52.8441,6.3388,Passantenhaven (Dieverbrug)
+52.7859,7.2478,~Haren (Ems)
 52.7606,12.2225,Wasserwanderrastplatz Strodehne
 52.7585,13.2360,Schlosshafen
 52.8386,13.8266,Marina Park Eberswalde
@@ -3541,9 +3541,9 @@
 52.8865,-4.4044,Hafan Pwllheli
 52.9495,-3.0651,Chirk Marina
 52.9029,-2.8893,Blackwater Meadow Marina
-52.9024,-2.7524,
+52.9024,-2.7524,~Dobsons Bridge
 52.9131,-2.4778,Victoria Wharf
-52.8504,-2.4211,
+52.8504,-2.4211,~Cheswardine
 52.9032,-2.1526,The Boat Yard
 52.8840,-2.1224,Aston Marina
 52.8617,-1.5551,Mercia Marina
@@ -3558,7 +3558,7 @@
 52.8788,-1.2572,Nottingham Yacht Club
 52.9123,-1.2099,Beeston Marina
 52.9453,-1.1691,Nottingham Castle Waterside   Marina
-52.9461,-1.0951,
+52.9461,-1.0951,~Colwick
 52.8720,-0.0393,Port of Fosdyke
 52.9475,4.7787,Jachthaven Pluto
 52.8824,4.8740,Van Ewijcksluis
@@ -3590,7 +3590,7 @@
 52.8656,13.3979,Hafen Liebenwalde
 52.9238,14.8588,Ośrodek Sportu i Rekreacji w Myśliborzu
 52.8521,15.8443,Port rzeczny Drezdenko
-52.8546,16.0203,Przystań Yndzel
+52.8546,16.0203,Przystań Yndzel (Brazylia)
 52.9073,16.5549,Marina Czarnków
 52.9437,23.7615,Port Rybaki
 52.9735,-3.1734,Llangollen Moorings
@@ -3627,22 +3627,22 @@
 53.0481,5.8237,Tusken de Marren
 52.9811,5.8893,Jachthaven De Welle
 53.0489,5.8989,Swettehaven Aldeboarn
-52.9931,6.2795,
+52.9931,6.2795,~Oosterwolde
 52.9962,6.5119,Haven Kloosterveen
 52.9853,7.3677,Yachthafen Dörpen-Lehe
 53.0075,7.4944,Yachthafen Surwold
-53.0465,8.8734,
+53.0465,8.8734,~Brême
 52.9938,9.0491,Boot-Sport-Verein Achim-Thedinghausen
 52.9630,9.1609,Langwedeler Yacht Club
 53.0284,11.4648,Seeadler Elbtalaue-Wendland
-53.0064,12.8298,
+53.0064,12.8298,~Zermützel
 53.0289,13.3137,Marina Neuer Hafen
-52.9907,15.2236,
-52.9727,15.7174,
+52.9907,15.2236,~Barlinek
+52.9727,15.7174,~Urszulanka
 52.9893,16.9245,Chodzieski Klub Żeglarski LOK
 52.9513,17.9212,Marina Łabiszyn. Wypożyczalnia sprzętu wodnego
-53.0058,18.5941,Przystań AZS Toruń
-53.1184,-9.6666,
+53.0058,18.5941,Przystań AZS Toruń (Rybaki)
+53.1184,-9.6666,~Cill Rónáin
 53.0942,-8.2019,Connacht Harbour
 53.1464,-2.7717,Golden Nook Farm Moorings
 53.1374,-2.7530,Tattenhall Marina
@@ -3658,7 +3658,7 @@
 53.0729,-2.1113,Stoke-on-Trent Boat Club
 53.0715,-0.8232,Newark Marina
 53.0828,-0.8084,The Kings Marina
-53.0836,-0.1949,
+53.0836,-0.1949,~Dogdyke
 53.0538,5.3878,Marina Makkum
 53.1105,5.5871,Jachthaven de Appelhof
 53.1364,5.6474,Passantenhaven It Krúswetter
@@ -3692,12 +3692,12 @@
 53.1014,8.8267,Segelclub Blockland e.V.
 53.1053,8.8437,Bootsclub Marienbrücke e.V.
 53.0798,11.4584,Sportboothafen Lenzen
-53.1305,14.3840,
+53.1305,14.3840,~Widuchowa
 53.0585,16.4629,Trzcianecka Przystań Żeglarska
 53.0542,16.7383,Binduga Keja 105
-53.1312,17.6036,Przystań Powiat Nakielski
+53.1312,17.6036,Przystań Powiat Nakielski (Nakło nad Notecią)
 53.1246,17.9955,Marina Bydgoszcz
-53.1264,18.1271,
+53.1264,18.1271,~Brdyujście
 53.1942,-7.9895,Banagher Marina
 53.2085,-6.1009,Bray Harbour
 53.1859,-4.2102,Port Dinorwic Marina
@@ -3705,7 +3705,7 @@
 53.2450,-2.4765,Orchard Marina
 53.2367,-2.4754,Oakwood Marina
 53.1914,-2.4415,Andersen Boats
-53.2127,-2.1356,
+53.2127,-2.1356,~Oakgrove
 53.2486,-0.5962,Burton Waters
 53.2290,-0.5471,Brayford Pool Marina
 53.1722,5.4175,Jachthaven De Leeuwenbrug — Zuiderhaven
@@ -3714,7 +3714,7 @@
 53.1766,5.4483,Jachthaven North-Line Yachts
 53.1817,5.5327,Franeker Watersport Vereniging
 53.2246,5.5917,Jachthaven Ried
-53.2034,5.7921,Stadshaven
+53.2034,5.7921,Stadshaven (Leuvarde)
 53.2068,5.8000,Stadswerf Leeuwarden
 53.2189,5.8272,Blitsaerd Haven
 53.1988,5.8292,Leeuwarder Jachthaven
@@ -3739,7 +3739,7 @@
 53.1954,7.0310,Jachthaven Midwolda
 53.1668,7.0357,Jachthaven Havenkwartier Blauwestad
 53.1597,7.0753,Jachthaven Reiderhaven
-53.1869,7.2043,
+53.1869,7.2043,~Oudezijl
 53.1898,8.0003,Yachthafen Bünting
 53.1883,8.0262,Zwischenahner Segelklub
 53.2093,8.0291,Rabben
@@ -3748,17 +3748,17 @@
 53.1615,8.6409,Yachthafen Grohn
 53.1594,8.6549,Bootswerft Reiners
 53.1568,8.7071,Segelverein Neptun e.V.
-53.1837,8.7686,
+53.1837,8.7686,~Ritterhude
 53.2075,12.8640,Marina Biber Ferienhof
 53.1612,12.8719,Privathafen Am Jagowkanal
 53.1545,12.8732,Bootsservice - Behnfeldt
 53.2269,12.9211,Marina Campingplatz Am Gobenowsee
 53.2064,14.3933,Marina Gartz
-53.2161,15.7555,
+53.2161,15.7555,~Drawno
 53.1772,16.7399,Uczniowski Klub Żeglarski  Wodniak
 53.1801,22.0887,Port Łomża
 53.2746,-6.8354,Lowtown Marina
-53.2949,-6.1320,
+53.2949,-6.1320,~Dún Laoghaire
 53.3200,-4.6402,Holyhead Marina
 53.2919,-3.8395,Conwy Marina
 53.2912,-3.8274,Deganwy Marina
@@ -3768,7 +3768,7 @@
 53.2878,-2.1046,Kerridge Dry Dock
 53.3322,-2.0922,Lyme View Marina
 53.3476,-2.0822,Victoria Pit Marina
-53.2924,-0.7435,
+53.2924,-0.7435,~Torksey
 53.2966,5.0892,Waddenhaven Vlieland
 53.2885,5.7313,Havenmond Alde Leie
 53.2794,5.7575,It Spoardok
@@ -3794,18 +3794,18 @@
 53.2882,12.8116,Bootsservice Rick   Rick
 53.3075,13.0064,Marina Havelberge
 53.3054,13.8452,Prenzlauer Segelclub
-53.2551,14.4847,Przystań Wędkarska Stowarzyszenia  Wodnik
+53.2551,14.4847,Przystań Wędkarska Stowarzyszenia  Wodnik  (Gryf
 53.3459,14.4973,Andrzejówka
-53.3444,14.5556,Przystań Wędkarska  Sumik
+53.3444,14.5556,Przystań Wędkarska  Sumik  (Radziszewo)
 53.3143,14.9139,Przystań żeglarska w Wierzchlądzie
 53.3450,17.9598,Klub Żeglarski Wind Koronowo
-53.4230,-9.9031,
+53.4230,-9.9031,~Roundstone
 53.3870,-9.0770,Annaghdown Pier
 53.4250,-7.9429,Athlone Marina
 53.3645,-2.0773,North Cheshire Cruising Club
 53.3605,-2.0045,New Mills Marina
 53.3516,-1.9922,Furness Vale Marina
-53.4426,-0.8189,
+53.4426,-0.8189,~East Stockwith
 53.4372,5.7755,Waddenhaven Ameland
 53.3829,6.1580,Jachthaven Lauwersmeer - Oostmahorn
 53.4056,6.2050,Noordergat
@@ -3827,18 +3827,18 @@
 53.3667,13.0530,Marina Neustrelitz
 53.3808,14.5376,Szczecin Toys Garden
 53.4037,14.5386,Klub sportów wodnych DELFIN
-53.4110,14.5571,Przystań  Kolejarz
+53.4110,14.5571,Przystań  Kolejarz  (Szczecin)
 53.4273,14.5696,North East Marina
-53.3683,14.5916,Przystań Wędkarska  Regalica
-53.3940,14.6058,Przystań Wędkarska  Nad Regalicą
+53.3683,14.5916,Przystań Wędkarska  Regalica  (Szczecin)
+53.3940,14.6058,Przystań Wędkarska  Nad Regalicą  (Szczecin)
 53.3997,14.6184,Marina Pogoń
 53.3968,14.6340,Centrum Żeglarskie
 53.3992,14.6585,Baza rybacka  Dąbie
 53.4047,14.6637,Port Jachtowy Marina Dąbie
-53.3958,17.9612,
-53.3534,18.0058,Przystań Kręgiel
-53.3995,19.5752,Przystań kajakowa
-53.4861,-10.0292,
+53.3958,17.9612,~Różanna
+53.3534,18.0058,Przystań Kręgiel (Nowy Jasiniec)
+53.3995,19.5752,Przystań kajakowa (Kurzętnik)
+53.4861,-10.0292,~Clifden
 53.4669,-9.2209,Shanbally Marina
 53.4505,-7.9617,Lough Ree Yacht Club
 53.4661,-7.9232,Quigleys Marina
@@ -3849,10 +3849,10 @@
 53.4539,-2.3048,Stretford Marina
 53.4764,-2.1222,Ashton Packet Boat Company
 53.5393,-2.0113,Frenches Marina
-53.5350,-1.1279,
+53.5350,-1.1279,~Doncaster
 53.4691,6.1671,Jachthaven Schiermonnikoog
-53.4845,7.0665,
-53.4775,7.2049,Hafen
+53.4845,7.0665,~Pilsum
+53.4775,7.2049,Hafen (Wirdum)
 53.4645,7.4740,Stadthafen Aurich
 53.4585,7.7186,WSV Marcardsmoor
 53.5486,8.5691,Lloyd Marina Bremerhaven
@@ -3881,13 +3881,13 @@
 53.5271,12.6866,Angelverein Tiefwarensee 1976 e.V.
 53.5112,12.6889,Stadthafen Waren
 53.5386,13.2544,Yachthafen Am Wassersportzentrum
-53.5434,14.5795,Przystań stowarzyszenia  Łarpia
-53.4500,14.5858,Przystań Ludowa - Dom Żeglarski Mila Sp. z o.o.
+53.5434,14.5795,Przystań stowarzyszenia  Łarpia  (Mścięcino)
+53.4500,14.5858,Przystań Ludowa - Dom Żeglarski Mila Sp. z o.o (
 53.4746,14.6049,Marina Gocław
-53.5259,14.6068,Przystań  Narwal
-53.4868,14.6141,Przystań wędkarska  Fosfan
+53.5259,14.6068,Przystań  Narwal  (Police)
+53.4868,14.6141,Przystań wędkarska  Fosfan  (Północ)
 53.5042,14.7007,Marina Lubczyna
-53.4922,15.8491,
+53.4922,15.8491,~Gudowo
 53.4549,17.5337,Dragon - stanica wędkarska
 53.4858,18.7455,Marina Grudziądz
 53.5991,-2.9296,Scarisbrick Marina
@@ -3896,14 +3896,14 @@
 53.6115,-0.9739,Stanilands Marina
 53.6016,-0.9560,Blue Water Marina
 53.6253,7.1555,Yacht-Club Norden
-53.5846,7.2053,
+53.5846,7.2053,~Norden
 53.6340,8.0443,Marina Hooksiel
 53.6406,8.0778,Werft Hooksiel
 53.6480,8.4937,Sielhafen Wremer Tief
 53.5510,8.6090,Sportboothafen Leher Turnerschaft von 1898
 53.5681,8.8216,Sportboothafen Wassersportverein Delphin Wehdel
 53.6250,8.8494,Wassersportverein Bederkesa
-53.6032,9.4788,Stadthafen
+53.6032,9.4788,Stadthafen (Stade)
 53.6187,9.5036,Motor- und Yachtclub Stade e.V. - Unterhafen
 53.6034,9.6007,Wassersportverein Hetlingen e.V.
 53.5733,9.6785,Hamburger Yachthafen
@@ -3917,19 +3917,19 @@
 53.6199,11.4326,DAV  Schloßgarten e.V.
 53.6461,11.4330,Marina Nord
 53.6373,11.4343,Hangar 19
-53.5510,11.5049,
-53.5914,14.5441,Przystań wędkarska  Wydra
-53.5568,14.5742,Przystań wędkarska PZW
+53.5510,11.5049,~Plate
+53.5914,14.5441,Przystań wędkarska  Wydra  (Jasienica)
+53.5568,14.5742,Przystań wędkarska PZW (Police)
 53.6496,14.6199,Marina Stepnica
-53.5880,16.0209,
+53.5880,16.0209,~Cieszyno
 53.5612,16.2282,Marina Templariusz
 53.6062,19.5521,Czarter Jachtów  Jeziorak
 53.6001,19.5541,Port Iława
-53.6168,19.5636,Przystań Skarbek
-53.5893,20.3837,Przystań OSW Perkoz
+53.6168,19.5636,Przystań Skarbek (Iława)
+53.5893,20.3837,Przystań OSW Perkoz (Waszeta)
 53.6290,20.4790,Łańsk
 53.5638,21.5075,Karwica port
-53.5871,21.5268,Przystań Mazury
+53.5871,21.5268,Przystań Mazury (Krzyże)
 53.6312,21.5282,Pod Dębem
 53.6382,21.5444,OTW PTTK
 53.6415,21.5546,Wodnik
@@ -3969,40 +3969,40 @@
 53.6975,14.5429,Marina Kopice
 53.6776,17.3922,Yacht Klub Człuchów
 53.6780,17.4084,Klub żeglarski Vi-King
-53.7373,17.5079,
+53.7373,17.5079,~Charzykowy
 53.7381,19.5874,EkoMarina Siemiany
 53.7005,19.9459,Sokół
-53.7070,20.4137,Przystań  Między Deskami
+53.7070,20.4137,Przystań  Między Deskami  (Dorotowo)
 53.6876,21.5485,Nad Zatoką
-53.7290,21.5545,Przystań Jaskółka
+53.7290,21.5545,Przystań Jaskółka (Gąsior)
 53.6819,21.5554,Letni Ogród
 53.7222,21.5616,Klub Mila
 53.6637,21.5635,NBP Guzianka
-53.7426,21.5754,Przystań Flosek
+53.7426,21.5754,Przystań Flosek (Iznota)
 53.6871,21.5791,Korektywa
 53.7206,21.6776,Niedźwiedzi Róg
 53.6529,21.8240,Wrota Mazur
 53.6612,21.9113,SUS Mazuria
-53.7313,22.6882,
+53.7313,22.6882,~Rajgród
 53.8304,-8.0560,Grange
-53.7985,-7.8772,
+53.7985,-7.8772,~Newtown Forbes
 53.8302,-7.0836,Lough Ramor Boat Pond
 53.8185,-2.7556,Moons Bridge Marina
 53.7603,-2.7427,Preston Marina
 53.8359,-1.7115,Apperley Bridge Marina
 53.8245,-1.6378,Fallwood Marina
 53.7912,-1.5339,Leeds Dock
-53.8373,8.7714,
-53.8252,8.8947,
+53.8373,8.7714,~Altenbruch
+53.8252,8.8947,~Otterndorf
 53.8459,10.7299,Eichholzer Wassersport-Verein e.V. 1964
 53.7933,12.8145,Hafen Salem
 53.7938,12.8717,Hafengemeinschaft 2
 53.8490,12.8873,Demminer Segelclub Blau Weiß e.v.
 53.8273,14.3155,Urząd Morski
-53.8284,14.5996,Przystań morska w Wolinie
+53.8284,14.5996,Przystań morska w Wolinie (Gogolice)
 53.8410,14.6168,Marina Wolin
 53.8458,19.5970,Ekomarina Zalewo
-53.8014,19.8421,Port
+53.8014,19.8421,Port (Zatoka Leśna)
 53.8482,21.5412,Port   Chillout Stare Sady
 53.8385,21.5514,Sunport Ekomarina
 53.8429,21.5601,Baza Tałty
@@ -4012,7 +4012,7 @@
 53.7561,21.6057,DPT PAN Wierzba
 53.7530,21.6300,Port Popielno
 53.8030,21.8590,Przystań Okartowo
-53.9425,-8.1007,
+53.9425,-8.1007,~Carrick-on-Shannon
 53.9109,-8.0079,Albert Lock
 53.8530,-7.9243,Dromod
 53.9038,-2.7917,Bridge House Marina and Caravan Park
@@ -4025,7 +4025,7 @@
 53.8678,8.7054,Marina Cuxhaven
 53.8744,8.7062,Jachthafen
 53.8632,9.4232,Neuenkirchener Bootsclub
-53.9409,10.3184,
+53.9409,10.3184,~Bad Segeberg
 53.8552,10.6766,Lübecker Motorboot-Club (LMC)
 53.8738,10.6850,Marina The Newport
 53.9056,10.6947,Nord-Ost Marina
@@ -4038,19 +4038,19 @@
 53.9041,13.0275,Seglerhafen Demmin
 53.8556,13.6758,Angelverein Anklam
 53.9352,13.9327,Hafen Rankwitz
-53.9483,14.0129,
+53.9483,14.0129,~Balm
 53.8694,14.0202,Hafen Gummlin
 53.8733,14.0802,Hafen Dargen
 53.9116,14.2692,Basen Północny
 53.9171,14.2766,Jacht Klub 4 Wiatry
 53.8818,14.3388,UKS Keja
 53.8872,14.3605,Marina Łunowo
-53.8966,14.3929,Przystań Żeglarska Łunowo
+53.8966,14.3929,Przystań Żeglarska Łunowo (Wicko)
 53.8800,14.4265,Marina Wapnica
-53.8696,16.6878,
-53.8559,17.4990,Przystań Psia Góra
+53.8696,16.6878,~Orawka
+53.8559,17.4990,Przystań Psia Góra (Swornegacie)
 53.9148,18.8859,Marina Biała Góra
-53.9247,20.4135,Przystań kajakowa
+53.9247,20.4135,Przystań kajakowa (Kłódka)
 53.8723,21.4979,Przystań Jora Wielka
 53.8640,21.5174,Port Kokoszka
 53.9318,21.5377,OWŻ Sośnica
@@ -4063,8 +4063,8 @@
 53.9256,21.7092,Port Jagodne
 53.9493,21.7246,Yacht Klub Polski Bielsko - Port Kozin
 53.9452,21.7462,Baza Kula
-53.8517,22.9789,
-53.8605,23.5278,
+53.8517,22.9789,~Augustów
+53.8605,23.5278,~Rudawka
 53.8502,27.5139,стаянка для яхт
 53.9799,-8.1630,Cootehall Marina
 53.9904,-8.0642,Leitrim Quay
@@ -4085,11 +4085,11 @@
 54.0004,14.0442,Hafen Stagnieß
 53.9987,14.7019,Marina Międzywodzie
 54.0209,14.7383,Marina Dziwnów
-54.0262,14.7661,Przystań Sezonowa
+54.0262,14.7661,Przystań Sezonowa (Dziwnów)
 53.9748,14.7690,Marina Kamień Pomorski
 54.0136,17.9909,Jacht Klub  Portowiec
-53.9890,18.1684,Przystań kajakowa
-54.0479,19.0386,Przystań Park Północny
+53.9890,18.1684,Przystań kajakowa (Stara Kiszewa)
+54.0479,19.0386,Przystań Park Północny (Malbork)
 54.0263,21.6839,Port Nautika
 54.0336,21.7212,Łabędzi Ostrów
 54.0289,21.7287,Yacht Port Piękna Góra
@@ -4098,7 +4098,7 @@
 54.0428,21.7389,Stranda
 53.9635,21.7423,Rybaczówka
 54.0182,21.7443,Nautica Marina
-54.0317,21.7576,Przystań u Czesława
+54.0317,21.7576,Przystań u Czesława (Giżycko)
 53.9666,21.7598,Pod Czarnym Łabędziem
 53.9727,21.7610,Zielona Zatoka
 54.0310,21.7728,Ekomarina Giżycko
@@ -4110,7 +4110,7 @@
 53.9537,27.3719,Рэспубліканскі цэнтр алімпійскай падрыхтоўкі па
 54.0549,-7.8074,Ballinamore Mooring
 54.1047,-7.4404,Belturbet Marina
-54.0938,-6.1912,
+54.0938,-6.1912,~Rostrevor
 54.0772,-4.7391,Port St Mary Post Office
 54.1474,-4.4804,Douglas Inner Harbour Marina
 54.0736,-1.9023,Yorkshire Dales Sailing Club
@@ -4122,7 +4122,7 @@
 54.0933,10.8014,Ancora Marina
 54.0951,10.8144,NSV - Neustädter Seglerverein
 54.1356,10.9474,Yachthafen Grömitz
-54.0951,13.4539,
+54.0951,13.4539,~Greifswald
 54.1482,13.7012,Spandowerhagen
 54.1374,13.7295,Fischereihafen Freest
 54.1213,13.7551,Marina Kröslin
@@ -4134,13 +4134,13 @@
 54.0597,13.9542,Hafen Zempin
 54.0640,13.9751,Sportboothafen Zempin
 54.0585,15.2679,Przystan kajakowa przy rzece Młynówka
-54.1408,15.2865,Przystań kajakowo-pasażerska
-54.0864,18.8055,Przystań nad Wisłą
+54.1408,15.2865,Przystań kajakowo-pasażerska (Mrzeżyno)
+54.0864,18.8055,Przystań nad Wisłą (Tczew)
 54.1298,21.6802,Port Sztynort
 54.1366,21.7087,Most Sztynorcki
-54.1469,21.7305,Przystań Zdorkowo
+54.1469,21.7305,Przystań Zdorkowo (Skłodowo)
 54.1240,21.7641,Keja Melnik
-54.1635,-9.7586,
+54.1635,-9.7586,~Bangor Erris
 54.2225,-4.6985,Peel Marina
 54.1556,-2.7361,Tewitfield Marina
 54.1838,7.8899,Nord-Ost-Hafen
@@ -4151,12 +4151,12 @@
 54.1681,10.5737,SVMG
 54.1529,11.7702,Marina Kühlungsborn
 54.1811,12.0956,Marina High Dune
-54.1678,13.3515,
+54.1678,13.3515,~Frätow
 54.1516,13.6485,Marina Lubmin
 54.1509,13.7561,Yachthafen Peenemünde
 54.2044,13.7727,Ruden Hafen
 54.2427,13.9080,Nothafen Greifswalder Oie
-54.1508,15.3986,Przystań Jachtowa
+54.1508,15.3986,Przystań Jachtowa (Dźwirzyno)
 54.1791,15.5593,Marina Solna Kołobrzeg
 54.2097,17.9566,Marina Stężyca
 54.1755,19.3849,Port jachtowy JachtKlub Elbląg
@@ -4169,11 +4169,11 @@
 54.1702,21.7248,Rybaczówka Kal
 54.1774,21.7297,Kalski Gościniec
 54.2113,21.7324,Mamry Yacht Czarter
-54.1817,21.7365,Przystań Unia
+54.1817,21.7365,Przystań Unia (Kal)
 54.1874,21.7457,Zatoka Kal
 54.1925,21.7533,Róża wiatrów
 54.1886,21.7636,Piękny Brzeg
-54.1865,21.7887,Przystań Nautica
+54.1865,21.7887,Przystań Nautica (Kolonia Rybacka)
 54.1752,21.8051,Ognisty Ptak
 54.1821,21.8082,Sambor
 54.3404,-7.6458,Lochside Marina
@@ -4190,7 +4190,7 @@
 54.3295,10.1717,Sporthafen Wellingdorf
 54.3272,10.1847,Sporthafen Schwentine
 54.3037,10.3844,SVSS
-54.3435,12.3994,
+54.3435,12.3994,~Wustrow
 54.3001,12.4598,SG Wasserfreunde e.V.
 54.3490,13.0766,WSV Parow
 54.3336,13.0815,Sportboothafen Panzergraben
@@ -4198,33 +4198,33 @@
 54.3292,13.1221,Marina Altefähr
 54.2634,13.1746,Sportfischerverein Zarrendorf
 54.2582,13.1927,Anglerverein  Zum Kormoran
-54.2670,16.0952,Przystań WDW
-54.2763,16.1810,
-54.3226,17.7927,
-54.3165,18.0832,
+54.2670,16.0952,Przystań WDW (Podamirowo)
+54.2763,16.1810,~Osieki
+54.3226,17.7927,~Gowidlino
+54.3165,18.0832,~Chmieleńskie Chrósty
 54.2749,18.0980,Centrum Sportów Wodnych i Promocji Regionu
-54.2711,18.5785,Przystań kajakowa
-54.2593,18.5996,Przystań kajakowa
-54.3428,18.6496,Przystań Żabi Kruk
+54.2711,18.5785,Przystań kajakowa (Straszyn)
+54.2593,18.5996,Przystań kajakowa (Juszkowo)
+54.3428,18.6496,Przystań Żabi Kruk (Gdansk)
 54.3490,18.6598,Marina Gdańsk
 54.3499,18.7841,Jacht Klub Neptun
-54.3467,18.8129,Przystań Nadwiślańska
+54.3467,18.8129,Przystań Nadwiślańska (Wiślinka)
 54.2886,18.9209,Marina Błotnik
-54.3099,18.9280,Przystań lodołamaczy
+54.3099,18.9280,Przystań lodołamaczy (Przemysław)
 54.2906,18.9758,Marina Żuławki
 54.2866,19.1193,Przystań Na Żuławach - Rybina
 54.3238,19.1805,Marina Baltica
-54.2729,19.2246,Przystań Żeglarska im. Melchiora Wańkowicza
+54.2729,19.2246,Przystań Żeglarska im. Melchiora Wańkowicza (Osł
 54.3403,19.2376,Marina Kąty Rybackie
-54.2732,19.4139,
-54.3250,19.5220,
-54.2530,20.8134,Przystań kajakowa
+54.2732,19.4139,~Nadbrzeże
+54.3250,19.5220,~Tolkmicko
+54.2530,20.8134,Przystań kajakowa (Bartoszyce)
 54.3794,-5.5482,Portaferry Marina
 54.4177,-2.9609,Waterhead Marine
 54.4098,-2.9492,Low Wood Bay Marina
 54.3611,-2.9291,Windermere Quays
 54.3534,-2.9258,Windermere Marina Village
-54.3996,9.7609,
+54.3996,9.7609,~Groß Wittensee
 54.3517,10.1444,Sporthafen Wik
 54.3691,10.1456,Yacht-Liegestelle Holtenau
 54.3830,10.1677,Sporthafen Stickenhörn
@@ -4239,22 +4239,22 @@
 54.3718,11.0043,Marina Yachtwerft Heiligenhafen
 54.3577,11.0626,Marina Großenbrode
 54.3547,11.0757,Wassersportzentrum Großenbrode
-54.3935,11.1179,
-54.3786,12.5226,
+54.3935,11.1179,~Großenbroderfähre
+54.3786,12.5226,~Born auf dem Darß
 54.4292,12.6859,Yachtclub Zingst
 54.3619,12.8066,Hafenverein Dabitz
 54.4243,12.9798,Wendisch Langendorf
 54.4120,13.0207,Klausdorf-Barhöfter Anglerverein e.V.
 54.3796,13.0478,Anglerhafen Klein Damitz
-54.4335,16.3870,
+54.4335,16.3870,~Darłowo
 54.4476,18.5778,Marina Sopot
 54.3573,18.7136,Gdański Klub Morski LOK
 54.3673,18.7754,Akademicki Klub Morski
 54.3572,18.7812,Jachtklub Stoczni Gdańskiej
 54.3785,19.4472,Port Pasażersko-Jachtowy Krynica Morska
-54.4050,19.5077,przystań rybacka Leśniczówka
+54.4050,19.5077,przystań rybacka Leśniczówka (Krynica Morska)
 54.4279,19.5984,Piaski
-54.4778,-7.7345,
+54.4778,-7.7345,~Rossmore
 54.4899,-6.3649,Kinnego Marina
 54.4831,-0.6119,Whitby Marina
 54.4702,8.9182,Süderhafen
@@ -4266,18 +4266,18 @@
 54.4737,9.8423,Yachthafen Eckernförde
 54.4757,9.8553,SCE - Segelclub Eckernförde
 54.5257,13.5139,Marina Martinshafen
-54.5291,17.3256,Przystań kajakowa
+54.5291,17.3256,Przystań kajakowa (Bobrowniki)
 54.5213,18.5516,Marina Yacht Park
-54.5198,36.2157,Лодочная станция
-54.4923,37.0771,
-54.6324,-6.5054,
+54.5198,36.2157,Лодочная станция (Kalouga)
+54.4923,37.0771,~Aleksine
+54.6324,-6.5054,~Ardean
 54.5799,-6.2694,Sandy Bay Marina
 54.6053,-5.9143,Belfast Harbour Marina
 54.6402,-5.5292,Donaghadee Marina
 54.5506,-3.5937,Whitehaven Harbour
 54.5984,-3.1571,Derwentwater Marina
 54.5983,-2.8517,Fairfield Marine
-54.5648,-1.2888,
+54.5648,-1.2888,~Stockton-on-Tees
 54.6314,8.3822,Marina Wittdün - AYC - Amrumer Yachtclub
 54.6334,9.9300,Wassersportgemeinschaft Arnis/Grödersby
 54.5825,10.0249,Yacht Hafen Damp
@@ -4290,14 +4290,14 @@
 54.5582,16.9149,Sołecka przystań kajakowa
 54.5588,17.8290,Przystań Wodna Centrum Sportu i Rekreacji w Lubo
 54.6135,18.5122,Port Rybacki Mechalinki
-54.5532,20.0468,
+54.5532,20.0468,~Приморское
 54.7101,-6.5282,Ballyronan Marina
 54.7105,-5.8131,Carrickfergus Marina
-54.7419,-5.7198,
+54.7419,-5.7198,~Knocknagulliagh
 54.6645,-5.6719,Bangor Marina
 54.6776,-5.6191,Groomsport Harbour
 54.6909,-1.2026,Hartlepool Marina
-54.6949,8.5762,Sportboothafen
+54.6949,8.5762,Sportboothafen (Wyk auf Föhr)
 54.6820,8.7521,Yacht-Club Dagebüll-Schlüttsiel
 54.6544,9.9361,Museumshafen Kappeln
 54.6812,9.9939,Sportboothafen Maasholm
@@ -4317,7 +4317,7 @@
 54.7049,20.5383,Яхт-клуб  Галеон
 54.6986,20.5561,Речной клуб  Пирс
 54.6592,20.9296,Яхт-клуб «Лангендорф»
-54.6644,39.8299,
+54.6644,39.8299,~Шумашь
 54.8379,-1.3281,Seaham Harbour Marina
 54.8019,9.4292,Marina Flensburg
 54.7940,9.4339,Museumshafen Flensburg
@@ -4370,12 +4370,12 @@
 54.9126,12.0518,Bogø Havn
 54.8905,12.1331,Hårbølle Havn
 54.9363,23.7125,Kačerginės prieplauka
-54.8927,23.9792,
+54.8927,23.9792,~Gričiupio seniūnija
 55.0465,-7.2541,Culmore Yacht Club
 54.9694,-5.9512,Glenarm Marina
 55.0203,-4.0680,Loch Ken Marina
-54.9715,-1.7038,
-54.9659,-1.5730,
+54.9715,-1.7038,~Blaydon on Tyne
+54.9659,-1.5730,~Gateshead
 54.9959,-1.4520,Albert Edward Dock
 54.9556,8.6874,Højer Havn
 55.0361,9.4241,Aabenraa Lystbådehavn
@@ -4404,7 +4404,7 @@
 54.9534,12.4648,Klintholm Havn
 55.0226,14.9047,Boderne Havn
 54.9994,14.9896,Bakkerne Bådehavn
-55.0661,-6.5882,
+55.0661,-6.5882,~Drumaheglis
 55.1367,-1.5279,Factory Point Marina
 55.0844,-1.4736,Seaton Sluice Harbour
 55.1222,9.4659,Kalvø Havn
@@ -4412,12 +4412,12 @@
 55.0515,10.1576,Lyø Havn
 55.0718,10.2173,Dyreborg Havn
 55.0675,10.2516,Bjørnø Landingsbro
-55.0601,10.3807,
+55.0601,10.3807,~Fjællebroen
 55.0613,10.6159,Svendborg Havn
 55.0594,10.6350,Christiansminde Bro
 55.0549,10.6441,Svendborg Sund Marina
 55.0627,10.8619,Dageløkke Lystbådehavn
-55.1244,12.0413,
+55.1244,12.0413,~Præstø
 55.0603,12.1237,Sandvig Fiskerihavn
 55.1045,14.6928,Rønne Lystbådehavn Nørrekås
 55.0984,14.6961,Søndre Bådehavn
@@ -4444,8 +4444,8 @@
 55.2043,14.9825,Melsted Havn
 55.1660,15.0513,Haralds Havn
 55.1549,15.0769,Bølshavn
-55.2053,35.6803,Лодочная станция
-55.3346,-4.8240,
+55.2053,35.6803,Лодочная станция (Передел)
+55.3346,-4.8240,~Maidens
 55.3297,8.7626,Ribe Havn
 55.2624,9.7087,Årøsund Lystbådehavn
 55.3279,11.1297,Korsør Lystbådehavn
@@ -4455,7 +4455,7 @@
 55.2784,14.8016,Allinge Havn
 55.3197,15.1858,Christiansø Havn
 55.3026,21.0093,Nidos uostas
-55.2945,21.3752,
+55.2945,21.3752,~Rusnė
 55.4434,8.4081,Fanø Lystbådehavn
 55.4105,10.3764,Sejl- og Motorbådsklubben Frem
 55.3698,12.4157,Bøgeskov Havn
@@ -4512,7 +4512,7 @@
 55.8226,10.0517,Snaptun Lystbådehavn
 55.8222,10.0645,Hjarnø Havn
 55.7621,10.2718,Endelave Havn
-55.7952,10.5284,
+55.7952,10.5284,~Kolby Kås
 55.8161,10.6401,Ballen Havn
 55.7540,11.3243,Havnsø Havn
 55.7558,11.8008,Orø Havn
@@ -4555,7 +4555,7 @@
 55.8802,37.4354,Кантри Парк Club
 55.8898,37.4569,ВМК  Турист
 55.8986,37.4663,Яхт-клуб «Маяк»
-55.9274,37.9682,
+55.9274,37.9682,~Chtchiolkovo
 55.9836,-4.9486,Holy Loch Marina
 56.0123,-4.7741,Rhu Marina
 56.0184,-3.5920,Upper Forth Boat Club
@@ -4625,7 +4625,7 @@
 56.1639,15.5693,Gästhamn Saltö Fiskhamn
 56.1682,15.5908,Karlskrona gästhamn
 56.1608,15.7252,Gästhamn - Garpahamnen Hasslö
-56.3019,-4.7197,
+56.3019,-4.7197,~Ardlui
 56.3308,8.1473,Helmklink Havn
 56.3218,8.2005,Sandholm Havn
 56.3201,8.2364,Felsted Kog Havn
@@ -4635,7 +4635,7 @@
 56.2524,12.6620,Svanshalls Hamn
 56.2691,12.8381,Ängelholms föreningshamn
 56.2567,16.0446,Gästhamn Kristianopel
-56.3169,16.5331,
+56.3169,16.5331,~Gammalsby
 56.4178,-5.4977,Kerrera Marina
 56.4157,-5.4757,North Pier Pontoons
 56.3714,8.1260,Thorsminde Jollehavn
@@ -4655,7 +4655,7 @@
 56.5837,-5.3765,Linnhe Marina
 56.5795,-4.0042,Taymouth Marina
 56.5885,-2.5181,Auchmithie Harbour
-56.6229,14.6175,
+56.6229,14.6175,~Hulevik
 56.5735,36.4295,ВМК Глобус
 56.5877,36.4522,Марина Завидово
 56.5927,36.5205,Яхт-клуб Завидово by Burevestnik Group
@@ -4672,11 +4672,11 @@
 56.7168,10.1258,Hadsund Fiskerihavn
 56.7050,10.3284,Als Odde Bro
 56.7149,11.5123,Anholt havn
-56.6684,12.8592,Gästhamn
-56.6751,16.3673,
+56.6684,12.8592,Gästhamn (Halmstad)
+56.6751,16.3673,~Kalmar
 56.6503,16.4625,Färjestadens hamn
-56.6579,23.7336,
-56.6932,23.7984,
+56.6579,23.7336,~Jelgava
+56.6932,23.7984,~Ozolnieki
 56.7066,36.7629,Яхт-клуб  Фрегат
 56.7192,37.1248,Яхт-клуб  Маяк
 56.8423,-5.1251,Thomas Telford Corpach Marina
@@ -4687,19 +4687,19 @@
 56.8166,13.6976,Bolmens Hamnförening
 56.7557,16.5270,Stora Rörs hamn
 56.8276,35.9772,Пристань
-56.8008,36.0474,Лодочная станция
-56.7959,36.1905,
-56.7650,36.7389,
+56.8008,36.0474,Лодочная станция (Пасынково)
+56.7959,36.1905,~Орша
+56.7650,36.7389,~Глинники
 56.7876,37.0314,Яхт-клуб МИХМ-МГУИЭ
-56.7823,37.2578,
-56.8183,37.3415,
+56.7823,37.2578,~Притыкино
+56.8183,37.3415,~Отдельный Дом  Клетинский Бор
 56.8845,8.6368,Sundby Mors Havn
 56.9188,8.9220,Ejerslev Havn
 56.8914,13.7722,Bolmstad Hamnförening
 56.8886,21.1735,Pāvilosta Marina
 56.9445,24.0857,AAGENOSTA
-56.9181,24.1461,
-56.8568,35.8992,Лодочная станция
+56.9181,24.1461,~Katlakalns
+56.8568,35.8992,Лодочная станция (Tver)
 56.8687,35.9175,Яхтклуб Афанасий Никитин
 56.8856,37.3777,Яхт-клуб  Два капитана
 56.9541,-7.4927,Castlebay Marina
@@ -4721,7 +4721,7 @@
 57.0154,24.1203,Meksikas līcis
 56.9981,24.2247,KS  Makšķernieks
 56.9973,24.2525,Individuālo laivu garāžu īpašnieku kooperatīvā s
-57.0143,32.6549,
+57.0143,32.6549,~Торг
 57.1492,-7.2970,Cala Loch Baghasdail
 57.1167,-3.9219,Loch Insh Watersports
 57.0624,9.7017,Gjøl Fiskeri- og Lystbådehavn
@@ -4732,25 +4732,25 @@
 57.0709,9.9575,Nørre Uttrup Lystbådehavn
 57.0561,10.3795,Hou Lystbådehavn
 57.1444,10.4264,Asaa Havn
-57.0562,16.0009,
-57.1058,37.6746,
+57.0562,16.0009,~Allgunnen
+57.1058,37.6746,~Волнога
 57.2035,10.4947,Voerså Fiskerleje
-57.1563,33.1068,
+57.1563,33.1068,~Ostachkov
 57.2335,37.8632,Яхт-клуб  Калязин
 57.4114,-6.1901,Portree Harbour
 57.4252,10.5296,Frederikshavn Marina
 57.3890,18.1901,Klintehamns småbåtshamn
 57.3943,21.5368,Ventspils Marina
-57.3883,38.1809,
+57.3883,38.1809,~Александровка
 57.4744,-1.7776,Boddam Harbour
 57.4640,10.5381,Rønnerhavnen
 57.4842,10.6227,Hirsholm Havn
 57.4702,12.0684,Kolla varv
 57.4640,12.0715,Svinholmens marina
 57.4769,12.0728,Kungsbacka Båtsällskap
-57.4665,41.4835,
+57.4665,41.4835,~Миловка
 57.5964,-7.1587,Marina Loch nam Madadh
-57.5671,-4.1675,
+57.5671,-4.1675,~Avoch
 57.5917,-3.8617,Nairn Harbour
 57.5745,11.9267,Killingsholmens Varv
 57.6382,18.2870,Gästhamnen
@@ -4758,7 +4758,7 @@
 57.6179,39.8873,Водно-спортивный клуб «Адмирал»
 57.7111,-5.6830,Gairloch Harbour
 57.6626,-3.6195,Findhorn Marina
-57.7109,-3.4369,
+57.7109,-3.4369,~Hopeman
 57.7234,-3.2809,Lossiemouth Marina
 57.6982,-2.9050,Findochty Harbour
 57.7045,-2.8622,Portknockie Harbour
@@ -4773,7 +4773,7 @@
 57.6609,11.8536,Hinsholmskilens Båthamn
 57.6812,11.8727,Tånguddens båthamn
 57.6920,11.9084,Klippans Ångbåtsbrygga
-57.7037,11.9312,Småbåtshamn
+57.7037,11.9312,Småbåtshamn (Göteborg)
 57.7057,11.9430,Lindholmen
 57.7012,11.9562,Rosenlund
 57.7269,12.0025,Estonia
@@ -4782,15 +4782,15 @@
 57.7671,-7.0267,Visitor Moorings
 57.8380,-3.8292,Portmahomack Harbour
 57.7626,11.8036,Björlanda Kile
-57.8429,12.0115,
+57.8429,12.0115,~Bohus
 57.7848,14.1678,Jönköpings gästhamn
 57.7629,16.6460,Slottsholmen marina
-57.8486,18.7866,
+57.8486,18.7866,~Kappelshamn
 57.7818,23.2697,Ruhnu sadam
 57.8401,28.2570,Первый псковский яхтклуб
-57.8214,38.4933,
+57.8214,38.4933,~Юхоть
 57.7573,40.9150,Правый берег
-57.9238,11.5853,
+57.9238,11.5853,~Åstol
 57.8809,11.5951,Klöveröns Båtvarv
 57.8905,12.0400,Nödinge båtklubb
 57.8769,14.1172,Domsand
@@ -4802,8 +4802,8 @@
 57.9500,12.0950,Älvängens Båtklubb
 58.0223,14.1764,Svedåns hamn
 58.0347,14.3540,Gamla hamnen
-58.0288,15.0895,Gästhamn
-57.9640,15.2830,
+58.0288,15.0895,Gästhamn (Helgebo)
+57.9640,15.2830,~Rönnäs
 57.9529,19.0823,Lauterhorn
 58.0420,22.0598,Kaunispe sadam
 57.9635,22.1490,Mäebe rannaseltsi paadisadam
@@ -4830,8 +4830,8 @@
 58.1499,8.0044,Otra (nedre)
 58.1466,8.0138,Prestviga
 58.1454,8.0285,Kuholmen båthavn
-58.1171,8.0877,
-58.0545,11.5899,
+58.1171,8.0877,~Tømmerstø
+58.0545,11.5899,~Köleröd
 58.1141,11.6612,Råssö Båthamn
 58.1110,11.6708,Svanviks Båtklubb
 58.1415,11.8308,Svanesunds Båtklubb
@@ -4844,7 +4844,7 @@
 58.0818,27.5445,Võõpsu sadam
 58.0894,27.5812,Beresje sadam (ehitamisel)
 58.1094,38.6581,Яхт-клуб  Зодиак
-58.0954,38.6620,Яхт-клуб
+58.0954,38.6620,Яхт-клуб (Бурково)
 58.1856,6.7953,Åpta gjestehavn
 58.1965,8.0365,Justvik Båthavn
 58.1665,8.0429,Narviga
@@ -4852,7 +4852,7 @@
 58.1671,8.0835,Hånesbukta
 58.2078,15.6524,Viggeby BåtKlubb
 58.2150,15.6745,Brokinds båtklubb
-58.1867,16.6223,
+58.1867,16.6223,~Valdemarsvik
 58.1591,16.8111,Gryts varv
 58.1900,16.8341,Fyrfjärden Småbåtshamn
 58.1731,22.1190,Lõmala sadam
@@ -4873,9 +4873,9 @@
 58.2373,27.4749,Mehikoorma sadam
 58.1742,27.4963,Saarepera sadam
 58.2618,6.8203,Feda
-58.2894,8.4389,
-58.2658,8.5123,
-58.3321,8.5858,
+58.2894,8.4389,~Lillesand
+58.2658,8.5123,~Homborsund
+58.3321,8.5858,~Grimstad
 58.3294,11.5724,Jordfalls hamn
 58.3239,16.8381,Uvmarö Hamn i Sankt Anna
 58.3171,16.8734,Besebo
@@ -4894,13 +4894,13 @@
 58.3385,27.4174,Laaksaare sadam
 58.3579,11.2442,Kungshamns småbåtshamn (Guleskär)
 58.3516,11.3426,Bohus-Malmöns Båt Klubb
-58.3764,12.3150,Småbåtshamn
-58.3849,12.3169,Småbåtshamn
-58.3916,12.4986,
-58.4489,14.8858,
+58.3764,12.3150,Småbåtshamn (Vänersborg)
+58.3849,12.3169,Småbåtshamn (Vänersborg)
+58.3916,12.4986,~Gaddesanna
+58.4489,14.8858,~Vadstena
 58.4369,15.6223,Linköpings segelbåtshamn
 58.4448,15.6223,Linköpings Jolleseglarklubb
-58.4267,15.6288,Småbåtshamn
+58.4267,15.6288,Småbåtshamn (Linköping)
 58.4399,16.6029,Stegeborgs Båthamn
 58.3718,21.8624,Vikati sadam
 58.3602,21.9866,Papissaare sadam
@@ -4932,7 +4932,7 @@
 58.4624,8.7813,Kuviga småbåthavn
 58.4722,8.7991,Songe småbåthavn
 58.4547,14.7826,Jernevik Båtklubb
-58.5307,15.0037,
+58.5307,15.0037,~Motala
 58.4621,15.6372,Ekängens Båtklubb
 58.4931,16.9386,Arkösunds Marin
 58.4615,22.0493,Veere sadam
@@ -4951,15 +4951,15 @@
 58.4784,31.2769,Новгородский яхт-клуб
 58.5332,31.2828,Лодочная станция  Водник
 58.5127,31.2866,Лодочный кооператив
-58.5202,31.2997,Лодочная станция
+58.5202,31.2997,Лодочная станция (Novgorod)
 58.6223,8.9323,Tvedestrand gjestehavn
 58.6135,14.5392,Klangahamn
 58.6297,14.5450,Granviks Hamn
-58.5528,15.2761,
+58.5528,15.2761,~Sjövik
 58.6242,16.1799,Alvar Båtar
 58.6112,16.2594,Lindö gästhamn
 58.6381,16.6322,Qvarsebo båtklubb
-58.6042,16.7635,
+58.6042,16.7635,~Fyren
 58.5745,22.4000,Varese sadam
 58.6171,22.5926,Soela sadam
 58.6214,22.8637,Kirderanna sadam
@@ -4978,7 +4978,7 @@
 58.7196,9.2398,Risør gjestehavn
 58.6587,16.3958,Sandviken
 58.6593,16.4129,Kolmårdens Båtklubb
-58.7436,17.0147,
+58.7436,17.0147,~Nyköping
 58.6693,17.0705,Ramdalens båthamn
 58.6579,17.1120,Fiskehamn
 58.7287,17.1299,Horns Båtvarv
@@ -4993,7 +4993,7 @@
 58.7148,27.1264,Sassukvere sadam
 58.6689,27.1667,Kallaste sadam
 58.8379,6.1836,Dirdal båthavn
-58.8463,6.2815,
+58.8463,6.2815,~Øyren
 58.7688,17.8580,Norrhamn
 58.8356,17.8712,Sågstens småbåtshamn
 58.8069,22.4483,Haldi sadam
@@ -5034,8 +5034,8 @@
 58.9722,5.7451,Bekhuskaien
 58.9645,5.7673,Breivik
 58.9880,5.9065,Skubbavik
-59.0223,6.0265,
-58.9812,9.7001,
+59.0223,6.0265,~Jørpeland
+58.9812,9.7001,~Langesund
 59.0241,9.7361,Salen båthavn
 58.9948,9.8571,Helgeroa Småbåthavn
 59.0457,10.0378,Larvik båtforening
@@ -5043,9 +5043,9 @@
 59.0022,11.0566,Herføl Marina
 59.0307,12.2253,Bengtsfors Gästhamn
 59.0165,14.0827,Pippans Hamn
-59.0241,15.6714,
-58.9700,16.2143,
-58.9515,17.7805,
+59.0241,15.6714,~Högsjö
+58.9700,16.2143,~Djulö kvarn
+58.9515,17.7805,~Stora Vika
 58.9699,18.3224,Utö gästhamn
 59.0349,18.3739,Ornö Båtvarv gästhamn
 58.9912,22.4659,Kõrgessaare sadam
@@ -5064,20 +5064,20 @@
 59.0108,27.5431,Remniku vanasadam
 59.0084,27.7355,Vasknarva uussadam
 58.9963,27.7409,Vasknarva paadisadam
-59.0556,6.6444,
+59.0556,6.6444,~Lysebotn
 59.0971,9.6943,Skjelsvik
 59.1067,9.7024,Nystrand
-59.1249,10.2235,Småbåtshavn
+59.1249,10.2235,Småbåtshavn (Sandefjord)
 59.1041,10.2278,Thorøya båthavn
 59.1145,10.2300,Framnæs Båthavn
 59.1246,10.2357,Fjellvik Båtforening
-59.1207,10.3823,
+59.1207,10.3823,~Kirkebygda
 59.0917,10.9132,Dypedal båthavn
-59.1117,11.2125,
+59.1117,11.2125,~Svalerød
 59.0540,17.6834,Notholmen
-59.0998,17.7428,
-59.0522,18.0622,
-59.0802,18.1592,
+59.0998,17.7428,~Sibble
+59.0522,18.0622,~Söderby
+59.0802,18.1592,~Årsta havsbad
 59.0822,18.2733,Morarnas Batklubb
 59.0941,18.2775,Österhaninge Båtklubb
 59.0988,18.2921,Gålö båtklubb
@@ -5087,7 +5087,7 @@
 59.0517,18.4334,Ornö Gästhamn, Kyrkviken
 59.0679,22.6978,Lehtma sadam
 59.0906,23.5292,Hara sadam
-59.1645,5.3108,
+59.1645,5.3108,~Hovdastad
 59.2246,10.3659,Brygga
 59.1762,10.3886,Vrengensundet Marina
 59.1543,10.4327,Mågerø Marina
@@ -5097,7 +5097,7 @@
 59.2132,10.7895,Hankø Marina
 59.1747,10.8206,Dypeklo båtplass
 59.1723,10.8477,Stranda Marina
-59.1787,10.9713,Småbåtshavn
+59.1787,10.9713,Småbåtshavn (Fredrikstad)
 59.1836,15.8951,Fiskeboda
 59.1699,17.4089,Strömsborgs båtklubb
 59.1625,17.6523,Södertälje Båtsällskap SBS
@@ -5106,7 +5106,7 @@
 59.2489,18.1071,Hökarängens Båtklubb
 59.2146,18.3131,Tyresö Båtklubb   Trollbäckens Båtsällskap
 59.2364,18.3157,Orrnäsets båtklubb
-59.1813,18.3725,
+59.1813,18.3725,~Vissvass
 59.2393,18.5212,Långviks Båtklubb
 59.2350,18.5365,Ängsviks Båtsällskap
 59.2226,18.5395,Björkviks Båtklubb
@@ -5126,11 +5126,11 @@
 59.3401,13.5925,Rävön Sundholmens Stugägarförening
 59.2749,15.2538,Skebäcks småbåtshamn
 59.2936,15.4536,Sticksjö hamn
-59.2951,15.6807,
-59.2623,17.2433,
-59.3304,17.3267,
+59.2951,15.6807,~Lungers hamn
+59.2623,17.2433,~Mariefred
+59.3304,17.3267,~Mariefred
 59.2935,17.6482,Rastaholm hamn och varv
-59.3250,17.7023,
+59.3250,17.7023,~Eriksberg
 59.2661,17.7787,Ekerö Båtklubb
 59.2601,17.8583,Slagsta Marina
 59.2847,17.8865,Skärholmshamnen
@@ -5175,7 +5175,7 @@
 59.2871,18.4322,Kolströms Båtklubb
 59.2923,18.4473,Ingarö varv
 59.2509,18.5226,Ingarö Lugnets Båtklubb
-59.3444,18.5808,
+59.3444,18.5808,~Kopparmora
 59.2553,18.6146,Malma Kvarn
 59.2942,18.6266,Älvsala båtklubb
 59.2986,18.6516,Bullandö marina
@@ -5188,7 +5188,7 @@
 59.2846,23.7933,Alliklepa sadam
 59.2883,24.0217,Kurkse sadam
 59.3444,28.1732,Narva Kulgu sadam
-59.3560,5.2833,
+59.3560,5.2833,~Avaldsnes
 59.4295,10.4613,Solviken småbåtshavn
 59.3783,10.4703,Steinbrygga båthavn
 59.3502,10.4723,Åsgårdstrand gjestehavn
@@ -5205,7 +5205,7 @@
 59.3809,12.1220,Årjängs båtsällskap
 59.4097,13.6798,Skattkärrs båtklubb
 59.3646,17.2108,Stallarholmen Marina
-59.4136,17.4599,
+59.4136,17.4599,~Sättra
 59.4184,17.7651,Jakobsbergs Båtsällskap
 59.4350,17.9572,Edsbergs Båtklubb
 59.3626,17.9573,Sundbybergs båtklubb
@@ -5219,34 +5219,34 @@
 59.4378,18.2240,Säbyvikens Marina
 59.4390,18.2876,Björnhammarvarvet
 59.4006,18.3259,Petersbergs Båtklubb
-59.3547,18.3711,
+59.3547,18.3711,~Skevik
 59.4005,18.4229,Byviken Båtklubb
 59.3917,18.4371,Rindö Hamn
 59.3824,18.5287,Eke
-59.3827,18.6334,
+59.3827,18.6334,~Gustavsvik
 59.4026,24.2045,Lohusalu sadam
 59.4423,24.7594,Vanasadama Jahisadam
 59.4347,26.9916,Purtse sadam
 59.4267,27.5339,Toila sadam
 59.3837,28.2056,Narva linnasadam
 59.4961,5.8976,Vikedal båthavn
-59.4812,10.3303,Småbåtshavn
+59.4812,10.3303,Småbåtshavn (Holmestrand)
 59.5293,10.3394,Bjerkøya Båtforening
 59.5408,10.4125,Holmsbu Resort
 59.4840,10.4955,Mølen
 59.5269,10.6857,Sonskilen Båthavn
 59.4755,10.6869,Kambo marina
 59.5299,14.2602,Storfors småbåtshamn
-59.5189,16.5265,
-59.5072,16.8782,
-59.5403,17.1373,
-59.4989,17.5684,
+59.5189,16.5265,~Tidö-Lindö
+59.5072,16.8782,~Norra Björka
+59.5403,17.1373,~Eknäs
+59.4989,17.5684,~Säbyholm
 59.4695,17.6794,Båtsällskapet Arken
 59.4763,17.7578,Kungsängens Båtsällskap
 59.4712,17.7931,Stäkets Motorbåtssällskap
 59.4566,17.7950,Piluddens Båtklubb
 59.4893,17.7968,Stäket Marina
-59.5279,17.8412,
+59.5279,17.8412,~Båtbyggartorp
 59.4792,17.9206,Rotsunda Båtklubb
 59.4578,18.2791,Svinninge Marina
 59.4721,18.2888,Trälhavets Båtklubb
@@ -5254,7 +5254,7 @@
 59.4925,18.4496,Skeppsdals Båthamn
 59.5135,18.4856,Nykvarns varv
 59.4607,18.5723,Ramsmora Varv   Marina
-59.4762,18.7482,
+59.4762,18.7482,~Norra Ingmarsö
 59.5476,18.7866,Gillstigviken
 59.4552,24.4867,Tilgu sadam
 59.4515,24.6043,Kakumäe jahisadam
@@ -5270,7 +5270,7 @@
 59.4644,28.0453,Narva-Jõesuu Sadam
 59.4587,28.0661,Narva-Jõesuu Kalurisadam
 59.4515,28.0860,Kudruküla sadam
-59.4686,32.0102,
+59.4686,32.0102,~Kirichi
 59.5615,10.2661,Nordre Jarlsberg Brygge
 59.5587,10.3986,Baskomtibryggen DA
 59.5700,10.4040,Krok Småbåthavn
@@ -5279,14 +5279,14 @@
 59.5918,10.4121,Bokerøya
 59.5610,10.4259,Holmsbu Havn
 59.6387,11.1611,Askim havn
-59.5679,16.5293,
+59.5679,16.5293,~Enhagen-Ekbacken
 59.6090,17.7782,Flottviks Båthamn (Märsta Båtklubb)
 59.6010,17.7794,Steninge Marina
 59.5698,17.8534,Rosersbergs Bötklubb
 59.6377,18.6462,Bergshamra Båtklubb
 59.6288,18.6505,Envikens Båtklubb
 59.6345,18.6644,Marinedepån Roslagen
-59.6469,18.9321,
+59.6469,18.9321,~Bergshyddan
 59.5573,24.5514,Naissaare sadam
 59.5715,24.7575,Aegna sadam
 59.5769,24.7859,Nurme sadam
@@ -5310,18 +5310,18 @@
 59.7436,10.1960,Union brygge
 59.7384,10.2230,Holmen Motorbåtforening
 59.7293,10.2474,Åsetomta båthavn
-59.6773,10.3692,
+59.6773,10.3692,~Sandtangen
 59.6939,10.5186,Lagahølet
-59.6825,10.5320,Småbåtshavn
+59.6825,10.5320,Småbåtshavn (Sætre)
 59.6679,10.5704,Sandspollen brygge
 59.6598,10.5999,Sandtaket
 59.6623,10.6269,Drøbak båthavn
-59.7223,10.7243,
-59.6530,12.5761,
-59.6983,17.5272,
+59.7223,10.7243,~Nesset
+59.6530,12.5761,~Arvika
+59.6983,17.5272,~Rävsta
 59.6626,18.6017,Norra Kuddalsviken Båtplats
-59.6881,18.7879,
-59.7034,18.8746,
+59.6881,18.7879,~Spraggarboda
+59.7034,18.8746,~Spillersboda
 59.8356,10.4756,Leangbukta Båtforening
 59.8194,10.4819,Blakstadtangen
 59.8097,10.4878,Vollen marina
@@ -5330,8 +5330,8 @@
 59.7635,10.5007,Røyken Båtforening Graffstranda
 59.7650,10.5842,Spro båthavn
 59.8164,10.6081,Steilene Seilhavn
-59.8455,10.6442,Småbåtshavn
-59.8288,10.7625,Småbåtshavn
+59.8455,10.6442,Småbåtshavn (Flauet)
+59.8288,10.7625,Småbåtshavn (Ljansbruket)
 59.7553,18.7268,Norrtälje Segelsällskap
 59.7659,19.0301,Gräddö Marina
 59.7733,19.0781,Lidö Gästhamn
@@ -5342,14 +5342,14 @@
 59.8430,30.5000,Яхт-клуб «Восточный»
 59.8133,30.6015,Яхт-клуб ПРАВОБЕРЕЖНЫЙ
 59.8031,30.6037,Ингрия-клуб
-59.8301,30.9432,
+59.8301,30.9432,~Пески
 59.8846,-1.2855,Ness Boating Club Marina
-59.9267,5.3151,
+59.9267,5.3151,~Fitjar
 59.9442,5.6285,Flakkavåg gjestehamn
-59.8719,5.7599,
-59.8557,10.4954,Småbåtshavn
-59.8626,10.5079,Småbåtshavn
-59.8783,10.5100,Småbåtshavn
+59.8719,5.7599,~Husnes
+59.8557,10.4954,Småbåtshavn (Asker)
+59.8626,10.5079,Småbåtshavn (Slependen)
+59.8783,10.5100,Småbåtshavn (Slependen)
 59.8915,10.5475,Blommenholm Båtforening
 59.8939,10.5863,Sarbuvollen Båtforening
 59.8974,10.6008,Fornebu Marina
@@ -5361,12 +5361,12 @@
 59.9167,10.6895,Skøyen Båtforening
 59.9095,10.6970,Kongelig Norsk Seilforening
 59.9075,10.7253,Småbåtshavn Aker Brygge
-59.9479,11.0478,
-59.8982,11.1124,
+59.9479,11.0478,~Lillestrøm
+59.8982,11.1124,~Årnes
 59.9199,22.4092,Kasnäs gästhamn
 59.8992,23.2591,Lappohjan pienvenesatama
 59.9081,23.2979,Predium hamn
-59.9389,23.6778,
+59.9389,23.6778,~Rösund
 59.9461,29.5774,Яхт-клуб «Большая Ижора»
 59.8919,29.8895,Петродворцовый водно-моторный клуб №1
 59.8610,30.0446,Стрельнинский яхт-клуб
@@ -5374,23 +5374,23 @@
 59.8612,30.1261,Яхт-клуб  Балтиец
 59.9436,31.0298,Охтинская верфь
 59.9469,31.0430,Лодочный затон
-60.0413,-1.2100,
+60.0413,-1.2100,~Disaldo
 59.9530,5.9885,Omvikdalen Båtlag
 59.9889,11.2372,Sørumsand Båthavn
-59.9836,15.8170,
+59.9836,15.8170,~Aspatorp
 60.0317,20.3875,Degerby Gästhamn
 60.0307,22.2824,Helsingholm
 59.9530,22.3692,Lillbacka Brygga
 59.9863,22.4580,Söljeholmen Marina Oy
 60.0187,22.5076,Taalintehtaan vierassatama
-59.9774,23.4309,
+59.9774,23.4309,~Ekenäs
 59.9504,23.9180,Gölisnäs
 60.0411,24.0074,Guest-harbour
 60.0065,24.1434,Bergelä
 60.0307,24.4237,Linlo Marina
 59.9838,24.4242,Seapoint Porkkala Marin
 59.9810,24.4397,Lähteelän venesatama
-59.9956,29.7043,
+59.9956,29.7043,~Cronstadt
 59.9845,29.8022,Кронштадский яхт-клуб
 59.9648,30.2371,Гостевая гавань
 59.9578,30.2376,АНО  Центр маломерного флота
@@ -5398,8 +5398,8 @@
 59.9561,30.2620,Яхт-клуб  Бриз
 59.9541,30.2789,Яхт-клуб  Светлана
 59.9566,30.4525,Водно-моторный клуб «Охта»
-60.1368,-1.2680,
-60.0614,5.6345,
+60.1368,-1.2680,~Scalloway
+60.0614,5.6345,~Lundegrend
 60.0612,5.9185,Hatlestrand Båthamn
 60.1243,11.4632,Årnes brygge
 60.1385,15.4186,Smedjebackens hamn
@@ -5411,7 +5411,7 @@
 60.0992,19.9478,MSF Gästhamn
 60.1102,21.5999,Korpoström gästhamn
 60.1118,21.6454,Rumar Gästhamn
-60.1357,21.8624,
+60.1357,21.8624,~Högsar
 60.1314,21.9699,Kirjais
 60.0860,21.9764,Brännskärs besökshamn
 60.0884,22.0813,Gullkrona gästhamn
@@ -5437,14 +5437,14 @@
 60.0860,29.9354,Водно-моторный клуб «Сестрорецкий»
 60.0900,32.3039,Турбаза  Ладога
 60.0748,32.3333,Куршавель
-60.2265,-1.5625,
-60.1854,-1.4375,
-60.1691,-1.1628,
+60.2265,-1.5625,~Walls
+60.1854,-1.4375,~Skeld
+60.1691,-1.1628,~Lerwick
 60.1748,5.3772,Askvik Marina
 60.2196,5.3810,Marina Nordstraumen
 60.1877,5.4885,Solstrand wharf
 60.2080,5.5376,Hatvik Marina
-60.2425,5.7437,
+60.2425,5.7437,~Eikelandsosen
 60.2131,14.9619,Sunnansjö hamn
 60.1510,15.1800,LMK Piren
 60.1732,18.4595,Hargshamns småbåtshamn
@@ -5454,8 +5454,8 @@
 60.2421,20.3270,Vargata besöksbrygga
 60.2250,21.3680,Näsby gästhamn
 60.1949,21.9118,Nagu Gästhamn
-60.1852,22.2360,
-60.2447,22.3782,
+60.1852,22.2360,~Granvik
+60.2447,22.3782,~Lemlax
 60.2207,22.9009,Mathildan Marina
 60.2388,24.0256,Voudinpuiston venelaituri
 60.2442,24.0392,Nuottatien venelaituri
@@ -5496,34 +5496,34 @@
 60.1685,25.3531,Kaunissaari
 60.2341,25.8701,Sandholmsudden
 60.2853,-1.3760,Aith Marina
-60.3414,-1.0268,
+60.3414,-1.0268,~Symbister
 60.3437,5.1111,Bildøy Marina
 60.3338,5.1749,Bjorøy Marina
 60.2563,5.2386,Hjellestad Marina
 60.2625,5.2517,Bergens Seilforening
 60.3135,5.2667,Bjordal og Madsen
-60.2594,6.6223,
-60.2959,11.1477,
+60.2594,6.6223,~Sekse
+60.2959,11.1477,~Grendåker
 60.3292,11.2504,Vorma Båthavn
 60.3400,15.7390,Säters Båtklubb
-60.2619,18.3809,
+60.2619,18.3809,~Östhammar
 60.2912,18.6050,ÖBK Klubbholmen
 60.3299,21.6971,Pähkinäinen
 60.3452,21.9576,Röölä
-60.2620,22.1227,
-60.2816,22.2086,
-60.3472,22.2236,
+60.2620,22.1227,~Airisto Sandviken
+60.2816,22.2086,~Simonby
+60.3472,22.2236,~Myllykylä
 60.2973,22.3065,Pargas Snäckviken
-60.3143,22.4633,
+60.3143,22.4633,~Garsböle
 60.2607,24.0811,Moision veneranta
 60.3467,24.2861,Nummelan veneranta
 60.2513,25.2372,Karhusaaren venesatama
 60.2555,25.2965,Gumbostrand
-60.3213,25.5408,
+60.3213,25.5408,~Rantakylä
 60.3433,25.6202,Haikkoon venesatama
 60.3057,26.0812,Kabböle Marina
 60.3917,-1.3654,Delting Boating Club
-60.3710,-1.1322,
+60.3710,-1.1322,~Vidlin
 60.4443,4.9092,Kalderasen
 60.4490,4.9250,Turøyvågen
 60.3947,5.1178,RAN seilforening
@@ -5532,7 +5532,7 @@
 60.3805,5.3280,Marineholmen gjestebrygge
 60.3801,5.3407,Neptun motorbåtforening
 60.4440,5.4543,Festtangen
-60.3680,6.1594,
+60.3680,6.1594,~Norheimsund
 60.3778,6.7213,Kinsarvik Gjestehamn
 60.4124,11.0662,Hurdal båthavn
 60.3958,11.2340,Mjøssamlingene
@@ -5566,16 +5566,16 @@
 60.3696,25.6521,Gammelbackan venesatama
 60.3882,25.6629,Porvoon vierasvenesatama
 60.3759,25.6666,Kokonniemen venesatama
-60.4438,26.0198,
+60.4438,26.0198,~Pernaja
 60.4448,26.2537,Östra Nylands Segelförening
 60.4023,26.2538,Valkon venesatama
 60.4318,26.6534,Keihässalmi
 60.3640,28.6096,Яхт-клуб «Койвисто»
-60.4976,-1.0432,
-60.5195,5.3257,
+60.4976,-1.0432,~Burravoe
+60.5195,5.3257,~Hordvik
 60.5462,5.7273,Stanghelle ytre hamn
 60.4644,7.0584,Eidfjord Båtlag
-60.4866,11.1651,
+60.4866,11.1651,~Feiring
 60.5206,11.2395,Strandlykkja Småbåthavn
 60.5079,15.5457,Ornäs Båtklubb
 60.5124,15.7159,Vika Båtklubb
@@ -5583,7 +5583,7 @@
 60.4953,21.4418,Parattula - Peterzens
 60.5006,21.6142,Hakkenpään vierassatama
 60.4664,21.6963,Teersalo
-60.4820,22.0289,
+60.4820,22.0289,~Ruona-Pirttiluoto
 60.4631,22.1200,Raision venesatama
 60.4516,22.2739,kirjasto laituri
 60.4644,25.0821,Tervanokan satama
@@ -5594,7 +5594,7 @@
 60.5287,27.1342,Matinsaaren venesatama
 60.5250,28.6574,Яхтенный порт  Johannes
 60.5527,5.0084,Kai
-60.6230,5.0758,
+60.6230,5.0758,~Bogehamn
 60.6440,11.0469,Evjua Båthavn
 60.5997,11.1971,Geitholmen Uthavn
 60.6133,11.2630,Tangen Båthavn
@@ -5603,28 +5603,28 @@
 60.5869,15.6807,Hälsinggårdens småbåtshamn
 60.5644,15.7694,Stabergs Båtklubb
 60.5531,16.8693,Boviks småbåtshamn
-60.6075,17.6283,
+60.6075,17.6283,~Gårdskär
 60.5813,27.1713,Salmenvirran laituripaikat
 60.5732,27.1746,Saviniemen laituripaikat
 60.5584,27.1819,Rampsinkari
 60.5653,27.1849,Yrjösenpohjan venelaiturit
 60.5596,27.2195,Koivukujan pienveneranta
-60.6999,10.3385,
+60.6999,10.3385,~Hov
 60.7189,10.8587,Kapp Båthavn
 60.7483,11.0162,Bergevika Uthavn
 60.7136,11.1050,Gillundstranda Småbåthavn
 60.7284,15.0046,Leksands Båtklubb
 60.6779,17.1642,Gävle gästhamn
 60.6792,17.1792,SSBK
-60.7297,17.3112,
-60.6510,17.5542,
-60.7019,21.3563,
-60.6616,21.3851,
-60.7059,24.4275,
-60.6584,24.6467,
+60.7297,17.3112,~Bönan
+60.6510,17.5542,~Långsand
+60.7019,21.3563,~Varanpää
+60.6616,21.3851,~Tirkkala
+60.7059,24.4275,~Loppi
+60.6584,24.6467,~Hallberginmäki
 60.7177,28.7476,Причал №15
 60.7348,29.7296,Пирс
-60.6672,30.2782,
+60.6672,30.2782,~Портовое
 60.8153,5.7981,Moloen
 60.8196,10.6778,Bråstadvika Båthavn
 60.7904,10.7002,Fredvika Seilbåthavn
@@ -5641,19 +5641,19 @@
 60.8010,14.9276,Hjulbäcks Båthamn
 60.7954,14.9567,Hjortnäs Båtklubb
 60.8281,14.9777,Tällbergs Båthamn
-60.8286,17.2527,
+60.8286,17.2527,~Silverbäckarna
 60.7720,28.6986,Лавола
-60.8454,30.5813,
-60.9080,5.5204,
+60.8454,30.5813,~Владимировка
+60.9080,5.5204,~Haugsvær
 60.8639,7.1276,Flåm småbåtlag
-60.9040,7.1819,
+60.9040,7.1819,~Aurlandsvangen
 60.8893,10.6777,Sveastranda Båthavn
 60.9399,10.6844,Hagavika Småbåthavn
 60.9223,10.6897,Moelv Småbåthavn
 60.9128,10.7054,Moelv Vannskiklubb
 60.8813,10.8929,Båssenden Båthavn
 60.8774,10.9267,Brumunddal Småbåthavn
-60.8962,14.5660,
+60.8962,14.5660,~Gesunda
 60.9067,15.0349,Vikarby Båtklubb
 60.8765,15.1081,Båtklubben Piraten
 60.9252,24.6208,Mäntyniemi
@@ -5671,12 +5671,12 @@
 60.9519,26.5991,Hirvelän kotisatama
 61.0434,30.1728,Яхт-клуб «Лагуна»
 61.0291,35.4733,Форпост Онега
-61.0995,7.4687,
+61.0995,7.4687,~Lærdalsøyri
 61.1051,10.4475,Vingnes Båthavn
 61.0962,10.4641,Lillehammer vannskiklubb
 61.0701,14.4995,Grusvaik
 61.1174,14.6060,Orsa Småbåtshamn
-61.1436,21.3049,Vierasvenesatama
+61.1436,21.3049,Vierasvenesatama (Rauma)
 61.1346,21.4704,Poroholman lomakeskus vierasvenelaituri
 61.1412,21.4770,Syväraumanlahden pienvenesatama
 61.0726,21.8319,Niskuksen venelaituri
@@ -5699,7 +5699,7 @@
 61.1584,28.0580,Kirkonkylän venesatama
 61.2024,28.1293,Rehulan venesatama
 61.2119,28.7164,Imatran venesatama
-61.3059,17.1106,
+61.3059,17.1106,~Stugsund
 61.2628,17.1584,Sandarne Båtklubb
 61.3488,21.5597,Sepän Satama
 61.3428,21.5624,Laitakarin Satama
@@ -5712,12 +5712,12 @@
 61.3643,5.3833,Bjergelandet Båthavn
 61.3969,7.2979,Gaupne båtforening - Gaupnegrandane
 61.4332,21.4632,Kalasatama
-61.3906,21.5441,
-61.4414,21.5940,
+61.3906,21.5441,~Niemenkylä
+61.4414,21.5940,~Pirttiluoto
 61.3529,24.4740,Kankahuven ranta
 61.4440,29.3491,Tiiliruukki
 61.5072,5.7121,Naustdal båthamn
-61.4604,5.8413,
+61.4604,5.8413,~Førde
 61.5488,17.0566,Borka Brygga
 61.5365,17.3981,Ormsandsbrygga
 61.5363,17.4466,Allmän Brygga Tärnön
@@ -5733,31 +5733,31 @@
 61.5094,23.7712,Naistenlahden satama
 61.5152,23.7902,Rauhaniemen venesatama
 61.4698,23.9413,Liutun pienvenesatama
-61.6370,17.0899,
+61.6370,17.0899,~Iggesund
 61.6164,21.4395,Marina Merilokki Oy
-61.5621,23.6071,
+61.5621,23.6071,~Ylöjärvi
 61.6182,24.5079,Rönni
 61.5884,26.0497,Hartolan venesatama
 61.7097,17.0970,Reffelmansviken
-61.7254,17.1181,Småbåtshamn
+61.7254,17.1181,Småbåtshamn (Hudiksvall)
 61.7174,21.8661,Ranta-Kiilholma
 61.7281,24.7812,Länkipohjan venesatama
 61.6539,27.0650,Otavan Satama
-61.8290,-6.8090,
+61.8290,-6.8090,~Sandur
 61.7743,23.0520,Pohjoinen veneranta
 61.7954,25.7027,Luhangan satama
 61.8121,26.5293,Mainiemen venesatama
 61.8729,6.8421,Alexandra marina
 61.8937,16.5581,Friggesunds Hamn
 61.8520,21.4813,Krookan satama
-61.9015,29.6716,
+61.9015,29.6716,~Kesälahti
 61.9493,29.7429,Kesälahden kalasatama
-61.9855,17.3897,
-61.9806,21.2942,
+61.9855,17.3897,~Hårte
+61.9806,21.2942,~Kasala
 61.9895,24.0770,Ruoveden laivaranta
-62.1389,6.0754,
-62.0881,6.8698,
-62.1217,21.3179,
+62.1389,6.0754,~Volda
+62.0881,6.8698,~Hellesylt
+62.1217,21.3179,~Västra ändan
 62.1230,25.6844,Saaranlahden satama
 62.1375,25.7602,Niemeläntien venesatama
 62.1477,25.7743,Juurikkasaaren satama
@@ -5777,11 +5777,11 @@
 62.3169,5.8449,Saunes Marina
 62.3348,5.8518,Borgstein Marina
 62.3472,6.0696,Liavågen Marina
-62.2921,7.3155,
+62.2921,7.3155,~Fjørå
 62.3267,17.3938,Klampenborgs båthamn
 62.3234,17.4384,Nolingsviken
 62.3434,17.5519,Storholmen kanonön
-62.2586,21.3690,
+62.2586,21.3690,~Kristinestad
 62.2558,24.6985,Ahtolan Satama
 62.2566,25.1763,Kirveslahden veneranta
 62.3431,27.8755,Luttilan venesatama
@@ -5799,7 +5799,7 @@
 62.4010,6.0099,Brandal Marina
 62.3733,6.0319,Hareid Marina AS
 62.3969,6.5802,Sykkylven Småbåthavn
-62.4157,11.8737,
+62.4157,11.8737,~Langen
 62.3892,17.3207,Sundsvalls Cityhamn
 62.3943,17.3494,Sundsvalls småbåtshamn
 62.4284,17.4039,Alviks småbåtshamn
@@ -5809,7 +5809,7 @@
 62.3621,17.5281,Spikarnas hamnområde
 62.4296,25.9522,Jokiniemen venelaituri
 62.4107,25.9629,Laukaan satama
-62.4392,28.6383,
+62.4392,28.6383,~Heinävesi
 62.5298,6.1194,Valderøy småbåthavn
 62.4676,6.1296,Aspevågen Marina AS
 62.4699,6.1819,Voldsdalsvågen Marina
@@ -5830,23 +5830,23 @@
 62.5684,7.6892,Åndalsnes Gjestehavn
 62.6349,17.9397,Nybrons gästhamn
 62.6268,17.9409,Kanaluddens gästhamn/båtplatser
-62.5657,21.1551,
+62.5657,21.1551,~Norrnäs
 62.6172,22.4094,Meijerinrannan pienvenesatama
 62.6342,23.8395,Vuorenmaa
 62.5924,24.1353,Ähtärinsalmen pienvenesatama
-62.6177,25.7336,
+62.6177,25.7336,~Äänekoski
 62.5589,26.7241,Hanhitaipaleen kalasatama
 62.6281,29.6463,Marjalan venesatama
-62.5805,29.7579,Pienvenesatama
+62.5805,29.7579,Pienvenesatama (Penttilä)
 62.5973,29.7639,Matkustajasataman laituri
-62.5739,29.7786,Pienvenesatama
-62.6810,6.2361,
-62.7016,6.6966,
+62.5739,29.7786,Pienvenesatama (Joensuu)
+62.6810,6.2361,~Flem
+62.7016,6.6966,~Røberg
 62.7488,15.4155,Bräcke båthamn
-62.7216,21.1695,
-62.6807,26.9840,
-62.7471,29.3477,Pienvenesatama
-62.7775,6.9730,
+62.7216,21.1695,~Harrström
+62.6807,26.9840,~Suonenjoki
+62.7471,29.3477,Pienvenesatama (Rukkoniva)
+62.7775,6.9730,~Hollingen
 62.8088,14.4414,Hoverbergs båthamn
 62.7844,24.0134,Suninsalmen satama
 62.7588,26.6952,Kerkonkosken satama
@@ -5863,13 +5863,13 @@
 62.8172,27.8356,Kuopion Pursiseura - Iivarinsalon tukikohta
 62.7689,28.0066,Lossin venesatama (Mantere)
 62.7592,28.0271,Myllyrannan vanesatama
-62.8159,29.2819,Pienvenesatama
-62.8057,29.3102,Pienvenesatama
+62.8159,29.2819,Pienvenesatama (Viinijoki)
+62.8057,29.3102,Pienvenesatama (Viinijoki)
 62.7519,29.8382,Kontiolahden satama
 62.8294,30.8040,Sillankorvan veneranta
-62.8978,7.6901,
-62.9454,7.8608,
-62.9133,17.8403,
+62.8978,7.6901,~Batnfjordsøra
+62.9454,7.8608,~Torvikbukt
+62.9133,17.8403,~Frånö
 62.8602,18.0471,Noraströms båtklubb
 62.8655,21.2522,Molpe fiskehamn
 62.8790,21.3376,Vägvik
@@ -5906,22 +5906,22 @@
 62.9044,27.7290,Kuopion Pursiseura - Pirttiniemen tukikohta
 62.8507,27.7555,Hietasalon laituri
 62.9152,28.1576,Melalahden venesatama
-62.8632,29.4318,Pienvenesatama
-62.8523,29.4401,Pienvenesatama
+62.8632,29.4318,Pienvenesatama (Vasaralahti)
+62.8523,29.4401,Pienvenesatama (Kallioniemi)
 62.8990,30.8025,Partalanrannan venesatama
 62.9978,14.3555,Ovikens Småbåtshamn
 62.9736,21.1578,Fiskehamn
 63.0427,21.3530,Långskärin kalasatama
-62.9678,21.4898,
+62.9678,21.4898,~Åminne
 63.0036,23.8192,Kirkonkylän venesatama
 62.9764,27.6755,Virranniemen veneranta
 62.9820,27.6849,Vuorelan venepaikat
-62.9740,27.8267,
+62.9740,27.8267,~Rissalanranta
 63.0112,28.1942,Puhdistamon veneranta
 63.0097,28.2150,Muuruveden venesatama
-63.0704,7.6666,
-63.1242,7.7554,
-63.0589,21.5253,
+63.0704,7.6666,~Raudsand
+63.1242,7.7554,~Kristiansund
+63.0589,21.5253,~Kronvik
 63.1304,21.5599,Gerbyn venesatama
 63.0971,21.5833,Vaasan moottorivenekerho - Vasa motorbåtsklubb
 63.1052,21.5873,Brändö sund
@@ -5931,36 +5931,36 @@
 63.0895,21.6058,Vankilan allas
 63.0764,23.6709,Isoniemen venesatama
 63.0518,24.5665,Kyyjärven venesatama
-63.0716,27.6707,Vierasvenesatama
+63.0716,27.6707,Vierasvenesatama (Siilinjärvi)
 63.0643,27.6817,Kanavatien venepaikat
 63.0767,28.3202,Pikonniemen venesatama
 63.0710,28.3331,Nuottiniemen veneranta
 63.0592,28.3408,Koivulahden venesatama
-63.2416,10.8303,
+63.2416,10.8303,~Sjøbygda
 63.1874,14.6185,Frösö hamn
 63.1767,14.6296,Östersunds hamn
 63.1555,18.5192,Näskefjärden
 63.2481,18.6987,Bäckfjärdens båtklubb
 63.1847,21.3270,Norra Vallgrunds hamn
-63.2356,21.4463,
-63.2146,23.6414,
-63.1804,26.3554,
+63.2356,21.4463,~Replot
+63.2146,23.6414,~Vanhala
+63.1804,26.3554,~Keitele
 63.1586,27.2927,Maaningan venesatama
 63.2057,28.0937,Nilsiän satama
 63.2108,28.4940,Ruukinrannan venesatama
-63.2474,29.2776,Vierasvenesatama
-63.3087,8.0223,
-63.2928,9.0905,
+63.2474,29.2776,Vierasvenesatama (Juuka)
+63.3087,8.0223,~Rossvoll
+63.2928,9.0905,~Kyrksæterøra
 63.3146,9.8569,Terna Småbåthavn
 63.2842,18.7308,Örnsköldsviks SegelSällskap
-63.3049,21.0944,
-63.2717,21.3476,
-63.3188,21.6642,
+63.3049,21.0944,~Klobbskat
+63.2717,21.3476,~Replot
+63.3188,21.6642,~Norrskat
 63.2509,21.8144,Vikminne hamn
-63.3309,30.1611,
+63.3309,30.1611,~Lieksa
 63.4211,7.8253,Råket Småbåtlag
 63.4252,7.8508,Dyrnesvågen gjestehavn
-63.3766,9.1491,
+63.3766,9.1491,~Oddbugen
 63.4497,10.3250,Texacobryggen
 63.4193,10.8072,Hommelvik Båtforening
 63.3595,21.2974,Svedjehamn
@@ -5968,11 +5968,11 @@
 63.4674,8.1045,Steinsøysund småbåthavn
 63.5331,8.3872,Kvenvær småbåthavn
 63.4705,10.8932,Stjørdal Småbåthavn
-63.6454,9.5184,
+63.6454,9.5184,~Garten
 63.6251,10.7493,Frosta Brygge
 63.5868,10.9110,Undli Kai
-63.5659,19.8317,
-63.6620,20.0081,
+63.5659,19.8317,~Sillvikskatan
+63.6620,20.0081,~Brännäset
 63.7037,20.4216,Karlsborgs båtklubb
 63.7344,20.5365,Rovågerns småbåtshamn
 63.6833,22.6875,Gamla Hamn
@@ -5982,30 +5982,30 @@
 63.6850,22.7444,Björnholmen
 63.8063,9.6474,Stamfisk
 63.8486,9.7017,Nausthylla småbåthavn
-63.8396,11.0908,
+63.8396,11.0908,~Vangshylla
 63.8285,20.2259,Lundåkern
 63.8155,20.2899,Öbacka småbåtshamn
-63.8188,20.6977,
+63.8188,20.6977,~Ostnäs
 63.8004,22.6806,Sonamo båthamn
 63.7684,22.7109,Kackur Båthamn
 63.7615,22.9565,Kannören
 63.9341,10.0180,Hesthagan Marina
-63.9167,23.0731,
-63.8662,23.1029,
+63.9167,23.0731,~Kokkola
+63.8662,23.1029,~Kokkola
 63.9384,23.3959,Mansikkakarin satama
-64.0399,10.0615,
-64.0086,11.4858,
+64.0399,10.0615,~Stoksund
+64.0086,11.4858,~Steinkjer
 63.9864,23.3849,Karhin satama
-64.0605,-21.9824,
+64.0605,-21.9824,~Hafnarfjörður
 64.1157,-21.9236,Smábátahöfn við Vesturvör
 64.1332,-21.8394,Snarfarahöfn
-64.0925,23.5870,
+64.0925,23.5870,~Himanka
 64.1307,28.3762,Keskusvenesatama
 64.1289,29.5151,Maakunnanranta
 64.1309,29.5499,Annanniemen venesatama
 64.1507,-22.0045,Vesturvör
 64.1512,-21.9331,Brokey
-64.1515,23.6703,
+64.1515,23.6703,~Himankakylä
 64.2163,23.6839,Konikarvon satama
 64.2364,23.7799,Kalajoki Marina
 64.2050,27.1082,Kuusiranta
@@ -6013,24 +6013,24 @@
 64.3404,23.9339,Vasankarin satama
 64.4137,24.0843,Yppärin kalasatama
 64.3967,27.1285,Vierasvenesatama
-64.3992,27.8569,Vierasvenesatama
+64.3992,27.8569,Vierasvenesatama (Paltamo)
 64.3800,27.9838,Mieslahti
 64.4777,24.2256,Tervon kalasatama
 64.5078,24.2770,Parhalahden kalasatama
-64.5512,26.8367,Venesatama
+64.5512,26.8367,Venesatama (Vaala)
 64.5638,40.5248,Лодочный кооператив  Бриз
 64.5675,40.5364,Лодочный кооператив  Прибой
-64.7476,20.9689,
+64.7476,20.9689,~Skellefteå
 64.6857,24.4604,Terässatama
 64.7091,24.5069,Mikonkarin kalasatama
 64.8278,21.0230,Kåge båtklubb
-64.8053,24.5457,
+64.8053,24.5457,~Tauvo
 64.8259,24.6705,Merikylä
-64.9128,21.2282,
+64.9128,21.2282,~Furuögrund
 64.8897,24.8083,Varessäikkä
 64.9212,25.1027,Varjakka
-64.8860,28.9170,Venesatama
-64.9575,21.3009,
+64.8860,28.9170,Venesatama (Suomussalmi)
+64.9575,21.3009,~Båtvik
 65.0367,21.5557,Pite-Rönnskär Gästhamn
 64.9906,25.3230,Varjakan vierasvenesatama
 65.0152,25.4357,Hietasaaren veneilykeskus
@@ -6062,24 +6062,24 @@
 65.3238,25.3225,Rantakestilä
 65.3229,25.3638,Kunnanviraston venelaiturit
 65.4077,25.2606,Laitakari
-65.5214,22.0692,
-65.5071,22.3538,
+65.5214,22.0692,~Kallax
+65.5071,22.3538,~Furunäsudden
 65.6089,22.0919,Notvikens båt och hamnförening
 65.5847,22.1258,Gamla Färjlägets småbåtshamn
 65.5614,22.1375,Granudden marina
 65.5788,22.1638,Ettans Båthamn
 65.5826,22.1806,Toppgatans Bryggförening
-65.6432,22.2599,
-65.6001,22.2997,
+65.6432,22.2599,~Bensbyn
+65.6001,22.2997,~Hagaviken
 65.6365,24.7198,Karsikon kalasatama
 65.6491,24.8997,Simoniemen eteläinen venesatama
-65.5701,25.1768,
+65.5701,25.1768,~Kuivaniemi
 65.6742,24.5159,Ajoksen kalasatama
 65.7358,24.5524,Hahtisaaren venesatama
-65.6798,24.6481,
+65.6798,24.6481,~Kemi
 65.6663,24.7588,Saarenrannan venesatama
-65.8250,-20.3137,
-65.7530,-19.6475,
+65.8250,-20.3137,~Skagaströnd
+65.7530,-19.6475,~Sauðárkrókur
 65.7953,22.3533,Mjöfjärdens båthamn
 65.7831,22.6861,Hällhamn
 65.8432,22.6889,Siknäs hamn
@@ -6087,56 +6087,56 @@
 65.7628,23.1937,Marahamn
 65.7810,23.2116,Slussen
 65.8044,23.2554,Risöns småbåtshamn
-65.8137,24.1350,
+65.8137,24.1350,~Haparanda
 65.7706,24.1462,Puotikarin satama
 65.7658,24.2277,Koivuluodon venesatama
 65.7944,24.3262,Pertanranta
-65.7885,24.5211,
-65.9015,22.6522,
+65.7885,24.5211,~Keminmaa
+65.9015,22.6522,~Töre
 65.8522,23.1399,Kalix centrums gästhamn
-65.8893,23.2864,
+65.8893,23.2864,~Kalix
 65.9392,29.2579,Tolpanniemen venesatama
-66.0197,12.6081,
-66.2018,13.0163,
+66.0197,12.6081,~Sandnessjøen
+66.2018,13.0163,~Nesna
 66.5389,-18.0151,Hafnarsvæði
 66.5956,24.6788,Vietonen
-66.6581,24.6916,Venesatama
+66.6581,24.6916,Venesatama (Kyläniemi)
 66.7117,27.4469,Kemijärven Venesatama
 66.8027,13.2345,Gjestehavn Bolga
 66.8228,13.3427,Meløy småbåthavn
 66.8322,13.7612,Neverdal småbåthavn
-66.9318,13.5185,
+66.9318,13.5185,~Kunna
 66.8676,13.7020,Ørnes småbåthavn
 66.9690,13.7892,Storvik
-67.2825,14.3689,Småbåthavna
+67.2825,14.3689,Småbåthavna (Bodø)
 67.3094,14.4354,Skivika Havn
 67.5072,15.2843,Joviknes Brygge
-68.1329,13.4383,
+68.1329,13.4383,~Napp
 68.0772,13.5428,Ballstadøya Marina
 68.1250,13.5506,Gravdal Småbåthavn
 68.4253,17.3576,Ankenes småbåthavn
 68.4478,17.4309,Narvik Småbåthavn
 68.4956,14.8141,Melbu småbåthavn
-68.5320,16.4669,
+68.5320,16.4669,~Ramstad
 68.4552,16.5982,Sjåberget
 68.4563,16.6176,Tårstad havn
 68.4760,16.8857,Liland brygge
 68.5474,17.5416,Bjerkvik småbåthavn
-68.5854,14.8971,
-68.6839,15.4051,
+68.5854,14.8971,~Stokmarknes
+68.6839,15.4051,~Sortland
 68.8281,16.1070,Elda Naust og Båtforening
-68.8171,16.5253,
+68.8171,16.5253,~Harstad
 68.9092,17.7231,Salangsverket Marina
 68.8700,17.7690,Garsnes Brygge
 68.8734,17.8347,Sjøvegan Marina
-69.0117,20.8630,
+69.0117,20.8630,~Kilpisjärvi
 69.0816,33.4631,Морской Клуб Калипсо Североморск
-69.1751,16.1010,
-69.3539,18.0822,
+69.1751,16.1010,~Ramsa
+69.3539,18.0822,~Gibostad
 69.6317,18.9283,Bjerkaker Båthavn
-69.6529,18.9979,Småbåthavna
+69.6529,18.9979,Småbåthavna (Tromsø)
 69.6952,19.0181,Skattøra Marina
 69.7640,20.4620,Spåkenes marina
 69.7939,20.9376,Sørkjosen marina
-69.9614,19.6208,
-70.6718,23.6576,
+69.9614,19.6208,~Hansnes
+70.6718,23.6576,~Hammerfest
