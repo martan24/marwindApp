@@ -1,5 +1,5 @@
 -- Marwindapp : comptes en ligne, retrouvés sur tous les appareils.
--- À exécuter une fois dans Supabase (SQL Editor). Peut être relancé sans rien effacer.
+-- À exécuter une fois dans Supabase (SQL Editor).
 -- Garder « Confirm email » activé : les droits réservés à une adresse supposent que cette adresse a été vérifiée.
 -- Aucun code ni adresse e-mail dans ce fichier, il est public. Les ajouter à la main dans la base :
 --   insert into prive.codes (nom, hache, pro) values ('promo', extensions.crypt(lower('LE CODE'), extensions.gen_salt('bf', 10)), true);
@@ -37,15 +37,11 @@ begin
   new.rev := nextval('prive.revision'); new.modifie := now();
   return new;
 end $$;
-drop trigger if exists elements_avant on public.elements;
 create trigger elements_avant before insert or update on public.elements for each row execute function prive.elements_avant();
 
 alter table public.elements enable row level security;
-drop policy if exists "chacun lit ses données" on public.elements;
 create policy "chacun lit ses données" on public.elements for select to authenticated using (user_id = (select auth.uid()));
-drop policy if exists "chacun ajoute ses données" on public.elements;
 create policy "chacun ajoute ses données" on public.elements for insert to authenticated with check (user_id = (select auth.uid()));
-drop policy if exists "chacun modifie ses données" on public.elements;
 create policy "chacun modifie ses données" on public.elements for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 revoke all on public.elements from anon, authenticated;
 grant select, insert, update on public.elements to authenticated;
@@ -57,7 +53,6 @@ create table if not exists public.droits (
   pro boolean not null default false
 );
 alter table public.droits enable row level security;
-drop policy if exists "chacun lit ses droits" on public.droits;
 create policy "chacun lit ses droits" on public.droits for select to authenticated using (user_id = (select auth.uid()));
 revoke all on public.droits from anon, authenticated;
 grant select on public.droits to authenticated;
@@ -66,6 +61,9 @@ create table if not exists prive.codes (nom text primary key, hache text not nul
 create table if not exists prive.reserves (email text primary key, role text not null default 'user' check (role in ('user', 'dev')), pro boolean not null default false);
 create table if not exists prive.essais (user_id uuid not null references auth.users(id) on delete cascade, le timestamptz not null default now());
 create index if not exists essais_qui on prive.essais (user_id, le);
+alter table prive.codes enable row level security;
+alter table prive.reserves enable row level security;
+alter table prive.essais enable row level security;   -- aucune règle : seules les fonctions de la base y accèdent
 
 -- Vrai si le code est accepté. Dix essais par heure et par compte.
 create or replace function public.activer_code(p_code text) returns boolean
@@ -98,7 +96,6 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists marwind_reserve on auth.users;
 create trigger marwind_reserve after insert or update of email_confirmed_at on auth.users for each row execute function prive.reserve_appliquer();
 
 -- Suppression du compte par son propriétaire : tout ce qui précède part avec lui. L'appli efface les photos juste avant.
@@ -114,11 +111,7 @@ grant execute on function public.supprimer_mon_compte() to authenticated;
 -- ---------- photos des prises : dossier privé, un sous-dossier par compte ----------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
   values ('prises', 'prises', false, 3145728, array['image/jpeg']) on conflict (id) do nothing;
-drop policy if exists "photos : lire les siennes" on storage.objects;
 create policy "photos : lire les siennes" on storage.objects for select to authenticated using (bucket_id = 'prises' and (storage.foldername(name))[1] = (select auth.uid())::text);
-drop policy if exists "photos : ajouter les siennes" on storage.objects;
 create policy "photos : ajouter les siennes" on storage.objects for insert to authenticated with check (bucket_id = 'prises' and (storage.foldername(name))[1] = (select auth.uid())::text);
-drop policy if exists "photos : remplacer les siennes" on storage.objects;
 create policy "photos : remplacer les siennes" on storage.objects for update to authenticated using (bucket_id = 'prises' and (storage.foldername(name))[1] = (select auth.uid())::text) with check (bucket_id = 'prises' and (storage.foldername(name))[1] = (select auth.uid())::text);
-drop policy if exists "photos : effacer les siennes" on storage.objects;
 create policy "photos : effacer les siennes" on storage.objects for delete to authenticated using (bucket_id = 'prises' and (storage.foldername(name))[1] = (select auth.uid())::text);
