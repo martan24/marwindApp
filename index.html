@@ -3916,6 +3916,7 @@ const AUTO = AUTO_ACTIF ? (() => {
     if (!p) return Object.assign({}, SEA_FAIL, { msg:bout ? `Le point ${bout} est à plus de 3 milles de la mer. Choisissez un port ou touchez la côte sur la carte.` : "Aucun passage en mer trouvé entre ces deux points. L'un d'eux est peut-être dans les terres, ou le détour est trop grand." });
     return p;
   }
+  async function affiner(a, b) { if (!await zone([a, b], 1, true)) return null; await approche(a); await approche(b); return shortestSeaPath(a, b); }
   const pret = (a, b) => !besoin(a, b) || (!!AZ && AZ.on && contient(AZ.box, vaste([a, b], 1)));
 
   // ---------- fiabilité d'une route ----------
@@ -3985,7 +3986,7 @@ const AUTO = AUTO_ACTIF ? (() => {
     }
     return null;
   }
-  return { besoin, zone, chemin, pret, dans, prepare, fiabilite, phrase, annuaire, classer, trouver, ile, meilleur, ports, caler, anneau, mvtPorts, MANQUE };
+  return { besoin, zone, chemin, affiner, pret, dans, prepare, fiabilite, phrase, annuaire, classer, trouver, ile, meilleur, ports, caler, anneau, mvtPorts, MANQUE };
 })() : null;
 function setBase(k) {
   if (!BASEL) return;
@@ -5261,6 +5262,9 @@ function routePosee(path, A, B, drawIt) {
 // la route automatique est revérifiée avec la côte précise : chaque contact avec la terre est bloqué puis la route recalculée
 let ROUTE_REF = 0;
 // tant qu'un point de la route touche la terre (côte précise), on bloque cet endroit dans la grille et on recalcule
+async function plusFin(a, b, id) {   // hors des zones préparées : nouvel essai avec une grille plus fine avant de renoncer
+  if (!AUTO || !AZ || !AZ.on || AZ.fine || !AUTO.dans(a) || !AUTO.dans(b)) return null; const q = await AUTO.affiner(a, b); if (id !== ROUTE_REF || !q || q.fail) return null; return safeSeaPath(q, a, b, id);
+}
 async function safeSeaPath(path, a, b, id) {
   let p = path; const V = verif();
   for (let k = 0; k < 15; k++) {
@@ -5268,9 +5272,10 @@ async function safeSeaPath(path, a, b, id) {
     if (!hits.length) return { p, k, manque:V.manque.size, lent:V.lent };
     GLOCK = false; pickGrid([a, b]); landGrid(); await gridBlock(hits, V); if (id !== ROUTE_REF) return null;
     const q = shortestSeaPath(a, b); if (id !== ROUTE_REF) return null;
-    if (q.fail) return { fail:true, hits };
+    if (q.fail) { const f = await plusFin(a, b, id); return f || { fail:true, hits }; }
     p = q;
   }
+  { const f = await plusFin(a, b, id); if (f) return f; }
   return { fail:true, hits:await routeLandHits(p.pts, undefined, V) };
 }
 async function routeRefine(path, a, b) {
