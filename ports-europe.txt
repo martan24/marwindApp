@@ -166,7 +166,7 @@
 36.5205,-6.2732,Puerto Deportivo Viento de Levante
 36.5017,-6.2563,Club Náutico Juan Sebastián Elcano
 36.5248,-6.2258,Club Náutico Rio San Pedro
-36.4858,-6.1987,Pantalanes del club de pescadores deportivos pla
+36.4858,-6.1987,Pantalanes del club de pescadores deportivos
 36.4841,-6.1792,Puente de Hierro
 36.4836,-5.0062,Puerto Banús. Marbella
 36.4862,-4.9518,Puerto Deportivo José Banus
@@ -178,7 +178,7 @@
 36.5292,34.2289,Kumkuyu Marina
 36.6166,-6.3541,Puerto Deportivo de Rota
 36.5959,-4.5120,~Arroyo de la Miel-Benalmádena Costa
-36.6167,27.8579,Marina Symi in Pedi - Dodecanese - Berths for Re
+36.6167,27.8579,Marina Symi in Pedi - Dodecanese - Berths for
 36.6226,29.1054,Marina Yat Limanı
 36.6008,30.5727,Kemer Marina
 36.5587,31.9491,Alanya Marina
@@ -268,7 +268,7 @@
 37.1870,-7.3402,Marina Isla Canela
 37.1965,-7.3280,Puerto Deportivo de Isla Cristina
 37.2127,-7.0812,Marina Nuevo Portil
-37.1934,-6.9667,Puerto Deportivo del Club Deportivo Náutico Punt
+37.1934,-6.9667,Puerto Deportivo del Club Deportivo Náutico
 37.1810,-6.9573,Puerto Deportivo Punta Umbría
 37.1763,-6.9518,Puerto Deportivo Canaleta
 37.1847,-1.8176,Puerto Deportivo de Garrucha
@@ -595,7 +595,7 @@
 39.9700,0.0149,Club Naútico
 40.0011,3.8357,Port de Ciutadella
 40.0073,4.1991,~Port d'Addaia
-39.9916,9.6928,Porto turistico Marina di Baunei e Santa Maria N
+39.9916,9.6928,Porto turistico Marina di Baunei e Santa Maria
 40.0004,15.3718,Marina di Camerota
 39.9878,15.7095,Porto di Maratea
 40.0339,18.4540,Porticciolo
@@ -760,7 +760,7 @@
 41.1963,9.2719,~Lu Caloni
 41.1795,9.3856,Porto Turistico Palau
 41.2117,9.4046,Porto Turistico di La Maddalena
-41.2165,9.4334,Porto Arsenale La Maddalena (ex Arsenale Militar
+41.2165,9.4334,Porto Arsenale La Maddalena (ex Arsenale)
 41.2256,13.0938,Porto San Felice Circeo
 41.2097,16.5887,Porto di Molfetta
 41.2522,-0.0501,Puerto deportivo de Caspe
@@ -1486,7 +1486,7 @@
 45.5970,13.7225,Marina di San Bartolomeo
 45.5800,13.7258,Mandrač Valdoltra / Mandracchio di Valdoltra
 45.5744,13.7344,Pomol Adria Ankaran
-45.5713,13.7425,Pristanišče Sveta Katarina / Mandracchio di Sant
+45.5713,13.7425,Pristanišče Sveta Katarina / Mandracchio di
 45.6084,13.7531,Porto San Rocco
 45.6477,13.7585,Bacino Sacchetta
 45.6059,13.7668,Porticciolo di Muggia
@@ -1570,7 +1570,7 @@
 45.7616,13.2411,Marina Shipyard Sant'Andrea
 45.7584,13.2487,Marina di Salmastro
 45.7758,13.2738,Club Nautico Baiana Torviscosa
-45.7535,13.5198,Associazione sportiva dilettantistica Punta Bare
+45.7535,13.5198,Associazione sportiva dilettantistica Punta
 45.8036,13.5345,Ormeggi Capitaneria di Porto
 45.7829,13.5357,Marina Monfalcone
 45.7847,13.5826,Marina Timavo - Pesca Service
@@ -1901,13 +1901,13 @@
 47.4346,8.3553,Fischerverein Stausee
 47.3673,8.5421,Bootsteg Quaibrücke
 47.4364,11.7247,Segelclub TWV Achensee
-47.4379,19.0889,Kalóztanya Vendéglátó Állóhajó és Közforgalmú Ha
+47.4379,19.0889,Kalóztanya Vendéglátó Állóhajó és Közforgalmú
 47.4874,-3.1016,Port Haliguen
 47.5433,-2.8949,Port du Crouesty
 47.4922,-2.8330,Port-aux-Moines
 47.4875,-2.7910,Port Saint-Jacques
 47.5212,-2.3063,Le Port Neuf
-47.4721,-0.5614,Port de la Cale de la Savatte et du Quai des Car
+47.4721,-0.5614,Port de la Cale de la Savatte et du Quai des
 47.5107,6.8517,~Étupes
 47.4566,8.3239,Boots-Steg GB Neuenhof
 47.5487,9.3841,Camping Luxburg
@@ -2332,7 +2332,7 @@
 49.5880,-1.2640,Port de Saint-Vaast-la-Hougue
 49.6056,3.2197,Halte fluviale Alfred-Leroux
 49.6165,6.5633,Wassersportclub Saarburg
-49.5712,7.0667,Seglerbasis (Landesverband Saarländischer Segler
+49.5712,7.0667,Seglerbasis (Landesverband Saarländischer Segler)
 49.6207,8.3841,Motor-Yacht-Club Worms
 49.7238,-2.2023,Braye Harbour
 49.6693,-1.6803,Port de Querqueville
@@ -2362,7 +2362,7 @@
 49.8174,19.5456,Przystań Leniówka (Zielona)
 49.8178,19.5777,Przystań Oblasek (Ostałowa Zagórska)
 49.7997,19.5828,U Jerzego
-49.7867,22.7709,Przystań Wodna Stowarzyszenia Róża Wiatrów (Zygm
+49.7867,22.7709,Przystań Wodna Stowarzyszenia Róża Wiatrów
 49.8660,0.7116,Port de Saint-Valery-en-Caux
 49.9279,1.0823,Port de plaisance - Bassin Jehan Ango
 49.9374,4.6387,Revin
@@ -2380,7 +2380,7 @@
 49.9043,17.5689,Leskovec nad Moravicí
 49.9030,18.3256,Bogumin \ Pudłów - Kładka antoszowicka
 49.9214,18.3284,Stary Bogumin, most graniczny - 725,9 PB
-49.9307,18.4186,Przystań kajakowa - Wierzniowice, most drogowy (
+49.9307,18.4186,Przystań kajakowa - Wierzniowice, most drogowy
 49.9400,18.8275,Port żeglarski Jacht Klubu PTTK Pszczyna
 50.0400,7.8110,Steganlage Wassersportverein Lorch
 50.0402,8.1995,Schiersteiner Hafen
@@ -2417,7 +2417,7 @@
 50.2165,1.6308,Club nautique de la baie de Somme
 50.1757,3.2206,Port de Cantimpré
 50.1816,3.2246,Quai de Selles
-50.1783,4.3816,Club de Voile le SNEH -  Sports nautiques de l'E
+50.1783,4.3816,Club de Voile le SNEH -  Sports nautiques de
 50.2398,4.8941,Anseremme
 50.2063,7.3821,Marina  Laguna  Mosel / Burgen
 50.2260,7.4409,Wassersportfreunde Brodenbach
@@ -2440,7 +2440,7 @@
 50.3438,7.9647,Sportboothafen in Balduinstein an der Lahn
 50.2582,14.3023,Přístaviště Nelahozeves
 50.3280,18.6323,Marina Gliwice
-50.2939,18.7063,Marina Gliwice - Przystań motorowodna - Sklep że
+50.2939,18.7063,Marina Gliwice - Przystań motorowodna - Sklep
 50.2991,18.9219,Przystań Skałka (Świętochłowice)
 50.3413,20.6712,Przystań kajakowa Wiślica
 50.3407,30.5906,Яхтклуб (Лісники)
@@ -2513,7 +2513,7 @@
 50.6506,4.2351,Port de plaisance d'Ittre
 50.6535,5.6254,Royal yacht club de la Meuse
 50.7011,8.4670,SRCA Segel- und Ruderclub Aartal
-50.6579,17.9198,Przystań Opolskiego Towarzystwa Kajakowego (Opol
+50.6579,17.9198,Przystań Opolskiego Towarzystwa Kajakowego
 50.7391,18.1017,~Rybaczówka
 50.6730,18.2825,Przystań Ziaja Talent (Granica)
 50.7569,-1.5326,Berthon Marina
@@ -2674,7 +2674,7 @@
 51.2501,16.8453,Port Uraz
 51.3191,19.9034,Przystań dla kajakarzy (Taraska)
 51.3188,21.9151,Przystań w Janowcu (Kazimierz Dolny)
-51.3232,21.9419,Port Jachtowy Kazimierskiego Towarzystwa Wiślane
+51.3232,21.9419,Port Jachtowy Kazimierskiego Towarzystwa
 51.4486,-3.1869,Cardiff Marina
 51.4452,-3.1733,Penarth Marina
 51.3526,-2.9899,Marine Lake
@@ -3206,7 +3206,7 @@
 52.2786,10.4003,Yachthafen Am Heidanger
 52.3114,10.4520,Braunschweiger Motorbootclub
 52.2794,11.4032,Sportboothafen Haldensleben
-52.2688,11.7666,Sportboothafen Sportgemeinschaft Blau-Weiss Nieg
+52.2688,11.7666,Sportboothafen Sportgemeinschaft Blau-Weiss
 52.2744,11.7984,Sportboothafen TUS Empor Burg
 52.2829,11.8489,Bootshafen Wassersportfreunde Burg
 52.3414,12.7223,Hafen Nahmitz
@@ -3220,7 +3220,7 @@
 52.2509,15.9066,Stanica Wędkarska
 52.2591,16.7471,Klub Wodny LOK  Saling
 52.2635,16.8762,Przystań Puszczykowo (Mosina)
-52.3075,18.2682,Klub Żeglarski przy Kopalni Węgla Brunatnego „Ko
+52.3075,18.2682,Klub Żeglarski przy Kopalni Węgla Brunatnego
 52.3245,18.3106,bernardynkaport
 52.2867,20.2776,Motoprzystań
 52.4099,-4.0873,Aberystwyth Marina
@@ -3286,7 +3286,7 @@
 52.3884,11.9798,Wassersportverein Parey
 52.4104,12.1636,Sportboothafen Genthin
 52.3682,12.3858,DAV Sportfischerverein Wusterwitz e.V.
-52.3967,12.4165,Eisenbahner-Segel-Verein Kirchmöser ESVK 1928 e.
+52.3967,12.4165,Eisenbahner-Segel-Verein Kirchmöser ESVK 1928
 52.3807,12.4425,Sg Wasserwandern
 52.4146,12.4887,Marina Quenzsee
 52.3931,12.5353,Eisenbahner WasserSV Brandenburg e.V.
@@ -3455,13 +3455,13 @@
 52.6197,13.2190,Heiligenseer Segel-Club
 52.5691,13.2280,Segelschule Berlin
 52.5914,13.2615,Club de Pêche Français de Berlin
-52.5873,13.2735,Stern und Kreisschifffahrt GmbH, Tegel/Greenwich
+52.5873,13.2735,Stern und Kreisschifffahrt GmbH
 52.5831,14.6439,Ośrodek rekreacyjny „Delfin”
 52.6040,15.8846,Stanica kajakowa Międzychód Piotr Czarnecki
 52.5722,16.2338,Nad jeziorem Białokoskim
 52.6437,16.8080,Obornicka Marina
 52.6346,19.3299,Dobrzyński Klub Żeglarski
-52.5884,19.4673,Ośrodek Żeglarski  Swatówka  Stowarzyszenia Miło
+52.5884,19.4673,Ośrodek Żeglarski  Swatówka  Stowarzyszenia
 52.5816,19.5231,Marina Murzynowo
 52.5519,19.6574,Klub Żeglarski  Petrochemia  Płock
 52.5864,21.4484,Własny Port
@@ -3600,7 +3600,7 @@
 53.0239,-2.1960,Festival Park Marina
 52.9849,-0.9773,Kingfisher Wharf
 52.9612,4.7716,Jachthaven Willemsoord
-52.9538,4.7787,Watersportvereniging  Helder - Willemsoord - Nie
+52.9538,4.7787,Watersportvereniging  Helder - Willemsoord
 52.9625,4.7820,KMJC Den Helder
 53.0443,4.8578,Waddenhaven Texel
 53.0210,5.2038,Noorderhaven
@@ -3794,7 +3794,7 @@
 53.2882,12.8116,Bootsservice Rick   Rick
 53.3075,13.0064,Marina Havelberge
 53.3054,13.8452,Prenzlauer Segelclub
-53.2551,14.4847,Przystań Wędkarska Stowarzyszenia  Wodnik  (Gryf
+53.2551,14.4847,Przystań Wędkarska Stowarzyszenia  Wodnik
 53.3459,14.4973,Andrzejówka
 53.3444,14.5556,Przystań Wędkarska  Sumik  (Radziszewo)
 53.3143,14.9139,Przystań żeglarska w Wierzchlądzie
@@ -3858,7 +3858,7 @@
 53.5486,8.5691,Lloyd Marina Bremerhaven
 53.5095,8.5777,Marina Nordsee-Yachting
 53.4998,8.5786,Wassersportverein Wulsdorf
-53.5264,8.5792,Akad. Segelclub Bremerhaven e.V. Bremerhavener F
+53.5264,8.5792,Akad. Segelclub Bremerhaven e.V. Bremerhavener
 53.5345,8.5852,Weser Yacht Club Bremerhaven e. V.
 53.5435,8.5858,CityPort Bremerhaven
 53.5475,9.8661,Teufelsbrücker Hafen
@@ -3866,7 +3866,7 @@
 53.4711,9.9958,Hausboot Hafen Hamburg
 53.5121,10.0102,Motoryachtclub Dove Elbe Wilhelmsburg
 53.4750,10.0137,Hafen Holstenkaten
-53.5497,10.0289,Hamburger Wasser-Sport Gemeinschaft von 1973 e.V
+53.5497,10.0289,Hamburger Wasser-Sport Gemeinschaft von 1973
 53.5278,10.0463,Yachtwerft Lütje GmbH
 53.4541,10.0684,Yachthafen Bullenhausen
 53.4937,10.0869,Hamburger Yacht-Club
@@ -3882,7 +3882,7 @@
 53.5112,12.6889,Stadthafen Waren
 53.5386,13.2544,Yachthafen Am Wassersportzentrum
 53.5434,14.5795,Przystań stowarzyszenia  Łarpia  (Mścięcino)
-53.4500,14.5858,Przystań Ludowa - Dom Żeglarski Mila Sp. z o.o (
+53.4500,14.5858,Przystań Ludowa - Dom Żeglarski Mila Sp. z o.o
 53.4746,14.6049,Marina Gocław
 53.5259,14.6068,Przystań  Narwal  (Police)
 53.4868,14.6141,Przystań wędkarska  Fosfan  (Północ)
@@ -4214,7 +4214,7 @@
 54.2906,18.9758,Marina Żuławki
 54.2866,19.1193,Przystań Na Żuławach - Rybina
 54.3238,19.1805,Marina Baltica
-54.2729,19.2246,Przystań Żeglarska im. Melchiora Wańkowicza (Osł
+54.2729,19.2246,Przystań Żeglarska im. Melchiora Wańkowicza
 54.3403,19.2376,Marina Kąty Rybackie
 54.2732,19.4139,~Nadbrzeże
 54.3250,19.5220,~Tolkmicko
@@ -4288,7 +4288,7 @@
 54.5869,16.8515,Marina Ustka
 54.5770,16.8621,Stanica kajakowa
 54.5582,16.9149,Sołecka przystań kajakowa
-54.5588,17.8290,Przystań Wodna Centrum Sportu i Rekreacji w Lubo
+54.5588,17.8290,Przystań Wodna Centrum Sportu i Rekreacji w
 54.6135,18.5122,Port Rybacki Mechalinki
 54.5532,20.0468,~Приморское
 54.7101,-6.5282,Ballyronan Marina
@@ -4720,7 +4720,7 @@
 56.9595,24.0960,Riga Yacht Center Andrejosta
 57.0154,24.1203,Meksikas līcis
 56.9981,24.2247,KS  Makšķernieks
-56.9973,24.2525,Individuālo laivu garāžu īpašnieku kooperatīvā s
+56.9973,24.2525,Individuālo laivu garāžu īpašnieku kooperatīvā
 57.0143,32.6549,~Торг
 57.1492,-7.2970,Cala Loch Baghasdail
 57.1167,-3.9219,Loch Insh Watersports
