@@ -1299,7 +1299,7 @@ const WG_WAVE = [[0,[255,255,255]],[0.5,[205,230,255]],[1,[150,200,250]],[2,[105
 const WG_PER = [[0,[255,255,255]],[6,[225,240,225]],[10,[170,225,170]],[14,[240,225,110]],[18,[250,170,90]]];
 const wgStyle = (rgb) => { const l = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]; return `background:rgb(${rgb});color:${l < 140 ? "#fff" : "#0b1220"}`; };
 function wgCard(D, mod) {
-  const span = METEO.wgSpan || 24, step = METEO.wgStep || 1, i0 = nowIdx(D), idx = [];
+  const span = METEO.wgSpan || 24, libre = !(window.PRO && PRO.gratuit), step = libre ? METEO.wgStep || 1 : 3, i0 = libre ? nowIdx(D) : nowIdx(D) - nowIdx(D) % 3, idx = [];
   for (let i = i0; i < Math.min(D.times.length, i0 + span); i += step) idx.push(i);
   let Mr = METEO.marine, note;
   if (!D.ok) { Mr = simMarine(D); note = "⚠️ simulation (pas d'accès réseau)"; }
@@ -1338,7 +1338,7 @@ function wgCard(D, mod) {
   const sel = (id, opts, cur) => `<select id="${id}" style="width:auto">${opts.map(o => `<option value="${o[0]}" ${o[0] === cur ? "selected" : ""}>${o[1]}</option>`).join("")}</select>`;
   return `<div class="card"><h3>📊 Vent & houle — ${esc(METEO.point.name)}</h3>
     
-    <div style="display:flex;gap:8px;margin:8px 0">${sel("wgSpan", [[24, "24 h"], [48, "48 h"], [72, "72 h"]], span)}${sel("wgStep", [[1, "pas 1 h"], [3, "pas 3 h"]], step)}</div>
+    <div style="display:flex;gap:8px;margin:8px 0">${sel("wgSpan", [[24, "24 h"], [48, "48 h"], [72, "72 h"]], span)}${sel("wgStep", [[1, libre ? "pas 1 h" : "pas 1 h (abonnement)"], [3, "pas 3 h"]], step)}</div>
     <div class="wgscroll" id="wgScroll"><table class="wg"><thead>${head}</thead><tbody>${body}</tbody></table></div>
     </div>`;
 }
@@ -2094,7 +2094,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.26t";
+const APP_VERSION = "2026.12.26u";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -2655,7 +2655,7 @@ function mwLayers(bases, overs) {
     };
     const regl = () => {   // réglages de la vue choisie
       const v = mvCur(); if (st.contains(document.activeElement) && document.activeElement.type === "number") return;
-      if (v === "wind") { st.innerHTML = `<label class="flab">Modèle de prévision</label><select id="mvModel">${MODELS.map(x => `<option value="${x.id}" ${x.id === METEO.model ? "selected" : ""}>${x.label}</option>`).join("")}</select>${METEO.gridErr ? `<p style="font-size:12px;color:#C0392B;margin-top:6px">⚠️ Vent réel indisponible : ${esc(METEO.gridErr.slice(0, 120))}</p>` : ""}`; st.querySelector("#mvModel").onchange = e => { METEO.model = e.target.value; METEO.data = null; showWindOnMap(true); }; }
+      if (v === "wind") { st.innerHTML = `<label class="flab">Modèle de prévision</label><select id="mvModel">${MODELS.map(x => `<option value="${x.id}" ${x.id === METEO.model ? "selected" : ""}>${x.label}${window.PRO && PRO.gratuit && x.id !== METEO.model ? " (abonnement)" : ""}</option>`).join("")}</select>${METEO.gridErr ? `<p style="font-size:12px;color:#C0392B;margin-top:6px">⚠️ Vent réel indisponible : ${esc(METEO.gridErr.slice(0, 120))}</p>` : ""}`; st.querySelector("#mvModel").onchange = e => { METEO.model = e.target.value; METEO.data = null; showWindOnMap(true); }; }
       else if (v === "fish") { st.innerHTML = zoneCardHtml(); zoneBind(st); }
       else if (v === "passe") st.innerHTML = QP.reglages();
       else { const o = v === "depth" || !!(st.querySelector("details") || {}).open; st.innerHTML = `<details ${o ? "open" : ""}><summary>Réglages des profondeurs</summary><div></div></details>`; bathyCtl(st.querySelector("div")); }
@@ -5098,7 +5098,7 @@ function renderPanel() {
       <div class="card">
         <h3><span class="pg-vent">🌬️ Météo maritime</span><span class="pg-maree">📍 Lieu</span></h3>
         <div class="pg-vent"><p class="muted" style="margin:6px 0 4px">Modèle de prévision</p>
-        <select id="mModel">${MODELS.map(x => `<option value="${x.id}" ${x.id === METEO.model ? "selected" : ""}>${x.label}</option>`).join("")}</select></div>
+        <select id="mModel">${MODELS.map(x => `<option value="${x.id}" ${x.id === METEO.model ? "selected" : ""}>${x.label}${window.PRO && PRO.gratuit && x.id !== METEO.model ? " (abonnement)" : ""}</option>`).join("")}</select></div>
         <p class="muted nt" style="margin:8px 0 4px">Point météo : vent, houle et marée sont calculés au <b>même point</b></p>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <button class="btn" id="mGps" style="margin:0;${METEO.src === "gps" ? "outline:2px solid #54C3C5" : ""}">${METEO.gpsBusy ? "⏳ Localisation…" : "📍 Ma position"}</button>
@@ -5128,7 +5128,7 @@ function renderPanel() {
           <div><div class="muted" style="font-size:10px">HEURE</div><div style="font-size:12px;font-weight:700" id="mHourVal">${D.times[h].slice(5,16).replace("T"," ")} (${h - nowIdx(D) >= 0 ? "+" : ""}${h - nowIdx(D)} h)</div></div>
         </div>
         
-        <input id="mHour" type="range" min="0" max="${Math.min(71, D.wind.length - 1)}" value="${h}" style="width:100%">
+        <input id="mHour" type="range" step="${window.PRO && PRO.gratuit ? 3 : 1}" min="0" max="${Math.min(71, D.wind.length - 1)}" value="${h}" style="width:100%">
       </div>
       <div class="pg-vent">${wgCard(D, mod)}</div>`}
       <div class="card pg-maree"><h3>🌊 Marées — ${esc(METEO.point.name)}</h3>
@@ -6699,8 +6699,8 @@ function tuiles() {
 const tuile = ([k, n, d, , on]) => `<button class="ac-t${on && on() ? " on" : ""}" data-k="${k}"${on && on() ? ` aria-label="${n}, en marche"` : ""}>${svg(d)}<span>${n}</span></button>`;
 function dessine() {
   const u = authUser(), logo = document.querySelector("header .brand svg"), sortie = !!window.SORTIE;
-  box.innerHTML = `<div class="ac-h">${logo ? logo.outerHTML.replace(/fill="(#\w+)"/g, (m, c) => `style="fill:var(--ac-l${{ "#173C56":1, "#fff":2, "#54C3C5":3, "#BC604B":4 }[c]},${c})"`) : ""}<b>MARWIND</b><time></time></div><div class="ac-s"><div class="ac-i"></div>
-    <div class="ac-g">${sortie ? `<button class="ac-t ac-ia" data-k="sortie">${svg(D.ia)}<span>Demande IA<small>Décrivez votre sortie en une phrase</small></span></button>` : ""}<button class="ac-t" data-k="ia">${svg(D.question)}<span>Assistant</span></button>${tuiles().map(t => tuile(t[0] === "account" && !u ? [t[0], "Connexion", ...t.slice(2)] : t)).join("")}</div></div>
+  box.innerHTML = `<div class="ac-h">${logo ? logo.outerHTML.replace(/fill="(#\w+)"/g, (m, c) => `style="fill:var(--ac-l${{ "#173C56":1, "#fff":2, "#54C3C5":3, "#BC604B":4 }[c]},${c})"`) : ""}<b>MARWIND</b>${window.PRO ? PRO.etiquette() : ""}<time></time></div><div class="ac-s"><div class="ac-i"></div>
+    <div class="ac-g">${sortie ? `<button class="ac-t ac-ia" data-k="sortie">${svg(D.ia)}<span>Demande IA<small>Décrivez votre sortie en une phrase</small></span></button>` : ""}<button class="ac-t" data-k="ia">${svg(D.question)}<span>Assistant</span></button>${tuiles().map(t => tuile(t[0] === "account" && !u ? [t[0], "Connexion", ...t.slice(2)] : t)).join("")}${window.PRO ? PRO.tuile(tuiles().length + (sortie ? 3 : 1)) : ""}</div></div>
     <button class="ac-mob" data-k="mob">${svg(D.bouee)}${MOB.pt ? "Voir l'homme à la mer" : "Homme à la mer"}</button>`;
   heure(); bandeau();
 }
@@ -8155,6 +8155,130 @@ return { tete, ouvrir, montrer, oublier, get enRoute() { try { return !!P && sui
 })() : null;
 </script>
 <!-- ======================= OÙ J'EN SUIS : fin ======================= -->
+<!-- ======================= VERSION GRATUITE / COMPLÈTE : début =======================
+     Sans compte ou avec un compte ordinaire : version gratuite, un cadenas sur les fonctions de l'abonnement.
+     Version complète : compte propriétaire (role « dev ») ou compte où un code promo a été activé. Ces comptes choisissent leur version dans « Mon compte ».
+     - Fonctions sous cadenas : tableau VERROU (texte de la fiche) et TOUCHES (boutons qui y mènent).
+     - Homme à la mer, alarme de mouillage, navigation et trace ne sont jamais bloqués.
+     - Tout se passe dans le navigateur : c'est un tri d'affichage, pas une protection. Avant de vendre, vérifier les droits sur un serveur.
+     - Le couper (tout ouvert à tous) : mettre VERSIONS_ACTIF à false. Changer PROMO.h retire l'accès donné par l'ancien code. -->
+<style>
+  :root { --cad:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-5 -5 34 34' fill='none' stroke='%23173C56' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='10.5' width='14' height='10' rx='2'/%3E%3Cpath d='M8 10.5V7.5a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E"); }
+  body.gratuit #accueil :is([data-k=sortie],[data-k=ia],[data-k=routage],[data-k=carnet],[data-k=suivi],[data-k=data])::after, body.gratuit #bnav :is([data-n=routage],[data-n=ia],[data-n=data])::after, body.gratuit .mwl-b[data-v=passe] .mwl-th::after { content:""; position:absolute; top:6px; right:6px; width:24px; height:24px; border:0; border-radius:50%; background:#DCE9E8 var(--cad) center/contain no-repeat; }
+  body.gratuit #bnav button::after { top:3px !important; right:calc(50% - 26px) !important; width:18px !important; height:18px !important; }
+  body.gratuit .mwl-b[data-v=passe] .mwl-th { position:relative; }
+  #accueil .ac-v { min-height:32px; padding:0 12px; border-radius:16px; background:#173C56; color:#fff; font-size:13px; font-weight:700; } body.dk #accueil .ac-v { background:#24506F; }
+  #accueil .ac-pro { background:#DCE9E8; color:#173C56; border:0; align-items:flex-start; text-align:left; padding:8px 14px; font-size:16px; font-weight:800; gap:2px; } #accueil .ac-pro small { font-size:13px; font-weight:600; } body.dk #accueil .ac-pro { background:#24506F; color:#fff; }
+  #pro { position:fixed; inset:0; z-index:4800; background:rgba(11,34,51,.62); display:flex; align-items:flex-end; justify-content:center; font-family:Inter,system-ui,sans-serif; } #pro[hidden] { display:none; }
+  #pro > div { background:#fff; color:#173C56; width:100%; max-width:480px; max-height:92%; overflow-y:auto; border-radius:22px 22px 0 0; padding:22px 18px calc(16px + env(safe-area-inset-bottom)); } @media (min-width:700px) { #pro { align-items:center; } #pro > div { border-radius:22px; } }
+  #pro h2 { margin:0; font-size:22px; line-height:1.15; display:flex; align-items:center; gap:12px; } #pro h2 i { flex:none; width:44px; height:44px; border-radius:50%; background:#DCE9E8 var(--cad) center/38px no-repeat; }
+  #pro h3 { margin:16px 0 4px; font-size:16px; } #pro p { margin:12px 0; font-size:16px; line-height:1.45; } #pro .pr-n { background:#F4F7F6; border-radius:12px; padding:12px 14px; font-size:15px; } #pro ul { margin:0; padding:0 0 0 20px; font-size:15px; line-height:1.6; }
+  #pro button { width:100%; min-height:48px; margin-top:8px; border:0; border-radius:12px; background:#DCE9E8; color:#173C56; font:700 15px Inter,system-ui,sans-serif; cursor:pointer; } #pro button.pr-1 { background:#173C56; color:#fff; } #pro button.pr-0 { background:none; } #pro :focus-visible { outline:3px solid #54C3C5; outline-offset:2px; }
+  body.dk #pro > div { background:#0E1E2B; color:#DCE7EC; } body.dk #pro .pr-n { background:#173246; } body.dk #pro button { background:#24506F; color:#fff; } body.dk #pro button.pr-1 { background:#54C3C5; color:#0F2C41; } body.dk #pro button.pr-0 { background:none; }
+</style>
+<script>
+"use strict";
+const VERSIONS_ACTIF = true;   // false : toutes les fonctions ouvertes à tous
+window.PRO = VERSIONS_ACTIF ? (() => {
+// empreinte du code promo (PBKDF2-SHA256), jamais le code lui-même
+const PROMO = { sel:"marwindapp-promo-2026", tours:600000, h:"fe2edd94f95a7a5f32cff24e59172f28bec83cab6b5051b9d99230758c3278d1" }, ID = PROMO.h.slice(0, 16);
+const VERROU = {
+  sortie:["Demande IA", "Décrivez votre sortie en une phrase : l'appli prépare la route, l'heure de départ et la météo."],
+  ia:["Assistant", "Posez vos questions sur la météo, la navigation ou la pêche."],
+  routage:["Route", "L'appli calcule la route selon votre bateau, le vent, le courant et les balises."],
+  carnet:["Feuille de route", "Chaque étape de la route, avec le cap, la distance et l'heure de passage."],
+  suivi:["Où j'en suis", "Votre avancée sur la route : étape, milles restants et retard."],
+  passe:["Ça passe ?", "La carte se colore selon la hauteur d'eau et votre tirant d'eau, tout le long de la route."],
+  data:["Hors ligne", "Gardez les cartes de votre zone sur l'appareil, pour naviguer sans réseau."],
+  heure:["Météo heure par heure", "Vent, rafales et vagues à chaque heure, au lieu de toutes les 3 heures."],
+  modeles:["Comparer les modèles", "Plusieurs prévisions, pour voir si elles sont d'accord avant de partir."],
+  poisson:["Reconnaître un poisson", "Prenez la photo : l'IA vous propose l'espèce."],
+  coins:["Où retourner", "Vos meilleurs coins et les conditions qui vous réussissent, d'après vos prises."]
+};
+const ONGLETS = { routage:"routage", ia:"ia", data:"data" };
+const compte = () => authUser(), proprio = u => !!u && u.role === "dev", acces = u => proprio(u) || !!u && u.pro === ID;
+const gratuit = () => { const u = compte(); return !acces(u) || u.vue === "gratuit"; };
+
+// ---------- fiche affichée quand on touche un cadenas ----------
+const dlg = document.createElement("div"); dlg.id = "pro"; dlg.hidden = true; dlg.setAttribute("role", "dialog"); dlg.setAttribute("aria-modal", "true"); dlg.setAttribute("aria-label", "Fonction de l'abonnement"); document.body.appendChild(dlg); let avant = null;
+const PRIX = `<p class="pr-n"><b>L'abonnement n'est pas encore en vente.</b><br>Prix prévu : 34,99 € par an ou 4,99 € par mois.</p>`;
+const bas = plus => `${acces(compte()) ? `<button class="pr-1" data-pro="complet">Revenir à la version complète</button>` : `<button class="pr-1" data-pro="code">J'ai un code promo</button>`}${plus ? `<button data-pro="tout">Ce que l'abonnement ajoutera</button>` : ""}<button class="pr-0" data-pro="x">Plus tard</button>`;
+function peindre(h) { if (dlg.hidden) avant = document.activeElement; dlg.innerHTML = `<div>${h}</div>`; dlg.hidden = false; dlg.firstChild.scrollTop = 0; dlg.querySelector("button").focus({ preventScroll:true }); }
+function montrer(k) { const v = VERROU[k]; peindre(`<h2><i></i>${v[0]}</h2><p>${v[1]}</p>${PRIX}${bas(true)}`); }
+function tout() { peindre(`<h2>Version complète</h2>${PRIX}<h3>L'abonnement ajoutera</h3><ul>${Object.values(VERROU).map(v => `<li>${v[0]}</li>`).join("")}<li>Voyages et tours en plusieurs étapes</li><li>Carte marine du Shom (à venir)</li></ul><h3>Toujours gratuit</h3><ul><li>Homme à la mer et alarme de mouillage</li><li>Carte, position, navigation et trace</li><li>Météo toutes les 3 h et marées</li><li>Ports, mouillages et heures de passage</li><li>Carnet de pêche sur l'appareil</li></ul>${bas(false)}`); }
+function fermer() { if (dlg.hidden) return; dlg.hidden = true; dlg.innerHTML = ""; if (avant && avant.isConnected) try { avant.focus({ preventScroll:true }); } catch (e) {} }
+function versCompte() { fermer(); if (ACCUEIL && ACCUEIL.ouvert) ACCUEIL.fermer(); if (window.SORTIE && SORTIE.S.ouvert) SORTIE.fermer(); if (!compte()) AUTH.mode = "reg"; goTab("account"); navShow(); }
+dlg.addEventListener("click", e => { if (e.target === dlg) return fermer(); const b = e.target.closest("[data-pro]"); if (!b) return; const k = b.dataset.pro; if (k === "tout") tout(); else if (k === "code") versCompte(); else if (k === "complet") { fermer(); choisir("complet"); } else fermer(); });
+dlg.addEventListener("keydown", e => {
+  if (e.key === "Escape") { e.stopPropagation(); return fermer(); } if (e.key !== "Tab") return;
+  const B = dlg.querySelectorAll("button"), a = B[0], z = B[B.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+});
+
+// ---------- cadenas : les boutons, puis les fonctions elles-mêmes ----------
+const TOUCHES = [["#sortieBtn", "sortie"], ["#navCarnet", "carnet"], ['[data-v="passe"], [data-pk="route"], [data-qp="liste"], [data-qp="carte"]', "passe"]];
+function verrouDe(t) {
+  const a = t.closest("#accueil [data-k]"); if (a) return VERROU[a.dataset.k] ? a.dataset.k : null;
+  const n = t.closest("#bnav [data-n], #tabs [data-tab]"); if (n) return ONGLETS[n.dataset.n || n.dataset.tab] || null;
+  const h = t.closest('[data-h="route"], [data-h="total"]'); if (h) return RT.pts ? null : "routage";
+  const o = t.closest("[onclick]"); if (o) { const c = o.getAttribute("onclick"); if (/^\s*(qaOpen\(false\);)?goTab\('routage'\)/.test(c) || /^useSpotAs\(/.test(c)) return "routage"; }
+  for (const [s, k] of TOUCHES) if (t.closest(s)) return k;
+  return null;
+}
+document.addEventListener("click", e => { if (!gratuit() || !e.target.closest) return; const k = verrouDe(e.target); if (!k) return; e.preventDefault(); e.stopImmediatePropagation(); qaOpen(false); montrer(k); }, true);
+document.addEventListener("change", e => {   // listes de la météo : on garde le choix gratuit
+  if (!gratuit()) return; const t = e.target, k = t.id === "mModel" || t.id === "mvModel" ? "modeles" : t.id === "wgStep" ? "heure" : null; if (!k) return;
+  e.stopImmediatePropagation(); t.value = k === "heure" ? "3" : METEO.model; montrer(k);
+}, true);
+const garde = (o, f, k) => { if (!o || typeof o[f] !== "function") return; const g = o[f]; o[f] = function (...a) { return gratuit() ? montrer(k) : g.apply(this, a); }; };
+garde(window.SORTIE, "ouvrir", "sortie"); garde(window.SORTIE, "trace", "routage"); if (typeof RV !== "undefined" && RV) garde(RV.carnet, "ouvrir", "carnet"); if (typeof PROG !== "undefined" && PROG) garde(PROG, "montrer", "suivi"); if (QP) garde(QP, "liste", "passe");
+{ const _go = goTab; goTab = function (t) { if (gratuit() && ONGLETS[t]) return montrer(ONGLETS[t]); _go(t); }; }
+{ const _use = useSpotAs; useSpotAs = function (...a) { return gratuit() ? montrer("routage") : _use(...a); }; }
+{ const _mv = mvSet; mvSet = function (v) { return v === "passe" && gratuit() ? montrer("passe") : _mv(v); }; }
+{ const _h = mvHeure; mvHeure = function (h, fin) { if (gratuit()) h = h === MV.h + 1 ? Math.min(48, MV.h + 3) : Math.round(h / 3) * 3; _h(h, fin); }; }
+// pêche : l'espèce se choisit à la main, le carnet reste entier
+{ const _ai = fishAI; fishAI = async function (r) { if (!gratuit()) return _ai(r); }; }
+{ const _html = fishAIHtml; fishAIHtml = function (r) { return gratuit() && !(r.ai && r.speciesAuto) ? `<button class="btn" style="background:#5E7A8C" onclick="PRO.montrer('poisson')">🔒 Identifier avec l'IA</button>` : _html(r); }; }
+const _coins = fishInsights; fishInsights = function () { return gratuit() ? [] : _coins(); };
+{ const _ui = fishUi; fishUi = function () { _ui(); if (TAB !== "fish" || !gratuit() || FISH.draft || FISH.view || !_coins().length) return; const c = document.querySelector("#panel .card"); if (c) c.insertAdjacentHTML("afterend", `<button class="btn" style="background:#5E7A8C" onclick="PRO.montrer('coins')">🔒 Où retourner, d'après vos prises</button>`); }; }
+
+// ---------- compte : choix de la version, code promo ----------
+async function empreinte(code) {
+  if (!window.crypto || !crypto.subtle) throw new Error("Ce navigateur ne permet pas de vérifier un code. Ouvrez le site en https.");
+  const t = new TextEncoder(), k = await crypto.subtle.importKey("raw", t.encode(code.trim().toLowerCase()), "PBKDF2", false, ["deriveBits"]);
+  return toHex(new Uint8Array(await crypto.subtle.deriveBits({ name:"PBKDF2", salt:t.encode(PROMO.sel), iterations:PROMO.tours, hash:"SHA-256" }, k, 256)));
+}
+async function activer(code) {
+  const u = compte(); if (!u) throw new Error("Connectez-vous d'abord."); if (!code.trim()) throw new Error("Entrez votre code.");
+  if (await empreinte(code) !== PROMO.h) throw new Error("Code incorrect."); u.pro = ID; delete u.vue; lsSet("marwind_users", AUTH.users); maj();
+}
+function choisir(v) { const u = compte(); if (!acces(u)) return; u.vue = v === "gratuit" ? "gratuit" : "complet"; lsSet("marwind_users", AUTH.users); maj(); if (TAB === "account") accountUi(); flashBanner(v === "gratuit" ? "Version gratuite affichée" : "✅ Version complète affichée"); }
+function carteCompte() {
+  const u = compte(), g = gratuit();
+  if (!u) return `<div class="card" id="proCarte"><h3>Version gratuite</h3><p class="muted" style="font-size:13px">Vous avez un code promo ? Créez un compte ou connectez-vous, puis entrez-le ici.</p></div>`;
+  if (acces(u)) return `<div class="card" id="proCarte"><h3>Ma version</h3><div class="seg"><button class="${g ? "" : "on"}" aria-pressed="${!g}" onclick="PRO.choisir('complet')">Complète</button><button class="${g ? "on" : ""}" aria-pressed="${g}" onclick="PRO.choisir('gratuit')">Gratuite</button></div><p class="muted" style="font-size:13px;margin:0">${g ? "Vous voyez l'appli comme un utilisateur sans abonnement." : "Toutes les fonctions sont ouvertes."}</p></div>`;
+  return `<div class="card" id="proCarte"><h3>Version gratuite</h3><form id="proForm"><label class="flab" for="proCode">Code promo</label><input id="proCode" autocomplete="off" autocapitalize="off" spellcheck="false"><div id="proMsg" role="status" style="color:#C0392B;font-size:13px;margin:4px 0"></div><button class="btn" type="submit">Activer le code</button></form><button class="btn" style="background:#5E7A8C;margin-top:6px" onclick="PRO.tout()">Ce que l'abonnement ajoutera</button></div>`;
+}
+{ const _compte = accountUi; accountUi = function () {
+  _compte(); if (TAB !== "account") return; const c = document.querySelector("#panel .card"); if (!c) return; c.insertAdjacentHTML("afterend", carteCompte());
+  const f = document.getElementById("proForm"); if (f) f.onsubmit = async e => { e.preventDefault(); const m = document.getElementById("proMsg"), b = f.querySelector("button"); m.textContent = ""; b.disabled = true; try { await activer(document.getElementById("proCode").value); accountUi(); flashBanner("✅ Code accepté : version complète ouverte"); } catch (x) { m.textContent = x.message || String(x); b.disabled = false; } };
+}; }
+{ const _chrome = authChrome; authChrome = function () { _chrome(); maj(); }; }   // connexion, déconnexion
+
+// ---------- mise à jour de l'écran quand la version change ----------
+let vu = null;
+function maj() {
+  const g = gratuit(); document.body.classList.toggle("gratuit", g); if (g === vu) return; vu = g;
+  if (!g) return; if (METEO.model !== "arome") { METEO.model = "arome"; METEO.data = null; }
+  if (MV.passe) mvSet("normal"); if (QP && QP.fermer) QP.fermer(); if (PASS.kind === "route") PASS.kind = "port"; if (window.SORTIE && SORTIE.S.ouvert) SORTIE.fermer(); if (ONGLETS[TAB]) goTab("navily");
+}
+maj();
+// accueil : étiquette de version à côté de l'heure, et case « Version complète » sur la dernière ligne
+const etiquette = () => gratuit() || acces(compte()) ? `<button class="ac-v" data-k="account" aria-label="Version ${gratuit() ? "gratuite" : "complète"}, ouvrir mon compte">${gratuit() ? "Gratuit" : "Complet"}</button>` : "";
+const tuile = n => gratuit() ? `<button class="ac-t ac-pro" style="grid-column:span ${3 - n % 3}" onclick="PRO.tout()"><span>Version complète</span>${n % 3 === 2 ? "" : "<small>Voir ce que l'abonnement ajoutera</small>"}</button>` : "";
+return { montrer, tout, choisir, etiquette, tuile, get gratuit() { return gratuit(); } };
+})() : null;
+</script>
+<!-- ======================= VERSION GRATUITE / COMPLÈTE : fin ======================= -->
 <script>if (ACCUEIL) ACCUEIL.demarrer();</script><!-- à garder en dernier : l'appli s'ouvre toujours sur l'accueil -->
 </body>
 </html>
