@@ -2094,7 +2094,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.26q";
+const APP_VERSION = "2026.12.26r";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -6375,8 +6375,8 @@ function voiles(z, b) {
   if (b && b.useSpi && +b.spi && a >= 95 && a <= 172 && w <= 20) return gv + " et spi"; return gv + (w >= 34 ? " et tourmentin" : w >= 26 + k ? " et foc très réduit" : w >= 20 + k ? " et génois réduit" : a > 165 ? " et génois tangonné" : " et génois");
 }
 const manoeuvre = (z, y) => !y || z.nat === "approx" ? "" : z.am == null ? y.am == null ? "" : "Passer au moteur" : y.am == null ? "Envoyer les voiles" : y.am === z.am ? "" : (z.a < 90 ? "Virement" : "Empannage");   // en quittant y pour z
-const fiche = (R, i, n) => { const z = R.bords[i]; return `<div class="bo-fi"><b><span class="bo-am" style="background:${COUL(z)}"></span>${nomBord(z)}</b><small>${n ? n + " · " : ""}${z.nat[0] === "v" ? "bord" : "tronçon"} ${i + 1} sur ${R.bords.length}, ${R.jours ? jr2(z.t0) + " " : ""}de ${h2(z.t0)} à ${h2(z.t1)}</small>
-  <dl><dt>Cap à tenir</dt><dd>${z.nat === "approx" ? "au près" : cap3(z.cap)}</dd>${z.a == null ? "" : `<dt>Angle au vent</dt><dd>${Math.round(z.a)}°</dd>`}<dt>Voiles</dt><dd>${voiles(z, R.b)}</dd><dt>Distance</dt><dd>${milles(z.d)}</dd><dt>Vitesse</dt><dd>${f1(z.v)} nd</dd><dt>Vent</dt><dd>${Math.round(z.vent)} nd ${ROSE[Math.round(z.dv / 45) % 8]}</dd>${z.cour >= .1 ? `<dt>Courant</dt><dd>${f1(z.cour)} nd</dd>` : ""}</dl><button class="bo-cl">Tous les points de passage</button></div>`; };
+const fiche = (R, i, n, ll) => { const z = R.bords[i]; return `<div class="bo-fi">${typeof PROG !== "undefined" && PROG ? PROG.tete(ll, z) : ""}${typeof PROG !== "undefined" && PROG && PROG.enRoute ? `<details class="pr-d"><summary></summary>` : "<div>"}<b><span class="bo-am" style="background:${COUL(z)}"></span>${nomBord(z)}</b><small>${n ? n + " · " : ""}${z.nat[0] === "v" ? "bord" : "tronçon"} ${i + 1} sur ${R.bords.length}, ${R.jours ? jr2(z.t0) + " " : ""}de ${h2(z.t0)} à ${h2(z.t1)}</small>
+  <dl><dt>Cap à tenir</dt><dd>${z.nat === "approx" ? "au près" : cap3(z.cap)}</dd>${z.a == null ? "" : `<dt>Angle au vent</dt><dd>${Math.round(z.a)}°</dd>`}<dt>Voiles</dt><dd>${voiles(z, R.b)}</dd><dt>Distance</dt><dd>${milles(z.d)}</dd><dt>Vitesse</dt><dd>${f1(z.v)} nd</dd><dt>Vent</dt><dd>${Math.round(z.vent)} nd ${ROSE[Math.round(z.dv / 45) % 8]}</dd>${z.cour >= .1 ? `<dt>Courant</dt><dd>${f1(z.cour)} nd</dd>` : ""}</dl><button class="bo-cl">Tous les points de passage</button>${typeof PROG !== "undefined" && PROG && PROG.enRoute ? "</details>" : "</div>"}</div>`; };
 let TRACE = null, CAR = null;   // route dessinée en ce moment, pour la feuille de route
 function dessine(R, retour, s) {   // s : trajet montré en trait plein ("al" ou "re"), l'autre est en pointillés. Vert : tribord amures, rouge : bâbord amures, gris : moteur. Chaque bord se touche pour lire son détail
   clearAutoRoute(); SENS = s === "re" && retour ? "re" : "al"; const vu = SENS === "re" ? retour : R; ROUTE_INFO.pts = vu.pts; ROUTE_INFO.dist = Math.round(vu.d); CAR = { al:R, re:retour || null, sens:SENS, vu:vu.pts, L:{ al:[], re:[] } };   // le trajet montré est aussi celui que suit la navigation
@@ -6386,7 +6386,7 @@ function dessine(R, retour, s) {   // s : trajet montré en trait plein ("al" ou
     R.bords.forEach((z, i) => { const y = R.bords[i - 1]; if (!fin && y && y.am != null && z.am != null && y.am !== z.am) routeLayers.push(L.circleMarker(z.pts[0], { pane:"bords", renderer:TRACE, radius:3.5, color:"#173C56", weight:2, fillColor:"#fff", fillOpacity:1, interactive:false }).addTo(map)); }); };
   const touche = (R, k) => R.bords.forEach((z, i) => {   // bande large et invisible : un doigt suffit
     const t = L.polyline(z.pts, { pane:"bords", renderer:TRACE, color:"#fff", weight:k !== CAR.sens ? 16 : 22, opacity:0, lineCap:"butt" }).addTo(map); routeLayers.push(t); CAR.L[k][i] = t; const [l, st] = mince[k + i], P = document.querySelector("body.sortie #sortie .so-p"), F = document.getElementById("left");
-    t.bindPopup(() => fiche(R, i, retour ? k === "re" ? "Retour" : "Aller" : ""), { minWidth:220, maxWidth:270, autoPan:false }); t.on("popupopen", e => { l.setStyle({ weight:9, opacity:1, dashArray:null }); l.bringToFront(); document.body.classList.add("fiche-bord"); montre(e.popup); }); t.on("popupclose", () => { document.body.classList.remove("fiche-bord"); l.setStyle(Object.assign({ dashArray:k !== SENS ? "3 7" : z.nat === "mot" ? "8 7" : null }, st)); }); });
+    t.bindPopup(() => fiche(R, i, retour ? k === "re" ? "Retour" : "Aller" : "", t.getPopup().getLatLng()), { minWidth:220, maxWidth:270, autoPan:false }); t.on("popupopen", e => { l.setStyle({ weight:9, opacity:1, dashArray:null }); l.bringToFront(); document.body.classList.add("fiche-bord"); montre(e.popup); }); t.on("popupclose", () => { document.body.classList.remove("fiche-bord"); l.setStyle(Object.assign({ dashArray:k !== SENS ? "3 7" : z.nat === "mot" ? "8 7" : null }, st)); }); });
   const T = [[R, "al"], [retour, "re"]].filter(x => x[0]).sort((x, y) => (x[1] === SENS) - (y[1] === SENS)); T.forEach(x => tr(...x)); T.forEach(x => touche(...x)); updateClearBtn(); carnetSync(); setTimeout(hudRender, 0);
 }
 function montre(p) {   // la fiche du bord reste visible au-dessus du volet
@@ -6654,6 +6654,7 @@ const TUILES = [
   ["carte", "Carte", D.carte, carte, () => TRK.on],
   ["routage", "Route", D.trace, onglet("routage")],
   ...(typeof RV !== "undefined" && RV ? [["carnet", "Feuille de route", D.liste, () => RV.carnet.ouvrir(), () => RV.carnet.actif]] : []),
+  ["suivi", "Où j'en suis", '<path d="M5 21V4"/><path class="a" d="M5 4.5h13l-3 4 3 4H5"/>', () => { carte(); PROG.montrer(); }],
   ["nav", "Navigation", FLECHE, () => { carte(); navMode(true); }],
   ["meteo", "Météo", D.vent, onglet("meteo")],
   ["marees", "Marées", D.pleine, () => { onglet("meteo")(); voirMarees(); }],
@@ -6672,7 +6673,7 @@ const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const box = document.createElement("div"); box.id = "accueil"; box.hidden = true; box.setAttribute("role", "region"); box.setAttribute("aria-label", "Accueil"); document.body.appendChild(box);
 
 function tuiles() {
-  const connus = new Set(TUILES.map(t => t[0]).concat("ia", "dev")), L = TUILES.filter(t => t[0] !== "bateau" || (typeof RV !== "undefined" && RV));
+  const connus = new Set(TUILES.map(t => t[0]).concat("ia", "dev")), L = TUILES.filter(t => t[0] === "suivi" ? typeof PROG !== "undefined" && PROG && PROG.P : t[0] !== "bateau" || (typeof RV !== "undefined" && RV));
   for (const t of Object.keys(ALLTABS)) if (!connus.has(t) || (t === "dev" && isDev())) L.push([t, ALLTABS[t][1], D[MWI.E[ALLTABS[t][0].replace("\uFE0F", "")]] || D.menu, onglet(t)]);
   return L;
 }
@@ -7736,6 +7737,153 @@ return { liste, carte, contenu, calcule, vue, reglages, fermer, get T() { return
 if (QP) MV_LIST.splice(3, 0, ["passe", "Ça passe ?", "tirant d'eau et marée"]);
 </script>
 <!-- ======================= OÙ ÇA PASSE SUR MA ROUTE : fin ======================= -->
+<!-- ======================= OÙ J'EN SUIS : début =======================
+     Toucher la route dit où on en est : jour, étape, milles faits et restants, retard, arrivée. Avant le départ : à quel jour et à quelle heure correspond le point touché.
+     - La route suivie (« Partir », « Suivre cette route » ou mode navigation) est gardée sur l'appareil : elle revient à la réouverture de l'appli. « Effacer le routage » l'oublie.
+     - Étapes lues dans SORTIE.S.gt (tour), RV.trace (aller et retour) ou la route simple ; rien n'y est modifié.
+     - Le couper : mettre PROG_ACTIF à false. -->
+<style>
+  .pr { margin:0 0 10px; padding:0 0 10px; border-bottom:1px solid rgba(91,143,176,.35); font-size:13px; line-height:1.4; } .pr.seul { margin:0; padding:0; border:0; }
+  .leaflet-popup-content .pr p { margin:2px 0 0; } .pr small { display:block; color:var(--muted); font-size:12px; } .bo-fi .pr small { margin:0; } .pr b, .bo-fi .pr b { display:block; font-size:16px; line-height:1.25; } .pr .pr-r { font-weight:700; color:#A04A36; }
+  .pr-j { height:8px; border-radius:4px; background:rgba(91,143,176,.28); margin:7px 0 5px; overflow:hidden; } .pr-j i { display:block; height:100%; border-radius:4px; background:#2A9A9D; }
+  .pr-d > summary { display:flex; align-items:center; justify-content:center; min-height:44px; border-radius:12px; background:#54C3C5; color:#173C56; font:700 14px Inter,system-ui,sans-serif; cursor:pointer; list-style:none; } .pr-d > summary::-webkit-details-marker { display:none; } .pr-d > summary::before { content:"Détail de ce bord"; } .pr-d[open] > summary { margin-bottom:10px; } .pr-d[open] > summary::before { content:"Où j'en suis"; } .bo-fi:has(.pr-d[open]) .pr { display:none; }
+  .pr .pr-p { margin-top:7px; } body.dk .pr small { color:#9DB4C0; } body.dk .pr .pr-r { color:#F0A08C; }
+</style>
+<script>
+"use strict";
+const PROG_ACTIF = true;
+const PROG = PROG_ACTIF && typeof L !== "undefined" ? (() => {
+const CLE = "marwind_suivie", CLEP = "marwind_suivie_ou", H = 36e5, LOIN = 6, QUAI = .15;   // au-delà de 6 milles de la route, on ne prétend pas savoir où en est le bateau
+let P = lsGet(CLE, null), ou = lsGet(CLEP, null), vu = null, bandes = null, memo = null;   // P : route suivie ; ou : { s, t, dep } = milles faits, heure du dernier point GPS, vrai départ ; vu : tracé affiché quand il vient de P
+if (!P || !P.legs || !P.legs.length) P = ou = null;
+
+// ---------- le voyage affiché, toujours sous la même forme : { cle, sig, mode, legs:[{ nom, vers, t0, t1, R ou pts }] } ----------
+const lieu = s => s && s.name ? s.name.split(" (")[0].trim() : "";
+function vivant() {
+  const A = ROUTE_INFO.pts, S = window.SORTIE && SORTIE.S, G = S && S.gt, tr = typeof RV !== "undefined" && RV ? RV.trace : null;
+  if (A && G && G.id === ROUTE_REF) {
+    const T = G.T, large = T.mode === "large", x = T.est, long = T.legs.reduce((a, l) => a + routeDistNM(l.pts), 0) || 1; let t = large ? x.base : 0;
+    const legs = T.legs.map(l => { let a = l.t0, z = l.t1; if (large) { a = l.R ? l.R.t0 : t; z = l.R ? l.R.t1 : l.t1 || a + (x.t1 - x.base) * routeDistNM(l.pts) / long; t = z; } else if (l.R) { a = l.R.t0; z = l.R.t1; } return { nom:!large && l.de && l.a ? lieu(l.de) + " → " + lieu(l.a) : "", vers:large ? "" : lieu(l.a), t0:a, t1:z, R:l.R || null, pts:l.R ? null : l.pts }; });
+    return { cle:["t", T.mode, Math.round(T.t0)].join(), sig:G.n + "," + G.calc, mode:large ? "large" : "etapes", legs };
+  }
+  if (tr) { const f = (R, n) => ({ nom:n, vers:"", t0:R.t0, t1:R.t1, R, pts:null }); return { cle:"v," + Math.round(tr.al.t0), sig:tr.al.t1 + "," + (tr.re ? tr.re.t1 : ""), mode:"jour", legs:tr.re ? [f(tr.al, "Aller"), f(tr.re, "Retour")] : [f(tr.al, "")] }; }
+  const Q = routePts(); if (!Q) return null; const z = Q[Q.length - 1];
+  return { cle:["p", Q[0], z].join(), sig:Q.length + "," + routeDistNM(Q).toFixed(1), mode:"simple", legs:[{ nom:"", vers:"", t0:null, t1:null, R:null, pts:Q }] };
+}
+const montree = () => P && vu && vu === ROUTE_INFO.pts ? P : vivant(), suivie = V => !!(P && V && P.cle === V.cle);
+function piste(V) {   // trajet complet en petits segments datés : [lat, lon, milles depuis le départ, heure prévue]
+  if (memo && memo.cle === V.cle && memo.sig === V.sig) return memo; const E = []; let s = 0;
+  V.legs.forEach((l, n) => { const Q = [], s0 = s, B = l.R ? l.R.bords : [{ pts:l.pts, d:routeDistNM(l.pts), t0:l.t0, t1:l.t1 }];
+    for (const z of B) { const D = z.pts.slice(1).map((q, i) => distNM(z.pts[i], q)), g = D.reduce((a, x) => a + x, 0) || 1; let f = 0; z.pts.forEach((q, i) => { if (i) f += D[i - 1] / g; Q.push([q[0], q[1], s + z.d * f, z.t0 == null ? null : z.t0 + (z.t1 - z.t0) * f]); }); s += z.d; }
+    E.push({ n, l, Q, s0, s1:s }); });
+  return memo = { cle:V.cle, sig:V.sig, E, tot:s };
+}
+// point de la piste le plus vraisemblable ; malus(milles, heure) départage les endroits où la route repasse (retour, tour qui finit où il a commencé)
+function situer(X, p, malus) {
+  const k = Math.cos(p[0] * Math.PI / 180) * 60; let b = null;
+  for (const e of X.E) for (let i = 1; i < e.Q.length; i++) { const a = e.Q[i - 1], z = e.Q[i], x = (z[1] - a[1]) * k, y = (z[0] - a[0]) * 60, u = (p[1] - a[1]) * k, v = (p[0] - a[0]) * 60, f = Math.max(0, Math.min(1, (u * x + v * y) / (x * x + y * y || 1))), d = Math.hypot(u - f * x, v - f * y); if (b && d >= b.c) continue; const s = a[2] + (z[2] - a[2]) * f, t = a[3] == null ? null : a[3] + (z[3] - a[3]) * f, c = d + malus(s, t); if (!b || c < b.c) b = { c, d, s, t, e }; }
+  return b;
+}
+function avancer(g) {   // à chaque point GPS ; rend l'écart à la route
+  const V = rafraichir(), X = piste(V), h = ou.t ? (g.t - ou.t) / H : 0, trou = h > .5, permis = trou ? h * 9 + 1 : 0;
+  const b = situer(X, [g.lat, g.lon], (s, t) => { const a = s - ou.s; return Math.min(3, a < 0 ? -a * .3 : Math.max(0, a - permis) * .1 + (trou && t != null ? Math.min(1, Math.abs(t - g.t) / H * .15) : 0)); });
+  if (!b || b.d > LOIN) return b ? b.d : null; let s = b.s; if (b.e.s1 - s < QUAI) s = b.e.s1;   // au port : l'étape est finie, la suite se cherche devant
+  const neuf = Math.abs(s - ou.s) > .05 || !ou.t || g.t - ou.t > 6e4; if (!ou.dep && s > .3) ou.dep = g.t; if (neuf) { ou.s = s; ou.t = g.t; lsSet(CLEP, ou); } return b.d;
+}
+function rafraichir() { const V = vu && vu === ROUTE_INFO.pts ? null : vivant(); if (V && V.cle === P.cle && V.sig !== P.sig) garder(V); return P; }   // les bords finissent parfois de se calculer après le départ
+const r5 = Q => Q.map(q => [+q[0].toFixed(5), +q[1].toFixed(5)]);
+function garder(V) {
+  const c = l => { if (!l.R) return Object.assign({}, l, { pts:r5(l.pts) }); const R = l.R, b = Object.assign({}, R.b); delete b.pol; return Object.assign({}, l, { R:{ t0:R.t0, t1:R.t1, d:R.d, b, avis:R.avis || [], bords:R.bords.map(z => { const o = { pts:r5(z.pts) }; for (const k of ["nat", "t0", "t1", "am", "cap", "v", "a", "dv", "vent", "cour", "d"]) o[k] = typeof z[k] === "number" ? +z[k].toFixed(k === "t0" || k === "t1" ? 0 : 3) : z[k]; return o; }) } }); };
+  P = { cle:V.cle, sig:V.sig, mode:V.mode, legs:V.legs.map(c) }; try { localStorage.setItem(CLE, JSON.stringify(P)); } catch (e) { DEV.log.unshift({ t:Date.now(), m:"route suivie non gardée : mémoire pleine", w:"" }); }
+}
+function debut() { const V = montree(); if (!V || suivie(V)) return; garder(V); ou = { s:0, t:0, dep:null }; lsSet(CLEP, ou); }
+function oublier() { P = ou = vu = null; try { localStorage.removeItem(CLE); localStorage.removeItem(CLEP); } catch (e) {} }
+
+// ---------- la fiche ----------
+const minuit = ms => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }, nJ = (a, b) => Math.round((minuit(b) - minuit(a)) / 864e5);
+const hm = ms => { const d = new Date(Math.round(ms / 3e5) * 3e5); return d.getHours() + "\u00a0h\u00a0" + String(d.getMinutes()).padStart(2, "0"); }, quand = ms => { const n = nJ(Date.now(), ms); return (n === 0 ? "" : n === 1 ? "demain " : n === -1 ? "hier " : new Date(ms).toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long" }) + " ") + "vers " + hm(ms); };
+const mi = d => { const x = d < 10 ? Math.round(d * 10) / 10 : Math.round(d); return String(x).replace(".", ",") + "\u00a0mille" + (x >= 2 ? "s" : ""); }, duree = ms => { const m = Math.round(ms / 3e5) * 5; if (m >= 2160) { const j = Math.round(m / 1440); return j + "\u00a0jours"; } return m < 60 ? m + "\u00a0min" : Math.floor(m / 60) + "\u00a0h" + (m % 60 ? "\u00a0" + String(m % 60).padStart(2, "0") : ""); };
+const pc = (s, X) => Math.max(0, Math.min(100, Math.round(s / (X.tot || 1) * 100))), jours = V => { const a = V.legs[0].t0, z = V.legs[V.legs.length - 1].t1; return a == null ? 1 : nJ(a, z) + 1; };
+const etape = (V, n) => V.mode === "etapes" ? `Étape ${n + 1} sur ${V.legs.length} : ${esc(V.legs[n].nom)}` : esc(V.legs[n].nom), but = (V, n) => esc(V.legs[n].vers) || (V.mode === "jour" && n < V.legs.length - 1 ? "À destination" : "Arrivée");
+const heureA = (e, s) => { const Q = e.Q; let i = 1; while (i < Q.length - 1 && Q[i][2] < s) i++; const a = Q[i - 1], z = Q[i], f = z[2] > a[2] ? Math.max(0, Math.min(1, (s - a[2]) / (z[2] - a[2]))) : 0; return a[3] + (z[3] - a[3]) * f; };   // heure prévue à s milles
+function position(V, X) {   // « Vous en êtes là »
+  const g = HUD.gps && Date.now() - HUD.gps.t < 12e4 ? HUD.gps : null, ec = g ? avancer(g) : null, s = ou.s, now = g ? Date.now() : ou.t || Date.now(), D = V.legs[0].t0, N = jours(V), fin = X.tot - s < QUAI, L = [];
+  if (g && ec > LOIN) return `<small>Votre position</small><b>À ${mi(ec)} de la route</b><p>Trop loin pour dire où vous en êtes${ou.dep ? `. Dernier point sur la route : ${mi(s)} faits, ${quand(ou.t)}` : ""}.</p>`;
+  if (!g && !ou.t) return `<small>Votre position</small><b>Position GPS inconnue</b><p>Autorisez la position pour savoir où vous en êtes.</p>`;
+  if (s <= .3 && !ou.dep) return `<small>Vous en êtes là</small><b>Au départ</b><p>${mi(X.tot)} à faire${N > 1 ? ` en ${N} jours` : ""}.${D ? ` Départ prévu ${quand(D)}.` : ""}</p>`;
+  let k = X.E.findIndex(e => s < e.s1 - 1e-6); if (k < 0) k = X.E.length - 1; const pause = !fin && V.mode !== "large" && k > 0 && s - X.E[k].s0 < 1e-6, e = X.E[k], j = D ? nJ(ou.dep || D, now) + 1 : 1;
+  const titre = fin ? "Arrivé" : N > 1 ? j > N ? `Jour ${j}, pour ${N} prévus` : `Jour ${j} sur ${N}` : V.mode === "jour" && V.legs.length > 1 && !pause ? etape(V, k) : `${pc(s, X)} % de la route`;
+  if (V.mode === "etapes") L.push(fin ? `Les ${V.legs.length} étapes sont faites.` : pause ? `Étape ${k} terminée${V.legs[k - 1].vers ? `, à ${esc(V.legs[k - 1].vers)}` : ""}.` : etape(V, k)); else if (pause) L.push("Aller terminé."); else if (V.mode === "jour" && N > 1 && !fin && V.legs[k].nom) L.push(V.legs[k].nom);
+  const barre = `<div class="pr-j" role="img" aria-label="${pc(s, X)} % de la route"><i style="width:${pc(s, X)}%"></i></div>`; L.push(barre + `${mi(s)} faits, reste ${mi(Math.max(0, X.tot - s))}${titre.includes("%") ? "" : ` (${pc(s, X)} %)`}.`);
+  if (D && !fin) {
+    const t = heureA(e, s);
+    const bas = pause ? V.legs[k - 1].t1 : t, haut = pause ? e.l.t0 : t, ref = Math.max(bas, Math.min(haut, now)), dt = now - ref, dern = V.legs[V.legs.length - 1].t1;
+    if (pause) L.push(`${V.mode === "etapes" ? `Étape ${k + 1}${e.l.vers ? " jusqu'à " + esc(e.l.vers) : ""}` : "Retour"} : départ prévu ${quand(e.l.t0)}.`); else { const arr = V.mode === "large" ? dern : e.l.t1, reste = V.mode === "large" ? X.tot - s : e.s1 - s; L.push(`${V.mode === "large" ? "Arrivée" : but(V, k)} dans ${mi(reste)}, ${quand(now + Math.max(0, arr - t))}.`); }
+    if (Math.abs(dt) < 6e5) L.push("Vous êtes à l'heure prévue."); else L.push(`<span class="${dt > 0 ? "pr-r" : ""}">${dt > 0 ? duree(dt) + " de retard" : duree(-dt) + " d'avance"} sur l'horaire prévu.</span>${dt > 6 * H ? " Le vent a pu changer : refaites le calcul." : ""}`);
+    if (V.mode !== "large" && k < V.legs.length - 1) L.push(`Fin prévue ${quand(dt > 0 && nJ(ref, now) > 0 ? dern + nJ(ref, now) * 864e5 : dern)}.`);
+  } else if (!fin && g) { const v = g.sog == null || isNaN(g.sog) ? 0 : g.sog * 1.94384; if (v > .5) L.push(`Arrivée ${quand(Date.now() + (X.tot - s) / v * H)} à votre vitesse actuelle.`); }
+  if (g && ec > 1) L.push(`Vous êtes à ${mi(ec)} de la ligne prévue.`); return `<small>${g ? "Vous en êtes là" : `Sans GPS, dernier point ${quand(ou.t)}`}</small><b>${titre}</b>${L.map(x => `<p>${x}</p>`).join("")}`.replace(/<p>(<div class="pr-j".*?<\/div>)/, "$1<p>");
+}
+function touche(V, X, ll, z) {   // le point touché ; z : son bord, quand il est connu, pour ne pas confondre l'aller et le retour
+  const b = situer(X, [ll.lat, ll.lng], (s, t) => z && t != null && (t < z.t0 - 1e3 || t > z.t1 + 1e3) ? 1e3 : 0); if (!b) return ""; const N = jours(V), D = V.legs[0].t0, n = b.e.n, on = suivie(V) && (ou.dep || ou.s > .3), et = V.mode === "etapes" ? `étape ${n + 1}${on ? "" : " sur " + V.legs.length}` : "", a = b.s - (on ? ou.s : 0);
+  const quoi = N > 1 ? `Jour ${nJ(D, b.t) + 1}${on ? "" : " sur " + N}${et ? ", " + et : ""}` : on ? "" : `${pc(b.s, X)} % de la route`, memeE = on && b.t != null && (V.mode === "large" || b.e.s1 > ou.s && b.e.s0 < ou.s), passe = b.t == null || on && a < .1 ? "" : `passage ${memeE ? "" : "prévu "}${quand(memeE ? (ou.t || Date.now()) + b.t - heureA(X.E.find(e => ou.s < e.s1 - 1e-6) || b.e, ou.s) : b.t)}`, maj = x => x ? x[0].toUpperCase() + x.slice(1) : x;
+  if (on) return `<p class="pr-p"><small>Le point touché</small>${maj([quoi, passe, Math.abs(a) < .1 ? "là où vous êtes" : mi(Math.abs(a)) + (a > 0 ? " devant vous" : " derrière vous")].filter(Boolean).join(", "))}.</p>`;
+  return `<small>Le point touché</small><b>${quoi}</b>${V.mode === "etapes" && V.legs[n].nom ? `<p>${esc(V.legs[n].nom)}</p>` : ""}<p>${mi(b.s)} depuis le départ, reste ${mi(X.tot - b.s)}.</p>${passe ? `<p>${maj(passe)}.</p>` : ""}`;
+}
+function tete(ll, z, seul) {   // z : bord touché
+  try { const V0 = montree(); if (!V0 || !ll) return ""; const on = suivie(V0), V = on ? rafraichir() : V0, X = piste(V), h = on ? position(V, X) : ""; const p = touche(V, X, ll, z); return `<div class="pr${seul ? " seul" : ""}">${h}${on && p && !p.startsWith("<p") ? `<div class="pr-p">${p}</div>` : p}</div>`; } catch (e) { DEV.log.unshift({ t:Date.now(), m:"progression : " + (e.message || e), w:"" }); return ""; }
+}
+const haut = () => { const h = document.getElementById("hud"), m = map.getContainer().getBoundingClientRect(); return Math.max(0, (h && h.offsetHeight ? h.getBoundingClientRect().bottom : 0) - m.top) + 10; };
+function ouvrir(ll) { const h = tete(ll, null, true); if (h) L.popup({ minWidth:220, maxWidth:270, autoPanPaddingTopLeft:[10, haut()], autoPanPaddingBottomRight:[10, 10] }).setLatLng(ll).setContent(h).openOn(map); }
+function montrer() {   // depuis l'accueil : la carte se place là où en est le bateau sur sa route
+  if (!P) return; if (vu !== ROUTE_INFO.pts && !suivie(vivant())) redessiner(); const X = piste(P), e = X.E.find(e => ou.s <= e.s1) || X.E[X.E.length - 1], q = e.Q.find(q => q[2] >= ou.s - 1e-6) || e.Q[e.Q.length - 1], ll = L.latLng(q[0], q[1]);
+  hudGps(); if (NAV.on) navLibre(); setTimeout(() => { map.stop(); map.invalidateSize({ pan:false }); map.setView(ll, Math.max(11, map.getZoom()), { animate:false }); ouvrir(ll); }, 260);
+}
+
+// ---------- rendre touchable ce qui ne l'est pas déjà : route simple, étapes sans prévision, route manuelle en navigation ----------
+function toucher() {
+  if (bandes) { map.removeLayer(bandes); bandes = null; } if (!map) return; const Z = [], A = ROUTE_INFO.pts, tr = typeof RV !== "undefined" && RV ? RV.trace : null, V = A ? montree() : null, clic = e => { L.DomEvent.stop(e); ouvrir(e.latlng); };
+  if (V && V.mode === "simple" || A && !tr && !V) { Z.push(A); routeLayers.forEach(l => { if (l instanceof L.Polyline && !l.prog) { l.prog = true; l.on("click", clic); } }); }
+  else if (V) { const S = window.SORTIE && SORTIE.S, G = S && S.gt, sel = V !== P && G ? G.sel : vu === A && V === P ? P.sel : null; V.legs.forEach((l, i) => { if (!l.R && (sel == null || sel === i)) Z.push(l.pts); }); }
+  else if (NAV.on && MANUAL.pts.length > 1) { Z.push(MANUAL.pts); if (manualLine && !manualLine.prog) { manualLine.prog = true; manualLine.on("click", e => { if (NAV.on) clic(e); }); } }
+  if (Z.length) { bandes = L.layerGroup(Z.map(p => L.polyline(p, { color:"#fff", weight:22, opacity:0 }).on("click", clic))).addTo(map); bandes.eachLayer(l => l.bringToBack()); }
+}
+let attend = 0; const bientot = () => { clearTimeout(attend); attend = setTimeout(toucher, 0); };
+{ const _c = clearAutoRoute; clearAutoRoute = function () { _c.apply(this, arguments); bientot(); }; }
+{ const _m = redrawManualRoute; redrawManualRoute = function () { _m.apply(this, arguments); bientot(); }; }
+{ const _e = clearAllRoutes; clearAllRoutes = function () { const V = montree(); if (suivie(V)) oublier(); _e.apply(this, arguments); }; }
+{ const _n = navMode; navMode = function (on) { if (on) { debut(); if (vu && vu === ROUTE_INFO.pts && P.mode === "etapes") redessiner(encours()); } const r = _n.apply(this, arguments); bientot(); return r; }; }
+{ const _h = hudFix; hudFix = function () { _h.apply(this, arguments); if (P && ou && HUD.gps) try { avancer(HUD.gps); } catch (e) {} }; }
+
+// ---------- réouverture de l'appli : la route suivie revient sur la carte ----------
+const encours = () => { const X = piste(P), k = X.E.findIndex(e => ou.s < e.s1 - 1e-6); return k < 0 ? X.E.length - 1 : k; };
+function redessiner(sel) {   // sel : une seule étape (celle du jour, en navigation), sinon tout le voyage
+  P.sel = sel == null ? null : sel; const V = P, legs = sel == null ? V.legs : [V.legs[sel]], plein = R => Object.assign({ notes:new Set(), vir:0, fonds:null, pts:[].concat(...R.bords.map((z, i) => i ? z.pts.slice(1) : z.pts)) }, R);
+  if (V.mode === "simple") { const p = V.legs[0].pts; drawAutoRoute({ pts:p, dist:Math.round(routeDistNM(p)), ok:true }); ROUTE_INFO.dist = Math.round(routeDistNM(p)); }
+  else if (V.mode === "jour") RV.dessine(plein(V.legs[0].R), V.legs[1] ? plein(V.legs[1].R) : null, V.legs[1] && encours() ? "re" : "al");
+  else { const F = legs.map(l => Object.assign({}, l, { R:l.R ? plein(l.R) : null })), A = TC.assemble(F, V.mode === "etapes" ? l => `Étape ${V.legs.findIndex(x => x.t0 === l.t0) + 1} : ${l.nom}` : null);
+    if (A.rien) { clearAutoRoute(); ROUTE_INFO.pts = A.pts; } else RV.dessine(A); ROUTE_INFO.dist = Math.round(legs.reduce((a, l) => a + (l.R ? l.R.d : routeDistNM(l.pts)), 0));
+    for (const q of A.prev) routeLayers.push(L.polyline(q, { color:"#5E7A8C", weight:3.5, opacity:.95, dashArray:"3 8", interactive:false }).addTo(map)); updateClearBtn(); }
+  if (V.mode !== "jour") vu = ROUTE_INFO.pts; hudRender(); bientot();
+}
+function reprendre() {
+  if (!P || !ou) return; const z = P.legs[P.legs.length - 1].t1, X = piste(P), fini = X.tot - ou.s < QUAI; if (fini || Date.now() > Math.max(z || 0, ou.t || 0, P.legs[0].t0 || 0) + 4 * 864e5) return oublier();   // voyage terminé, ou abandonné depuis 4 jours
+  if (routePts()) return; redessiner();
+}
+// Fiche ouverte en navigation : la carte cesse de suivre le bateau, sinon la fiche sortirait de l'écran. Elle reprend à la fermeture, sauf si on a déplacé la carte.
+let pause = false;
+const surFiche = e => !!(e.popup.getElement() && e.popup.getElement().querySelector(".pr, .bo-fi"));
+const recaler = p => {   // la fiche entière reste visible sous le bandeau du haut
+  const e = p.getElement(); if (!e || !map.hasLayer(p)) return; const q = e.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect(), y = q.top - m.top - haut(); if (y < -1) map.panBy([0, Math.round(y)], { animate:false });
+};
+map.on("popupopen", e => { if (surFiche(e)) { document.body.classList.add("fiche-bord"); setTimeout(() => recaler(e.popup), 380); const d = e.popup.getElement().querySelector(".pr-d"); if (d) d.addEventListener("toggle", () => recaler(e.popup)); } });
+map.on("popupopen", e => { if (NAV.on && NAV.follow && surFiche(e)) { pause = true; NAV.follow = false; } });
+map.on("popupclose", () => { document.body.classList.remove("fiche-bord"); if (pause) { pause = false; if (NAV.on && $("#navRecenter").hidden) { NAV.follow = true; navBoat(); } } });
+setTimeout(() => { try { reprendre(); } catch (e) { DEV.log.unshift({ t:Date.now(), m:"route suivie illisible : " + (e.message || e), w:"" }); oublier(); } }, 500);
+return { tete, ouvrir, montrer, oublier, get enRoute() { try { return !!P && suivie(montree()); } catch (e) { return false; } }, get P() { return P; }, get ou() { return ou; }, montree, piste, reprendre };
+})() : null;
+</script>
+<!-- ======================= OÙ J'EN SUIS : fin ======================= -->
 <script>if (ACCUEIL) ACCUEIL.demarrer();</script><!-- à garder en dernier : l'appli s'ouvre toujours sur l'accueil -->
 </body>
 </html>
