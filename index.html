@@ -3385,7 +3385,9 @@ async function bathyFetchNet(S, W, N, E, maxPx) {
   for (let i = 0; i < v.length; i++) { const x = ras[i]; v[i] = (x === null || x !== x || (nd !== null && x === nd) || Math.abs(x) > 1e5) ? NaN : x; }
   return { v, w, h, W:bx0, S:by0, E:bx1, N:by1, dx:(bx1 - bx0) / w, dy:(by1 - by0) / h };
 }
-function gSample(g, lat, lon) {   // interpolation bilinéaire (voisin le plus proche si une maille manque)
+function gSample(g, lat, lon) {
+  if (g.parts) { for (const q of g.parts) if (lat >= q.S && lat <= q.N && lon >= q.W && lon <= q.E) { const v = gSample(q, lat, lon); if (v != null) return v; } return null; }   // grande zone, en plusieurs morceaux
+    // interpolation bilinéaire (voisin le plus proche si une maille manque)
   const fx = (lon - g.W) / g.dx - 0.5, fy = (g.N - lat) / g.dy - 0.5, i0 = Math.floor(fx), j0 = Math.floor(fy), tx = fx - i0, ty = fy - j0;
   const at = (i, j) => (i < 0 || j < 0 || i >= g.w || j >= g.h) ? NaN : g.v[j * g.w + i];
   const a = at(i0, j0), b = at(i0 + 1, j0), c = at(i0, j0 + 1), d = at(i0 + 1, j0 + 1);
@@ -3843,6 +3845,12 @@ const AUTO = AUTO_ACTIF ? (() => {
   const dans = p => !!AZ && p[0] > AZ.box[0] && p[0] < AZ.box[2] && p[1] > AZ.box[1] && p[1] < AZ.box[3];
   const vaste = (P, k) => { let s = 90, w = 180, n = -90, e = -180; for (const p of P) { s = Math.min(s, p[0]); n = Math.max(n, p[0]); w = Math.min(w, p[1]); e = Math.max(e, p[1]); } const c = Math.cos((s + n) / 2 * Math.PI / 180), m = Math.max(.15, Math.max(n - s, (e - w) * c) * .3) * k; return [Math.max(-78, s - m), w - m / c, Math.min(80, n + m), e + m / c]; };
   const contient = (A, B) => A[0] <= B[0] + 1e-9 && A[1] <= B[1] + 1e-9 && A[2] >= B[2] - 1e-9 && A[3] >= B[3] - 1e-9;
+  // profondeurs de la zone ; le serveur EMODnet refuse les très grandes zones : on les demande par morceaux
+  async function sonder(s, w, n, e) {
+    const a = Math.ceil((n - s) / 3.6), b = Math.ceil((e - w) / 5.4); if (a * b === 1) return bathyFetchGrid(s, w, n, e, 900);
+    const L = []; for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) L.push([s + (n - s) * i / a, w + (e - w) * j / b, s + (n - s) * (i + 1) / a, w + (e - w) * (j + 1) / b]); const parts = []; let k = 0;
+    await Promise.all([0, 1, 2].map(async () => { while (k < L.length) { const q = L[k++], g = await bathyFetchGrid(...q, 500).catch(() => null); if (g) parts.push(g); } })); return parts.length ? { parts } : null;
+  }
   let encours = 0;
   // construit la grille de la zone ; false si la côte n'a pas pu être chargée en entier
   async function construire(box) {
@@ -3850,7 +3858,7 @@ const AUTO = AUTO_ACTIF ? (() => {
     const G = { dLat, dLon, minLat:s, maxLat:n, minLon:w, maxLon:e }, nx = Math.round((e - w) / dLon), ny = Math.round((n - s) / dLat), z = Math.min(12, Math.max(6, Math.ceil(Math.log2(720 / 256 / dLon))));
     const [X0, Y0] = llPx(n, w, z), [X1, Y1] = llPx(s, e, z), T = []; for (let x = Math.floor(X0 / 256); x <= Math.floor(X1 / 256); x++) for (let y = Math.floor(Y0 / 256); y <= Math.floor(Y1 / 256); y++) T.push([x, y]);
     const g = new Uint8Array(nx * ny), fin = Date.now() + COTE_MS; let k = 0, rate = 0;
-    const fonds = Promise.race([bathyFetchGrid(s, w, n, e, 900).catch(() => null), new Promise(ok => setTimeout(() => ok(null), 15000))]);
+    const fonds = Promise.race([sonder(s, w, n, e).catch(() => null), new Promise(ok => setTimeout(() => ok(null), 15000))]);
     await Promise.all(Array.from({ length:COTE_N }, async () => { while (k < T.length && !rate) {
       const [x, y] = T[k++], reste = fin - Date.now(), m = reste > 0 ? await Promise.race([ofmMask(z, x, y).catch(() => null), new Promise(ok => setTimeout(() => ok(null), reste))]) : null; if (!m) { rate++; return; } ofmGarder(z, x, y);
       const cx = new Int32Array(256), cy = new Int32Array(256); for (let i = 0; i < 256; i++) { const [la, lo] = pxLL(x * 256 + i + .5, y * 256 + i + .5, z); cx[i] = Math.floor((lo - w) / dLon); cy[i] = Math.floor((la - s) / dLat); }
@@ -3889,24 +3897,22 @@ const AUTO = AUTO_ACTIF ? (() => {
     if (!auto) { const fin = typeof FIN !== "undefined" && FIN && pts.every(p => FIN.dans(p)); return { n:mal && !fin ? 1 : fin ? 3 : 2, t:mal && !fin ? "moyenne" : fin ? "élevée" : "bonne", d:fin ? "fonds du Shom et balisage officiel" : "zone préparée" + (mal ? ", mais balises non chargées" : "") }; }
     let n = 0, lu = 0, haut = null, d = 0; const L = routeDistNM(pts); for (let i = 1; i < pts.length; i++) { const l = distNM(pts[i - 1], pts[i]), m = Math.max(1, Math.ceil(l / .06)); for (let j = 0; j < m; j++) { const x = d + l * j / m; if (x < .4 || L - x < .4) continue; n++; const p = [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * j / m, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * j / m], v = AZ.F ? gSample(AZ.F, p[0], p[1]) : null; if (v != null) { lu++; if (haut == null || v > haut) haut = v; } } d += l; }
     const sans = n && lu < n * .9, bas = haut != null && haut > -(BATHY.draft + 1), D = ["côte chargée automatiquement, zone non vérifiée à la main"]; if (sans) D.push(lu ? "profondeurs inconnues sur une partie du trajet" : "aucune donnée de profondeur : hauts-fonds non évités"); if (bas) D.push("passage peu profond possible sur le trajet"); if (mal) D.push("balises non chargées"); else if (Array.isArray(bal) && !bal.length) D.push("aucune balise connue sur le trajet"); if (!mareeSure(pts[0])) D.push("marée non prise en compte ici, calcul à basse mer");
-    const faible = sans || mal || bas; return { n:faible ? 0 : 1, t:faible ? "faible" : "moyenne", d:D.join(", "), auto:true };
+    const faible = sans || mal; return { n:faible ? 0 : 1, t:faible ? "faible" : "moyenne", d:D.join(", "), auto:true };
   }
   const mareeSure = p => mediterranee(p[0], p[1]) || !!tideNear(p[0], p[1]);
   const COULF = ["#B3412F", "#8A5A00", "#1E7A4C", "#1E7A4C"];
   const phrase = f => f ? `<span style="color:${COULF[f.n]}"><b>Fiabilité ${f.t}</b></span> : ${esc(f.d)}.${f.auto ? " Contrôlez la route sur une carte marine officielle." : ""}` : "";
 
   // ---------- lieux hors de la liste : annuaire GeoNames (Open-Meteo), puis port de plaisance le plus proche ----------
-  const nrm = t => psxNorm(t).replace(/^(l |le |la |les |ile (de |d |du |des )?|port (de |d |du )?)+/, ""), VUS = new Map();
+  const nrm = t => psxNorm(t).replace(/^(l |le |la |les |ile (de |d |du |des )?|isla (de )?|illa (de |d )?|isola (di |d )?|port (de |d |du )?)+/, ""), VUS = new Map();
   async function annuaire(nom) {
     const k = nrm(nom); if (k.length < 3) return []; if (VUS.has(k)) return VUS.get(k);
-    const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=10&language=fr&name=" + encodeURIComponent(String(nom).trim().slice(0, 60)), AbortSignal.timeout ? { signal:AbortSignal.timeout(8000) } : undefined); if (!r.ok) throw new Error("annuaire " + r.status);
-    const L = ((await r.json()).results || []).filter(x => /^(PPL|ISL|PRT|HBR|MAR|BAY|COVE|BCH|CAPE|PT|ANCH|LGN|STRT)/.test(x.feature_code || "")).map(x => ({ nom:x.name, pays:x.country || "", lat:x.latitude, lon:x.longitude, ile:/^ISL/.test(x.feature_code), pop:x.population || 0, exact:nrm(x.name) === k })); VUS.set(k, L); return L;
+    const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=60&language=fr&name=" + encodeURIComponent(String(nom).trim().slice(0, 60)), AbortSignal.timeout ? { signal:AbortSignal.timeout(8000) } : undefined); if (!r.ok) throw new Error("annuaire " + r.status);
+    const L = ((await r.json()).results || []).filter(x => /^(PPL|ISL|PRT|HBR|MAR|BAY|COVE|BCH|CAPE|PT|ANCH|LGN|STRT)/.test(x.feature_code || "")).map(x => ({ nom:x.name, pays:x.country || "", lat:x.latitude, lon:x.longitude, ile:/^ISL/.test(x.feature_code), pop:x.population || 0, exact:nrm(x.name) === k ? 0 : nrm(x.name).startsWith(k + " ") ? 30 : 150 })).filter(x => x.exact < 100 || x.ile || x.pop > 1000); VUS.set(k, L); return L;
   }
-  // le lieu le plus vraisemblable : même nom, et le plus proche du repère s'il y en a un
-  async function trouver(nom, repere, ile) {
-    const L = (await annuaire(nom)).filter(x => x.exact && (!ile || x.ile)); if (!L.length) return null; const d = x => repere ? distNM([x.lat, x.lon], repere) : 0;
-    return L.slice().sort((x, y) => repere ? d(x) - d(y) - (Math.log10(x.pop + 1) - Math.log10(y.pop + 1)) * 40 : y.pop - x.pop)[0];
-  }
+  // du plus vraisemblable au moins vraisemblable : même nom, près du repère, lieu important
+  const classer = (L, repere) => { const n = x => x.exact + (repere ? Math.min(3000, distNM([x.lat, x.lon], repere)) : 0) - Math.log10(x.pop + 1) * (repere ? 40 : 100) - (x.ile ? 60 : 0); return L.slice().sort((x, y) => n(x) - n(y)); };
+  const trouver = async (nom, repere, ile) => classer((await annuaire(nom)).filter(x => !ile || x.ile), repere)[0] || null;
   function mvtPorts(buf, z, x, y) {   // ports de plaisance de la couche « poi » d'une tuile
     const b = new Uint8Array(buf), out = [], td = new TextDecoder(); let pos = 0;
     const vi = () => { let r = 0, s = 0, c; do { c = b[pos++]; r += (c & 127) * 2 ** s; s += 7; } while (c & 128 && pos < b.length); return r; }, saut = w => { if (w === 0) vi(); else if (w === 1) pos += 8; else if (w === 2) { const l = vi(); pos += l; } else if (w === 5) pos += 4; else pos = b.length; }, zz = n => n % 2 ? -(n + 1) / 2 : n / 2;
@@ -3941,7 +3947,7 @@ const AUTO = AUTO_ACTIF ? (() => {
     }
     return null;
   }
-  return { besoin, zone, chemin, pret, dans, prepare, fiabilite, phrase, annuaire, trouver, ports, caler, anneau, mvtPorts, MANQUE };
+  return { besoin, zone, chemin, pret, dans, prepare, fiabilite, phrase, annuaire, classer, trouver, ports, caler, anneau, mvtPorts, MANQUE };
 })() : null;
 function setBase(k) {
   if (!BASEL) return;
@@ -6279,7 +6285,7 @@ function derouler(F, b, S, t0) {   // horaires et détail, bord par bord
 }
 // ---------- hauts-fonds et balises ----------
 async function hautsFonds(pts, te) {   // mailles peu profondes et leur eau au zéro des cartes ; la marée est ajoutée ensuite, selon l'heure
-  let S = 90, N = -90, W = 180, E = -180; for (const p of pts) { S = Math.min(S, p[0]); N = Math.max(N, p[0]); W = Math.min(W, p[1]); E = Math.max(E, p[1]); } const L = routeDistNM(pts), m = Math.min(.15, .02 + L * .3 / 60); S -= m; N += m; W -= m * 1.4; E += m * 1.4; const g = await bathyFetchGrid(S, W, N, E, 700), out = []; pickGrid([pts[0], pts[pts.length - 1]]); landGrid();
+  let S = 90, N = -90, W = 180, E = -180; for (const p of pts) { S = Math.min(S, p[0]); N = Math.max(N, p[0]); W = Math.min(W, p[1]); E = Math.max(E, p[1]); } const L = routeDistNM(pts), m = Math.min(.15, .02 + L * .3 / 60); S -= m; N += m; W -= m * 1.4; E += m * 1.4; const g = AZ && AZ.on && AZ.F && AZ.F.parts && pts.every(AUTO.dans) ? AZ.F : await bathyFetchGrid(S, W, N, E, 700), out = []; pickGrid([pts[0], pts[pts.length - 1]]); landGrid();
   const [x0, y0] = cellOf([S, W]), [x1, y1] = cellOf([N, E]); let lu = 0; for (let x = Math.max(0, x0); x <= Math.min(NX - 1, x1); x++) for (let y = Math.max(0, y0); y <= Math.min(NY - 1, y1); y++) { const c = cellCenter(x, y), v0 = gSample(g, c[0], c[1]); if (v0 == null) continue; lu++; let v = v0; for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const w = gSample(g, c[0] + i * GRID.dLat * .8, c[1] + k * GRID.dLon * .8); if (w != null && w > v) v = w; } if (v > -(te + 1)) out.push([x * NY + y, -v]); } return lu ? out : null;
 }
 function mursBalises(marks, pts, set) {   // cardinales et dangers isolés partout ; latérales près de la route
@@ -7469,7 +7475,7 @@ function choisir(k) {   // un seul critère à la fois
 }
 function chercher(i) { const q = psxNorm(i.value), k = i.dataset.l, L = q.length < 2 ? [] : LIEUX.filter(l => [psxNorm(l.name), ...l.autres].some(n => n.includes(q))).slice(0, 5).concat(SPOTS_AZ).filter(s => (!s.osm || s.kind === "port" || q.length > 3) && psxNorm(s.name).includes(q)).sort((a, b) => !!a.osm - !!b.osm).slice(0, 12); const I = k === "dest" && q.length > 1 ? ILES.filter(i => psxNorm(nomTour(i)).includes(q)).slice(0, 4) : []; $("#soLs").innerHTML = `<div class="so-o">${I.map(i => `<button data-k="dest" data-v='${esc(JSON.stringify("tour:" + i.nom))}'><span>${esc(nomTour(i))}</span></button>`).join("")}${L.map(s => `<button data-k="${k}" data-v='${esc(JSON.stringify(s.id))}'><span>${esc(court(s))}</span></button>`).join("") || (q.length < 2 || I.length ? "" : `<p>${AUTO && q.length > 2 ? "Je cherche plus loin…" : "Aucun lieu trouvé."}</p>`)}</div>`; if (AUTO && q.length > 2) plusLoin(i, k, L.length + I.length); }
 let LOINT = null; function plusLoin(i, k, deja) {   // recherche dans l'annuaire mondial, une fois la frappe finie
-  clearTimeout(LOINT); const v = i.value; LOINT = setTimeout(async () => { let A = [], ko = false; try { A = await AUTO.annuaire(v); } catch (e) { ko = true; } const h = $("#soLs"); if (!h || i.value !== v || !i.isConnected) return; const n = SPOTS_AZ.length; A = A.filter(x => !SPOTS.some(s => !s.osm && psxNorm(s.name) === psxNorm(x.nom) && distNM([s.lat, s.lon], [x.lat, x.lon]) < 6)).slice(0, 6); const o = h.querySelector(".so-o"); if (!o) return;
+  clearTimeout(LOINT); const v = i.value; LOINT = setTimeout(async () => { let A = [], ko = false; try { A = await AUTO.annuaire(v); } catch (e) { ko = true; } const h = $("#soLs"); if (!h || i.value !== v || !i.isConnected) return; A = A.filter(x => !SPOTS.some(s => !s.osm && psxNorm(s.name) === psxNorm(x.nom) && distNM([s.lat, s.lon], [x.lat, x.lon]) < 6)); const D = rspot(S.p && (S.p.dep || S.p.dest)) || S.hab, c = map.getCenter(); A = AUTO.classer(A, D ? [D.lat, D.lon] : [c.lat, c.lng]).slice(0, 6); const o = h.querySelector(".so-o"); if (!o) return;
     if (!A.length) { if (!deja) o.innerHTML = `<p>${ko ? "Recherche impossible sans réseau." : "Aucun lieu trouvé."}</p>`; return; } if (!deja) o.innerHTML = ""; o.insertAdjacentHTML("beforeend", A.map(x => (x.ile && k === "dest" ? `<button data-loin="${esc(JSON.stringify(x))}" data-lk="tour"><span>${esc(nomTour({ nom:x.nom, auto:true }))}</span><small>${esc(x.pays)}</small></button>` : "") + `<button data-loin="${esc(JSON.stringify(x))}" data-lk="${k}"><span>${esc(x.nom)}</span><small>${esc(x.pays)}</small></button>`).join("")); }, 450);
 }
 async function choisirLoin(d) { const x = JSON.parse(d.loin); if (d.lk === "tour") return change({ tour:ajouteIle(x).nom, dest:null, nuit:false }); const tok = ++S.tok; attente("Je cherche le port le plus proche…"); const c = await AUTO.caler(x).catch(() => null); if (tok !== S.tok) return; const id = c ? c.id : "geo:" + x.lat.toFixed(5) + "," + x.lon.toFixed(5) + ":" + x.nom; change(d.lk === "dep" ? { dep:id } : { dest:id, tour:null }); }
