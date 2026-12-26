@@ -1442,7 +1442,7 @@ let AZ = null, PLAT = null;   // zone chargée à la demande (bloc « CÔTES AUT
 function setGrid(m) {
   if (GLOCK || m === GMODE) return;
   GSTORE[GMODE] = { GRID, NX, NY, LAND, LANDG, MAINSEA, NEARD, EDGES };
-  GMODE = m; PLAT = m === "auto" ? AZ.plat : null;
+  GMODE = m; PLAT = typeof FONDS !== "undefined" && FONDS ? FONDS.couche(m) : m === "auto" ? AZ.plat : null;
   const st = GSTORE[m];
   if (st) { GRID = st.GRID; NX = st.NX; NY = st.NY; LAND = st.LAND; LANDG = st.LANDG; MAINSEA = st.MAINSEA; NEARD = st.NEARD; EDGES = st.EDGES; }
   else if (m === "auto") { GRID = AZ.G; LAND = []; NX = Math.round((GRID.maxLon - GRID.minLon) / GRID.dLon); NY = Math.round((GRID.maxLat - GRID.minLat) / GRID.dLat); LANDG = MAINSEA = NEARD = EDGES = null; }
@@ -1551,7 +1551,7 @@ function lineClear(a, b, strict) {
   const g = landGrid(), n = Math.max(2, Math.ceil(distNM(a, b) / 0.03));   // un point tous les ~55 m : aucune cellule terre ne peut être sautée
   for (let i = 0; i <= n; i++) {
     const cx = Math.floor((a[1] + (b[1] - a[1]) * i / n - GRID.minLon) / GRID.dLon), cy = Math.floor((a[0] + (b[0] - a[0]) * i / n - GRID.minLat) / GRID.dLat);
-    if (cx < 0 || cx >= NX || cy < 0 || cy >= NY || g[cx * NY + cy] || (MPEN && MPEN.has(cx * NY + cy)) || (strict && (NEARD[cx * NY + cy] <= strict || (PLAT && PLAT[cx * NY + cy])))) return false;
+    if (cx < 0 || cx >= NX || cy < 0 || cy >= NY || g[cx * NY + cy] || (MPEN && MPEN.has(cx * NY + cy)) || (strict && NEARD[cx * NY + cy] <= strict)) return false;
   }
   return true;
 }
@@ -1605,7 +1605,7 @@ function astarPath(start, end) {
       const v = x * NY + y;
       if (g[v] || done[v]) continue;
       if (dx !== 0 && dy !== 0 && (g[(ux+dx)*NY+uy] || g[ux*NY+(uy+dy)])) continue; // pas de coupe de coin par la terre
-      const d = dist[u] + distNM(up, cellCenter(x, y)) * (NEARD[v] <= 2 ? 4 : NEARD[v] <= 4 ? 2 : NEARD[v] <= 6 ? 1.3 : 1) * (PLAT && PLAT[v] ? 6 : 1) * (MPEN && MPEN.has(v) ? 40 : 1);   // côté interdit d'une balise : très pénalisé // forte préférence pour l'eau libre (>330 m de la côte)
+      const d = dist[u] + distNM(up, cellCenter(x, y)) * (NEARD[v] <= 2 ? 4 : NEARD[v] <= 4 ? 2 : NEARD[v] <= 6 ? 1.3 : 1) * (PLAT ? CHER[PLAT[v]] : 1) * (MPEN && MPEN.has(v) ? 40 : 1);   // côté interdit d'une balise : très pénalisé // forte préférence pour l'eau libre (>330 m de la côte)
       if (d < dist[v]) {
         dist[v] = d; prev[v] = u;
         const fv = d + hEst(x, y);
@@ -1622,26 +1622,35 @@ function astarPath(start, end) {
 // vrai si le tracé entre i et j traverse une zone étroite (< ~330 m d'eau libre) : seul cas où l'on accepte de coller à la côte
 function narrowSpan(pts, i, j) { for (let k = i; k < j; k++) if (!lineClear(pts[k], pts[k+1], 2)) return true; return false; }
 function smoothPass(pts, lv) {
-  const out = [pts[0]]; let i = 0;
+  const out = [pts[0]], eau = [0]; let i = 0; for (let k = 1; k < pts.length; k++) eau.push(eau[k - 1] + surcout(pts[k - 1], pts[k]));
   while (i < pts.length - 1) {
     let lo = i + 1, hi = pts.length - 1, best = i + 1;
-    while (lo <= hi) { const mid = (lo + hi) >> 1; if ((lv > 0 || (distNM(pts[i], pts[mid]) < 3 && narrowSpan(pts, i, mid))) && lineClear(pts[i], pts[mid], lv) && !segHitsLand(pts[i], pts[mid])) { best = mid; lo = mid + 1; } else hi = mid - 1; }
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if ((lv > 0 || (distNM(pts[i], pts[mid]) < 3 && narrowSpan(pts, i, mid))) && lineClear(pts[i], pts[mid], lv) && surcout(pts[i], pts[mid]) <= (eau[mid] - eau[i]) * 1.02 + 1e-9 && !segHitsLand(pts[i], pts[mid])) { best = mid; lo = mid + 1; } else hi = mid - 1; }
     out.push(pts[best]); i = best;
   }
   return out;
 }
 // 1re passe : garde ~500 m d'eau libre autour de la côte ; 2e passe : simplifie les zones étroites (rivières, ports)
 function smoothPath(pts) { return smoothPass(smoothPass(smoothPass(pts, 3), 1), 0); }
+// eaux peu profondes : 0 assez d'eau à marée basse, 1 au ras d'un haut-fond, 2 trop peu d'eau pour le bateau à marée basse, 3 découvre.
+// Un détour vaut presque toujours mieux : on ne traverse un haut-fond que s'il n'y a pas d'autre chemin (entrée de port, rivière), et la route le dit.
+const CHER = [1, 2.5, 40, 150];
+function surcout(a, b) {   // milles comptés en plus pour les hauts-fonds sur une ligne droite ; 0 : assez d'eau partout
+  if (!PLAT) return 0; const D = distNM(a, b), n = Math.max(1, Math.ceil(D / .03)); let c = 0;
+  for (let i = 0; i <= n; i++) { const x = Math.floor((a[1] + (b[1] - a[1]) * i / n - GRID.minLon) / GRID.dLon), y = Math.floor((a[0] + (b[0] - a[0]) * i / n - GRID.minLat) / GRID.dLat); if (x >= 0 && x < NX && y >= 0 && y < NY) { const q = PLAT[x * NY + y]; if (q > 1) c += CHER[q]; } }
+  return c * D / (n + 1);
+}
+const surcoutRoute = P => { let c = 0; if (PLAT) for (let i = 1; i < P.length; i++) c += surcout(P[i - 1], P[i]); return c; };
 let MPEN = null;   // cellules du « mauvais côté » des balises (routage auto, temporaire)
 const SEA_FAIL = { pts: null, dist: null, ok: false, fail: true };
 function shortestSeaPath(start, end) {
   GLOCK = false; pickGrid([start, end]); GLOCK = true;   // une seule grille pour tout le calcul
-  try { return shortestSeaPath0(start, end); } finally { GLOCK = false; }
+  try { const p = shortestSeaPath0(start, end); return p.fail || !FONDS ? p : Object.assign(p, { ver:FONDS.ver }); } finally { GLOCK = false; }   // ver : fonds connus au moment du calcul
 }
 function shortestSeaPath0(start, end) {
   const S = seaSnap(start), E = seaSnap(end); if (!S || !E) return SEA_FAIL;
   let pts;
-  if (lineClear(S.p, E.p) && (!PLAT || lineClear(S.p, E.p, 1))) pts = [S.p, E.p];
+  if (lineClear(S.p, E.p) && (!PLAT || (GMODE !== "auto" || lineClear(S.p, E.p, 1)) && !surcout(S.p, E.p))) pts = [S.p, E.p];
   else {
     const raw = astarPath(S.p, E.p); if (!raw) return SEA_FAIL;
     pts = smoothPath([S.p].concat(raw, [E.p]));
@@ -2097,7 +2106,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.26x";
+const APP_VERSION = "2026.12.26y";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -3384,7 +3393,7 @@ async function bathyFetchGrid(S, W, N, E, maxPx) {
 async function bathyFetchNet(S, W, N, E, maxPx) {
   const GT = await loadGeoTiff(), nat = 1 / 960;                          // maille native : 1/16 de minute d'arc
   const k = Math.min(1, maxPx / Math.max((E - W) / nat, (N - S) / nat));  // plus on zoome, plus on s'approche de la maille native
-  const u = `${EMOD_WCS}?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&CoverageId=emodnet__mean&SUBSET=Lat(${S.toFixed(5)},${N.toFixed(5)})&SUBSET=Long(${W.toFixed(5)},${E.toFixed(5)})&FORMAT=image/tiff` + (k < 1 ? `&SCALEFACTOR=${k.toFixed(4)}` : "");
+  const u = `${EMOD_WCS}?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&CoverageId=emodnet__mean&SUBSET=Lat(${S.toFixed(5)},${N.toFixed(5)})&SUBSET=Long(${W.toFixed(5)},${E.toFixed(5)})&FORMAT=image/tiff&compression=DEFLATE` + (k < 1 ? `&SCALEFACTOR=${k.toFixed(4)}` : "");
   const r = await fetch(u, typeof AbortSignal !== "undefined" && AbortSignal.timeout ? { signal:AbortSignal.timeout(25000) } : undefined); if (!r.ok) throw new Error("serveur EMODnet " + r.status);
   const img = await (await GT.fromArrayBuffer(await r.arrayBuffer())).getImage();
   const [bx0, by0, bx1, by1] = img.getBoundingBox(), w = img.getWidth(), h = img.getHeight(), nd = img.getGDALNoData();
@@ -3837,6 +3846,90 @@ async function routeLandHits(pts, skipEndsNM = 0.08, V = verif()) {
   for (const [p, k, o] of Q) { const m = M.get(k); if (m && m[o] && (!hits.length || distNM(hits[hits.length - 1], p) > 0.05)) hits.push(p); }
   return hits.concat(rocksNear(pts));
 }
+// ================== HAUTS-FONDS (toutes les routes, partout) ==================
+// La route évite les fonds où le bateau n'aurait pas assez d'eau à marée basse (tirant d'eau + marge) et ceux qui découvrent.
+// Aucune zone à préparer : les profondeurs EMODnet (mailles de ~115 m, au zéro des cartes) sont chargées en pleine finesse par carrés le long du trajet,
+// reportées sur la grille de routage, puis la route est recalculée jusqu'à ne plus en rencontrer. Dernier contrôle : la route elle-même, point par point.
+const FONDS_ACTIF = true, EAU_SOUS = .7;   // m d'eau gardés sous la quille
+const tirantRoute = () => (typeof RV !== "undefined" && RV && RV.b && +RV.b.te) || BATHY.draft;
+const FONDS = FONDS_ACTIF ? (() => {
+  let ver = 0; const C = .25, BL = new Map(), KO = new Map(), COUCHES = {};   // carrés chargés, carrés refusés (réessayés après une minute), couche peinte pour chaque grille
+  const cle = (la, lo) => Math.floor(la / C) + "," + Math.floor(lo / C), golfe = p => typeof FIN !== "undefined" && FIN && FIN.dans(p);   // golfe du Morbihan : fonds plus précis, traités à part
+  function couche(m) {   // tableau des hauts-fonds de la grille m
+    const te = tirantRoute(); if (m === "auto") { if (!AZ) return null; const c = COUCHES.auto; if (!c || c.p !== AZ.plat) COUCHES.auto = { p:AZ.plat, faits:new Set(), te }; return AZ.plat; }
+    const c = COUCHES[m]; if (c && c.te === te) return c.p; COUCHES[m] = null; return null;
+  }
+  function pose() { const c = COUCHES[GMODE]; if (GMODE !== "auto" && (!c || c.te !== tirantRoute())) COUCHES[GMODE] = { p:new Uint8Array(NX * NY), faits:new Set(), te:tirantRoute() }; if (GMODE === "auto") couche("auto"); PLAT = COUCHES[GMODE].p; return COUCHES[GMODE]; }
+  function brut(la, lo) { const g = BL.get(cle(la, lo)); return g ? gSample(g, la, lo) : null; }   // hauteur du fond (m, négative sous le zéro) ; null : pas chargé ou inconnu
+  function peindre(k) {   // report d'un carré sur la grille : chaque maille prend son point le plus haut
+    const g = BL.get(k), c = pose(); if (!g || c.faits.has(k)) return 0; c.faits.add(k); const [i, j] = k.split(",").map(Number), s = i * C, w = j * C, P = c.p, lim = -(c.te + EAU_SOUS), sale = [];
+    const x0 = Math.max(0, Math.floor((w - GRID.minLon) / GRID.dLon)), x1 = Math.min(NX - 1, Math.floor((w + C - GRID.minLon) / GRID.dLon)), y0 = Math.max(0, Math.floor((s - GRID.minLat) / GRID.dLat)), y1 = Math.min(NY - 1, Math.floor((s + C - GRID.minLat) / GRID.dLat)); if (x1 < x0 || y1 < y0) return 0;
+    const H = y1 - y0 + 1, M = new Float32Array((x1 - x0 + 1) * H).fill(-1e5), mets = (x, y, v) => { if (x < x0 || x > x1 || y < y0 || y > y1) return; const q = (x - x0) * H + y - y0; if (v > M[q]) M[q] = v; };
+    for (let b = 0; b < g.h; b++) for (let a = 0; a < g.w; a++) { const v = g.v[b * g.w + a]; if (!(v > lim)) continue; for (const e of [.1, .9]) for (const o of [.1, .9]) mets(Math.floor((g.W + (a + o) * g.dx - GRID.minLon) / GRID.dLon), Math.floor((g.N - (b + e) * g.dy - GRID.minLat) / GRID.dLat), v); }   // un relevé déborde sur les mailles qu'il touche
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const p = cellCenter(x, y), v = gSample(g, p[0], p[1]); if (v != null) mets(x, y, v); }
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const v = M[(x - x0) * H + y - y0], q = x * NY + y; if (v < -9e4) continue; const n = v >= 0 ? 3 : v > lim ? 2 : 0; if (n && golfe(cellCenter(x, y))) continue; P[q] = n; if (n && !LANDG[q]) sale.push(q); }
+    for (const q of sale) for (const d of [NY, -NY, 1, -1, NY + 1, NY - 1, 1 - NY, -NY - 1]) if (q + d >= 0 && q + d < P.length && !P[q + d]) P[q + d] = 1;
+    if (sale.length) ver++; return sale.length;
+  }
+  function carres(pts, m = .03) {   // carrés traversés, avec un peu de marge
+    const S = new Set(); for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[i], n = Math.max(1, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / .05)); for (let k = 0; k <= n; k++) { const la = a[0] + (b[0] - a[0]) * k / n, lo = a[1] + (b[1] - a[1]) * k / n; for (const [u, v] of [[0, 0], [m, m * 1.5], [m, -m * 1.5], [-m, m * 1.5], [-m, -m * 1.5]]) S.add(cle(la + u, lo + v)); } } return [...S];
+  }
+  // carrés déjà chargés : gardés sur l'appareil avec la côte, pour refaire une route sans réseau et sans redemander
+  async function garder(k, g) { try { const a = new Int16Array(g.v.length); for (let i = 0; i < a.length; i++) a[i] = g.v[i] === g.v[i] ? Math.max(-32000, Math.min(32000, Math.round(g.v[i] * 10))) : -32768; const d = await gz(new Uint8Array(a.buffer), false), b = await cdb(); b.transaction("c", "readwrite").objectStore("c").put(Object.assign({}, g, { v:null, d }), "fonds/" + k); } catch (e) {} }
+  async function relire(k) { try { const q = await coteLue("fonds/" + k); if (!q || !q.d) return null; const a = new Int16Array(q.d.gz ? (await gz(new Uint8Array(q.d.buf), true)).buf : q.d.buf), v = new Float32Array(a.length); for (let i = 0; i < a.length; i++) v[i] = a[i] === -32768 ? NaN : a[i] / 10; return Object.assign({}, q, { v, d:null }); } catch (e) { return null; } }
+  const attente = new Map();
+  const prendre = k => attente.get(k) || attente.set(k, (async () => { const [i, j] = k.split(",").map(Number), e = .003; try { let g = await relire(k); if (!g) { g = await bathyFetchGrid(i * C - e, j * C - e, (i + 1) * C + e, (j + 1) * C + e, 400); garder(k, g); } BL.set(k, g); while (BL.size > 160) BL.delete(BL.keys().next().value); } catch (e) { KO.set(k, Date.now()); } attente.delete(k); })()).get(k);
+  async function charger(pts) {   // profondeurs autour d'un trajet, reportées sur la grille en cours ; rend le nombre de carrés manquants
+    const K = carres(pts), L = K.filter(k => !BL.has(k) && !(Date.now() - KO.get(k) < 6e4)); let n = 0, m = GMODE; const fin = Date.now() + 40000;
+    await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { while (n < L.length && Date.now() < fin) await prendre(L[n++]); }));
+    if (GMODE !== m && !GLOCK) pickGrid(pts); landGrid(); for (const k of K) peindre(k); return K.filter(k => !BL.has(k)).length;
+  }
+  // refait le trajet tant qu'il croise un haut-fond et qu'un meilleur chemin existe : chaque essai fait découvrir les fonds d'à côté
+  async function degager(p, a, b, stop) {
+    let n = 0; const cout = q => routeDistNM(q.pts) + surcoutRoute(q.pts); if (typeof FIN !== "undefined" && FIN && FIN.pret(p.pts)) return { p, n };
+    for (let k = 0; k < 14; k++) {
+      GLOCK = false; pickGrid([a, b]); landGrid(); const z = GMODE; await charger(p.pts); if (stop()) return { p, n }; GLOCK = false; setGrid(z); landGrid(); pose();
+      if (p.ver === ver || !surcoutRoute(p.pts)) break;   // rien de neuf depuis son calcul, ou assez d'eau partout
+      const q = shortestSeaPath(a, b); if (q.fail) break; if (cout(q) <= cout(p) * 1.0001) { p = q; n++; } else { const v = ver; await charger(q.pts); if (stop()) return { p, n }; if (ver === v) break; }
+      await new Promise(r => setTimeout(r, 0));
+    }
+    return { p, n };
+  }
+  // contrôle point par point, sur les profondeurs d'origine. bas : passages où l'eau manque à marée basse ; bout : le passage touche le départ ou l'arrivée (entrée de port)
+  async function controle(P, te = tirantRoute()) {
+    await charger(P); const L = routeDistNM(P), R = { bas:[], inconnu:0, L, te }; let d = 0;
+    for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], l = distNM(a, b), n = Math.max(1, Math.ceil(l / .03)); for (let k = 0; k < n; k++) { const p = [a[0] + (b[0] - a[0]) * (k + .5) / n, a[1] + (b[1] - a[1]) * (k + .5) / n], x = d + l * (k + .5) / n; if (golfe(p)) continue; const v = brut(p[0], p[1]); if (v == null) { R.inconnu += l / n; continue; } if (-v >= te + EAU_SOUS) continue; const z = R.bas[R.bas.length - 1]; if (z && x - z.x1 < .35) { z.x1 = x; if (-v < z.e) { z.e = -v; z.p = p; } z.L.push(p); } else R.bas.push({ x0:x, x1:x, e:-v, p, L:[p] }); } d += l; }
+    for (const z of R.bas) z.bout = z.x0 < .4 || L - z.x1 < .4;
+    // approche d'un port (moins de 1,5 mille, de proche en proche) : les relevés à 115 m n'y voient pas les chenaux étroits ou dragués. flou : à vérifier, sans conclure que rien ne passe
+    let g = 1.5, h = L - 1.5; for (const z of R.bas) if (z.x0 < g) { z.pres = true; g = Math.max(g, z.x1 + .5); } for (const z of R.bas.slice().reverse()) if (z.x1 > h) { z.pres = true; h = Math.min(h, z.x0 - .5); }
+    for (const z of R.bas) z.flou = !z.bout && z.pres && z.e + (maxi(z.p) ?? 0) < te + EAU_SOUS; return R;
+  }
+  const maxi = p => { let h = null; for (const j of [0, 1]) { const d = new Date(); d.setHours(0, 0, 0, 0); const M = mareeJour(p[0], p[1], d.getTime() + j * 864e5); if (M && !M.med) for (const e of M.ex) h = Math.max(h ?? -9, e.v); } return h; };
+  const m1 = v => v.toFixed(1).replace(".", ","), sec = e => e < 0 ? `un fond qui découvre de ${m1(-e)} m` : `${m1(e)} m d'eau à marée basse`;
+  // ce que l'appli en dit. refus : la route n'est pas proposée ; note : à lire avant de partir
+  function avis(R, mer = 0) {   // mer : marée la plus basse pendant le trajet, si on la connaît
+    if (!R) return {}; const te = R.te, M = R.bas.filter(z => !z.bout && !z.flou && z.e + mer < te + EAU_SOUS - .05), dur = M.filter(z => z.e + (maxi(z.p) ?? 0) < te + EAU_SOUS), ou = z => mkCoord(z.p);
+    if (R.inconnu > Math.max(1, R.L * .1)) return { refus:`Je ne connais pas la profondeur sur ${R.inconnu > R.L * .9 ? "ce trajet" : "une partie de ce trajet"} (réseau absent, ou fonds non cartographiés). Je ne trace pas de route sans savoir s'il y a assez d'eau.`, inconnu:true };
+    if (dur.length) { const z = dur.reduce((a, b) => b.e < a.e ? b : a); return { refus:`Pas de route assez profonde pour ${m1(te)} m de tirant d'eau : il faudrait passer sur ${sec(z.e)}, vers ${ou(z)}. Je ne trace pas cette route.`, z }; }
+    const N = M.slice().sort((a, b) => a.e - b.e).slice(0, 2).map(z => `Passage peu profond vers ${ou(z)} : ${sec(z.e)}. Il faut au moins ${m1(te + EAU_SOUS - z.e)} m de marée pour y passer : je n'ai pas trouvé d'autre chemin.`), B = R.bas.filter(z => z.flou || (z.bout && z.x1 - z.x0 > .3));
+    if (M.length > 2) N.push(`${M.length} passages de ce genre sur la route : suivez la carte et la marée.`);
+    if (B.length) N.push(`Entrée de port peu profonde (${B.sort((a, b) => a.e - b.e).slice(0, 2).map(z => sec(z.e)).join(" ; ")}, d'après des relevés à 115 m près, qui voient mal les chenaux étroits) : suivez le chenal balisé, avec la marée, et vérifiez la carte du port.`);
+    return { notes:N, M };
+  }
+  const mkCoord = p => [[p[0], "N", "S"], [p[1], "E", "O"]].map(([v, a, b]) => { const x = Math.abs(v), d = Math.floor(x + 1e-9); return d + "°" + ((x - d) * 60).toFixed(1).replace(".", ",") + "'" + (v < 0 ? b : a); }).join(" ");
+  // écarte du bord les sommets d'un tour d'île posés sur un haut-fond, vers le large, puis relie-les par l'eau profonde
+  async function tour(A, c, stop) {
+    let T = A.slice(); const M = mProj(c), NM = 1852;
+    for (let k = 0; k < 5; k++) { GLOCK = false; pickGrid(T); landGrid(); await charger(T.concat([T[0]])); if (stop && stop()) return null; pose(); let n = 0;
+      T = T.map(q => { const bon = p => { const [x, y] = cellOf(p); return x >= 0 && y >= 0 && x < NX && y < NY && seaHere(p) && !PLAT[x * NY + y]; }; if (bon(q)) return q; const a = M.xy(q), r = Math.hypot(a[0], a[1]) || 1; for (let d = .1; d < 6; d += .1) { const p = M.ll([a[0] * (1 + d * NM / r), a[1] * (1 + d * NM / r)]); if (bon(p)) { n++; return p; } } return q; }); if (!n) break; }
+    return T;
+  }
+  // enlève les rentrants inutiles d'un tour (sens des aiguilles d'une montre) : on coupe court là où l'eau est libre et profonde
+  function arrondir(L) {
+    const P = L.slice(); let vu = true; while (vu && P.length > 5) { vu = false; for (let i = 1; i < P.length - 1; i++) { const u = P[i - 1], v = P[i], w = P[i + 1], c = Math.cos(v[0] * Math.PI / 180), t = (v[1] - u[1]) * c * (w[0] - v[0]) - (v[0] - u[0]) * (w[1] - v[1]) * c; if (t <= 0 || distNM(u, w) > 6 || !lineClear(u, w, 3) || surcout(u, w) || onLand([u, w])) continue; P.splice(i, 1); vu = true; i--; } } return P;
+  }
+  return { get ver() { return ver; }, couche, pose, arrondir, charger, degager, controle, avis, tour, brut, EAU:EAU_SOUS, m1 };
+})() : null;
 // ================== CÔTES AUTOMATIQUES (routage hors des zones préparées) ==================
 // Hors de France, la grille terre/mer n'est pas embarquée : elle est construite à la demande pour la zone du trajet,
 // à partir des polygones de mer OpenStreetMap (tuiles OpenFreeMap, déjà utilisées pour dessiner la terre) et des profondeurs EMODnet.
@@ -3875,14 +3968,14 @@ const AUTO = AUTO_ACTIF ? (() => {
     if (fine) for (let v = 0; v < g.length; v++) g[v] = nt[v] && nb[v] * 2 < nt[v] ? 0 : 1;   // passes étroites laissées ouvertes : la route est de toute façon revérifiée sur la côte précise
     const F = await fonds; if (no !== encours) return false;
     // eau peu profonde (sans marée) : permise, mais évitée autant que possible, comme les abords de la côte
-    const te = BATHY.draft + 1.2, plat = new Uint8Array(nx * ny); let mer = 0, lu = 0;
-    for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) { const v = x * ny + y; if (g[v]) continue; mer++; if (!F) continue; const d = gSample(F, s + (y + .5) * dLat, w + (x + .5) * dLon); if (d == null) continue; lu++; if (d > -te) plat[v] = 1; }
+    const te = tirantRoute() + EAU_SOUS, plat = new Uint8Array(nx * ny); let mer = 0, lu = 0;
+    for (let x = 0; x < nx; x++) for (let y = 0; y < ny; y++) { const v = x * ny + y; if (g[v]) continue; mer++; if (!F) continue; const d = gSample(F, s + (y + .5) * dLat, w + (x + .5) * dLon); if (d == null) continue; lu++; if (d > -te) plat[v] = d >= 0 ? 3 : 2; }
     for (const q of CORSE_DANGERS) { const x = Math.floor((q[1] - w) / dLon), y = Math.floor((q[0] - s) / dLat); if (x >= 0 && x < nx && y >= 0 && y < ny) g[x * ny + y] = 1; }
     const on = AZ && AZ.on, m0 = GMODE; if (GMODE === "auto") { GLOCK = false; setGrid("coarse"); } delete GSTORE.auto;
-    AZ = { on, box, G, g, plat:F ? plat : null, F, profs:mer ? lu / mer : 0, te:BATHY.draft, acc:new Map(), fine:!!fine }; if (m0 === "auto") setGrid("auto"); return true;
+    AZ = { on, box, G, g, plat, F, profs:mer ? lu / mer : 0, te:tirantRoute(), acc:new Map(), fine:!!fine }; if (m0 === "auto") setGrid("auto"); return true;
   }
   // rend la zone prête pour ces points ; k : agrandissement du cadre
-  async function zone(P, k = 1, fine = false) { const B = vaste(P, k); if (AZ && contient(AZ.box, B) && AZ.te === BATHY.draft && AZ.fine >= fine && (AZ.box[2] - AZ.box[0]) < (B[2] - B[0]) * 2.5 + .3) { AZ.on = true; return true; } const ok = await construire(B, fine); if (ok) AZ.on = true; return ok; }
+  async function zone(P, k = 1, fine = false) { const B = vaste(P, k); if (AZ && contient(AZ.box, B) && AZ.te === tirantRoute() && AZ.fine >= fine && (AZ.box[2] - AZ.box[0]) < (B[2] - B[0]) * 2.5 + .3) { AZ.on = true; return true; } const ok = await construire(B, fine); if (ok) AZ.on = true; return ok; }
   // sortie de port : la grille est trop grossière pour les jetées et les passes étroites. On va du quai à l'eau libre sur la côte précise (mailles d'environ 15 m).
   async function approche(p) {
     const cle = p.join(); if (AZ.acc.has(cle)) return; const Z = AZ, ok = () => AZ === Z; pickGrid([p]); if (GMODE !== "auto") return; landGrid();
@@ -3931,7 +4024,7 @@ const AUTO = AUTO_ACTIF ? (() => {
     if (!pts || pts.length < 2) return null; const auto = !!AZ && AZ.on && pts.every(dans), mal = bal === null || bal === false;
     if (!auto) { const fin = typeof FIN !== "undefined" && FIN && pts.every(p => FIN.dans(p)); return { n:mal && !fin ? 1 : fin ? 3 : 2, t:mal && !fin ? "moyenne" : fin ? "élevée" : "bonne", d:fin ? "fonds du Shom et balisage officiel" : "zone préparée" + (mal ? ", mais balises non chargées" : "") }; }
     let n = 0, lu = 0, haut = null, d = 0; const L = routeDistNM(pts); for (let i = 1; i < pts.length; i++) { const l = distNM(pts[i - 1], pts[i]), m = Math.max(1, Math.ceil(l / .06)); for (let j = 0; j < m; j++) { const x = d + l * j / m; if (x < .4 || L - x < .4) continue; n++; const p = [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * j / m, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * j / m], v = AZ.F ? gSample(AZ.F, p[0], p[1]) : null; if (v != null) { lu++; if (haut == null || v > haut) haut = v; } } d += l; }
-    const sans = n && lu < n * .9, bas = haut != null && haut > -(BATHY.draft + 1), D = ["côte chargée automatiquement, zone non vérifiée à la main"]; const trou = ROUTE_INFO.manque > 0 && ROUTE_INFO.pts === pts; if (trou) D.push("côte précise non vérifiée partout (réseau)"); if (sans) D.push(lu ? "profondeurs inconnues sur une partie du trajet" : "aucune donnée de profondeur : hauts-fonds non évités"); if (bas) D.push("passage peu profond possible sur le trajet"); if (mal) D.push("balises non chargées"); else if (Array.isArray(bal) && !bal.length) D.push("aucune balise connue sur le trajet"); if (!mareeSure(pts[0])) D.push("marée non prise en compte ici, calcul à basse mer");
+    const sans = n && lu < n * .9, bas = FONDS && ROUTE_INFO.eau && ROUTE_INFO.eau.notes ? !!ROUTE_INFO.eau.notes.length : haut != null && haut > -(BATHY.draft + 1), D = ["côte chargée automatiquement, zone non vérifiée à la main"]; const trou = ROUTE_INFO.manque > 0 && ROUTE_INFO.pts === pts; if (trou) D.push("côte précise non vérifiée partout (réseau)"); if (sans) D.push(lu ? "profondeurs inconnues sur une partie du trajet" : "aucune donnée de profondeur : hauts-fonds non évités"); if (bas) D.push("passage peu profond possible sur le trajet"); if (mal) D.push("balises non chargées"); else if (Array.isArray(bal) && !bal.length) D.push("aucune balise connue sur le trajet"); if (!mareeSure(pts[0])) D.push("marée non prise en compte ici, calcul à basse mer");
     const faible = sans || mal || trou; return { n:faible ? 0 : 1, t:faible ? "faible" : "moyenne", d:D.join(", "), auto:true };
   }
   const mareeSure = p => mediterranee(p[0], p[1]) || !!tideNear(p[0], p[1]);
@@ -5262,14 +5355,23 @@ let ROUTE_REF = 0;
 async function plusFin(a, b, id) {   // hors des zones préparées : nouvel essai avec une grille plus fine avant de renoncer
   if (!AUTO || !AZ || !AZ.on || AZ.fine || !AUTO.dans(a) || !AUTO.dans(b)) return null; const q = await AUTO.affiner(a, b); if (id !== ROUTE_REF || !q || q.fail) return null; return safeSeaPath(q, a, b, id);
 }
+// jetée ou quai trop fin pour la grille, tout près du départ ou de l'arrivée : la route s'arrête juste avant et l'accès au port reste non tracé (pointillés)
+function couperBouts(p, hits) {
+  const P = p.pts, L = routeDistNM(P), cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + distNM(P[i - 1], P[i])); let d0 = 0, d1 = L;
+  for (const h of hits) { let b = 1e9, x = 0; for (let i = 1; i < P.length; i++) { const l = cum[i] - cum[i - 1], n = Math.max(1, Math.ceil(l / .01)); for (let k = 0; k <= n; k++) { const e = distNM(h, [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k / n, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k / n]); if (e < b) { b = e; x = cum[i - 1] + l * k / n; } } } if (x < .6 && x < L / 3) d0 = Math.max(d0, x + .06); else if (L - x < .6 && L - x < L / 3) d1 = Math.min(d1, x - .06); else return null; }
+  const at = d => { let i = 1; while (i < P.length - 1 && cum[i] < d) i++; const t = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * t, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t]; };
+  const pts = [d0 ? at(d0) : P[0], ...P.filter((_, i) => cum[i] > d0 + 1e-6 && cum[i] < d1 - 1e-6), d1 < L ? at(d1) : P[P.length - 1]];
+  return Object.assign({}, p, { pts, names:pts.map((_, i) => i === 0 ? "Départ" : i === pts.length - 1 ? "Arrivée" : "Waypoint"), gapA:d0 ? [...(p.gapA || [P[0]]).slice(0, -1), P[0], pts[0]] : p.gapA, gapB:d1 < L ? [pts[pts.length - 1], P[P.length - 1], ...(p.gapB || []).slice(1)] : p.gapB });
+}
 async function safeSeaPath(path, a, b, id) {
-  let p = path; const V = verif();
+  let p = path; const V = verif(), G = FONDS && await FONDS.degager(p, a, b, () => id !== ROUTE_REF); if (id !== ROUTE_REF) return null; let nf = 0; if (G && G.n) { p = G.p; nf = G.n; }
   for (let k = 0; k < 15; k++) {
     const hits = await routeLandHits(p.pts, undefined, V); if (id !== ROUTE_REF) return null;
-    if (!hits.length) return { p, k, manque:V.manque.size, lent:V.lent };
+    if (!hits.length && FONDS && k < 14) { const g = await FONDS.degager(p, a, b, () => id !== ROUTE_REF); if (id !== ROUTE_REF) return null; if (g.n) { p = g.p; nf += g.n; continue; } }   // contournée par la terre, la route repasse le contrôle des fonds
+    if (!hits.length) return { p, k:k + nf, eau:FONDS ? await FONDS.controle(p.pts) : null, manque:V.manque.size, lent:V.lent };
     GLOCK = false; pickGrid([a, b]); landGrid(); await gridBlock(hits, V); if (id !== ROUTE_REF) return null;
     const q = shortestSeaPath(a, b); if (id !== ROUTE_REF) return null;
-    if (q.fail) { const f = await plusFin(a, b, id); return f || { fail:true, hits }; }
+    if (q.fail) { const f = await plusFin(a, b, id); if (f || id !== ROUTE_REF) return f; const c = couperBouts(p, hits); if (c && !(await routeLandHits(c.pts, undefined, V)).length && id === ROUTE_REF) return { p:c, k:1, eau:FONDS ? await FONDS.controle(c.pts) : null, manque:V.manque.size, lent:V.lent }; return { fail:true, hits }; }
     p = q;
   }
   { const f = await plusFin(a, b, id); if (f) return f; }
@@ -5284,7 +5386,11 @@ async function routeRefine(path, a, b) {
     ROUTE_INFO.marks = "⛔ Pas de route sûre trouvée sans toucher la terre : passez en mode manuel et posez des waypoints en mer";
     flashBanner("⛔ Pas de route sûre trouvée : la route n'est pas tracée"); if (TAB === "routage") renderPanel(); return;
   }
-  const p = r.p; ROUTE_INFO.dist = p.dist; drawAutoRoute(p); if (r.k) flashBanner("⚠️ Route ajustée au trait de côte précis");
+  const eau = FONDS ? FONDS.avis(r.eau) : {}; ROUTE_INFO.eau = eau;
+  if (eau.refus) {   // pas assez d'eau, ou fonds inconnus : on le dit au lieu de tracer
+    clearAutoRoute(); ROUTE_INFO.dist = null; ROUTE_INFO.marks = "⛔ " + eau.refus; if (eau.z) routeLayers.push(L.circleMarker(eau.z.p, { radius:10, color:"#B3412F", weight:3, fillOpacity:.15 }).addTo(map).bindTooltip("Pas assez d'eau ici")); flashBanner("⛔ " + (eau.inconnu ? "Profondeur inconnue" : "Pas assez d'eau") + " : la route n'est pas tracée"); if (TAB === "routage") renderPanel(); return;
+  }
+  const p = r.p; ROUTE_INFO.dist = p.dist; drawAutoRoute(p); if (r.k) flashBanner("⚠️ Route ajustée à la côte et aux fonds");
   ROUTE_INFO.marks = null; ROUTE_INFO.manque = r.manque || 0; ROUTE_INFO.lent = !!r.lent; if (TAB === "routage") renderPanel();
   await routeMarks(p, id);
 }
@@ -5402,7 +5508,7 @@ function routeWithMarks(p, marks) {
 }
 async function routeMarks(p, id) {
   const flou = ROUTE_INFO.manque ? "⚠️ Connexion absente ou trop lente : je n'ai pas pu vérifier toute la côte en détail. Route à contrôler sur la carte, ou à retracer avec un meilleur réseau. " : "";
-  const say = t => { ROUTE_INFO.marks = flou + t; if (TAB === "routage") renderPanel(); };
+  const fond = ((ROUTE_INFO.eau || {}).notes || []).map(t => "⚠️ " + t + " ").join(""), say = t => { ROUTE_INFO.marks = flou + fond + t; if (TAB === "routage") renderPanel(); };
   ROUTE_INFO.bal = undefined; say("⏳ Chargement des balises OpenSeaMap…");
   const marks = await Promise.race([marksNear(p.pts), new Promise(ok => setTimeout(() => ok(null), flou ? 12000 : 90000))]); if (id !== ROUTE_REF) return;   // réseau lent : on n'attend pas les balises indéfiniment
   ROUTE_INFO.bal = marks || null;
@@ -5418,6 +5524,9 @@ async function routeMarks(p, id) {
     const r2 = routeWithMarks(p, marks); q = r2.q && !r2.q.fail ? r2.q : null;
   }
   if (q) { v1 = markViolations(q.pts, marks); if (v1 > v0) q = null; }
+  if (q && FONDS) {   // une balise ne doit pas renvoyer la route sur un haut-fond
+    const [x, y] = [await FONDS.controle(p.pts), await FONDS.controle(q.pts)], h = R => R.bas.filter(z => !z.bout).reduce((s, z) => s + z.x1 - z.x0 + .1, 0); if (id !== ROUTE_REF) return; if (h(y) > h(x) + .02) q = null;
+  }
   const pre = MARKS.partial ? "⚠️ Balises chargées en partie (serveur saturé) · " : "✅ ";
   if (!q) return say((v0 ? "⚠️ " : pre) + marks.length + " balise(s) sur le trajet" + (v0 ? " · " + v0 + " passée(s) du mauvais côté : pas de passage plus sûr trouvé, corrigez en mode manuel" : " · toutes passées du bon côté"));
   let d = 0; for (let i = 1; i < q.pts.length; i++) d += distNM(q.pts[i - 1], q.pts[i]); if (p.gapA) d += accesNM(p.gapA); if (p.gapB) d += accesNM(p.gapB);
@@ -5459,7 +5568,7 @@ function redrawManualRoute() {
   });
   ROUTE_INFO.dist = MANUAL.pts.length >= 2 ? Math.round(routeDistNM(MANUAL.pts)) : null;
   syncWpWeather();
-  if (MANUAL.pts.length >= 2) { const id = ++ROUTE_REF, pts = MANUAL.pts.slice(); routeLandHits(pts, 0).then(h => { if (id === ROUTE_REF && h.length) routeWarn(h, manualLayers); }); }
+  if (MANUAL.pts.length >= 2) { const id = ++ROUTE_REF, pts = MANUAL.pts.slice(); routeLandHits(pts, 0).then(h => { if (id === ROUTE_REF && h.length) routeWarn(h, manualLayers); }); if (FONDS) FONDS.controle(pts).then(R => { const Z = R.bas.filter(z => !z.bout); if (id !== ROUTE_REF || !Z.length) return; Z.slice(0, 30).forEach(z => manualLayers.push(L.circleMarker(z.p, { radius:9, color:"#B3412F", weight:3, fillOpacity:.15 }).addTo(map).bindTooltip(`Haut-fond : ${z.e < 0 ? "découvre de " + FONDS.m1(-z.e) : FONDS.m1(z.e)} m à marée basse`))); flashBanner(`⚠️ Votre tracé passe sur ${Z.length} haut${Z.length > 1 ? "s" : ""}-fond${Z.length > 1 ? "s" : ""} (cercles rouges)`); }).catch(() => {}); }
 }
 // déplacement d'un waypoint : refusé en terre ; un tronçon qui toucherait la côte est contourné par la mer
 async function moveWp(i, ll) {
@@ -6344,7 +6453,7 @@ function derouler(F, b, S, t0) {   // horaires et détail, bord par bord
 // ---------- hauts-fonds et balises ----------
 async function hautsFonds(pts, te) {   // mailles peu profondes et leur eau au zéro des cartes ; la marée est ajoutée ensuite, selon l'heure
   let S = 90, N = -90, W = 180, E = -180; for (const p of pts) { S = Math.min(S, p[0]); N = Math.max(N, p[0]); W = Math.min(W, p[1]); E = Math.max(E, p[1]); } const L = routeDistNM(pts), m = Math.min(.15, .02 + L * .3 / 60); S -= m; N += m; W -= m * 1.4; E += m * 1.4; const g = AZ && AZ.on && AZ.F && AZ.F.parts && pts.every(AUTO.dans) ? AZ.F : await bathyFetchGrid(S, W, N, E, 700), out = []; pickGrid([pts[0], pts[pts.length - 1]]); landGrid();
-  const [x0, y0] = cellOf([S, W]), [x1, y1] = cellOf([N, E]); let lu = 0; for (let x = Math.max(0, x0); x <= Math.min(NX - 1, x1); x++) for (let y = Math.max(0, y0); y <= Math.min(NY - 1, y1); y++) { const c = cellCenter(x, y), v0 = gSample(g, c[0], c[1]); if (v0 == null) continue; lu++; let v = v0; for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const w = gSample(g, c[0] + i * GRID.dLat * .8, c[1] + k * GRID.dLon * .8); if (w != null && w > v) v = w; } if (v > -(te + 1)) out.push([x * NY + y, -v]); } return lu ? out : null;
+  const [x0, y0] = cellOf([S, W]), [x1, y1] = cellOf([N, E]); let lu = 0; for (let x = Math.max(0, x0); x <= Math.min(NX - 1, x1); x++) for (let y = Math.max(0, y0); y <= Math.min(NY - 1, y1); y++) { const c = cellCenter(x, y), f = (la, lo) => (FONDS ? FONDS.brut(la, lo) : null) ?? gSample(g, la, lo), v0 = f(c[0], c[1]); if (v0 == null) continue; lu++; let v = v0; for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const w = f(c[0] + i * GRID.dLat * .8, c[1] + k * GRID.dLon * .8); if (w != null && w > v) v = w; } if (v > -(te + 1)) out.push([x * NY + y, -v]); } return lu ? out : null;
 }
 function mursBalises(marks, pts, set) {   // cardinales et dangers isolés partout ; latérales près de la route
   const P = mProj(pts[0]), X = pts.map(P.xy), lats = marks.filter(m => m.side), add = q => { const v = maille(P.ll(q)); if (v >= 0) set.add(v); };
@@ -6363,18 +6472,23 @@ async function calcul(o) {
   const fin = typeof FIN !== "undefined" && FIN && FIN.pret(tout); if (fin && o.fonds === undefined) { GLOCK = false; pickGrid(tout); landGrid(); o.fonds = FIN.hautsFonds(+b.te || BATHY.draft); }
   if (o.fonds === undefined) o.fonds = await hautsFonds(tout, +b.te || BATHY.draft).catch(() => null); if (stop()) return null;
   const te = +b.te || BATHY.draft, dehors = (typeof FIN !== "undefined" && FIN && tout.find(p => !FIN.ABRI(p))) || tout[Math.floor(tout.length / 2)]; let creux = Infinity; for (let k = 0, n = Math.ceil(routeDistNM(tout) / 4 * 3); k <= n; k++) creux = Math.min(creux, mareeA(dehors, o.t0 + k * 12e5) ?? 0);   // marée la plus basse pendant le trajet
-  const fonds = o.fonds && o.fonds.filter(x => x[1] + creux < te + PIED).map(x => x[0]);
+  const fonds = o.fonds && o.fonds.filter(x => x[1] + (FONDS && !fin ? 0 : creux) < te + PIED).map(x => x[0]);   // au large, on ne tire jamais un bord sur un haut-fond, même quand la marée le couvre
+  const ref = FONDS && !fin ? await FONDS.controle(tout, te).catch(() => null) : null; if (stop()) return null;
   if (fin) FINE = { te, mer:{ large:creux, abri:creux } };
   if (!o.fonds) avis.push("Profondeurs indisponibles : hauts-fonds non évités");
-  const pose = () => { GLOCK = false; pickGrid(tout); landGrid(); MUR = new Uint8Array(NX * NY); if (fonds) for (const v of fonds) MUR[v] = 1; for (const v of set) MUR[v] = 1; const S0 = serre() === 2 ? 3 : 2, D = dense(tout, .04), bouts = [tout[0], tout[tout.length - 1]]; for (const p of D) { const v = maille(p); if (v >= 0 && (NEARD[v] <= S0 || bouts.some(q => distNM(p, q) < .4))) MUR[v] = 0; } };   // la route de référence reste permise dans les ports et les passes
+  const pose = () => { GLOCK = false; pickGrid(tout); landGrid(); MUR = new Uint8Array(NX * NY); if (fonds) for (const v of fonds) MUR[v] = 1; for (const v of set) MUR[v] = 1; const S0 = serre() === 2 ? 3 : 2, D = dense(tout, .04), bouts = [tout[0], tout[tout.length - 1]]; for (const p of D) { const v = maille(p); if (v >= 0 && (NEARD[v] <= S0 || bouts.some(q => distNM(p, q) < .4))) MUR[v] = 0; } if (ref) for (const z of ref.bas) for (const q of z.L) { const v = maille(q); if (v >= 0) for (const d of [0, 1, -1, NY, -NY]) if (v + d >= 0 && v + d < MUR.length && !set.has(v + d)) MUR[v + d] = 0; } };   // la route de référence reste permise dans les ports et les passes
   let bad = 0; for (let k = 0; k < 5; k++) {
     pose(); SERRES = k < 4; let t = o.t0; const S = [], et = []; for (const base of bases) { const s = []; let u = t; for (let m of fin ? FIN.coupe(base) : [base]) { if (m.fixe) m = chenal(F, b, m, u, te); const q = m.fixe ? [{ pts:m, mode:"suivi" }] : await troncon(F, b, m, u, stop); if (!q || stop()) return null; s.push(...q); const z = derouler(F, b, q, u); if (z) u = z.t1; }   // dans le golfe on suit le chenal, au large la route est libre
       const x = derouler(F, b, s, t); if (!x) return { echec:b.pur ? "Sans moteur, ce trajet ne se fait pas avec le vent prévu : attendez du vent, ou acceptez le moteur" : "Pas assez de vent pour avancer, et pas de moteur renseigné" }; t = x.t1; et.push(t); S.push(...s); }
     R = derouler(F, b, S, o.t0); if (!R) return null; R.etapes = et; const hits = await routeLandHits(R.pts); if (stop()) return null;
     if (hits.length && k < 4) { GLOCK = false; pickGrid(tout); landGrid(); await gridBlock(hits); continue; } R.terre = hits.length;
+    if (FONDS && !fin) {   // bords : même contrôle des fonds ; les passages déjà inévitables de la route de référence restent permis
+      const Z = await FONDS.controle(R.pts, te); if (stop()) return null; R.eau = Z; pickGrid(tout); landGrid(); const n = set.size; R.haut = Z.bas.filter(z => !z.bout && z.e < te + PIED - .05 && !(ref || Z).bas.some(q => distNM(q.p, z.p) < Math.max(.3, q.x1 - q.x0 + .2)));
+      if (R.haut.length && k < 4) { for (const z of R.haut) for (const q of z.L) { const v = maille(q); if (v >= 0) set.add(v); } if (set.size > n) continue; }
+    }
     const sur = fin && FIN.pret(R.pts); if (sur) balises = FIN.marques; if (balises == null || (balises === false && o.balises !== false)) { balises = await marksNear(R.pts).catch(() => null) || false; if (stop()) return null; } bad = sur ? FIN.douteuses(R.pts).length : balises ? markViolations(R.pts, balises) : 0; if (balises && bad && k < 3) { const n = set.size; mursBalises(balises, R.pts, set); if (set.size > n) { if (!sur) balises = await marksNear(R.pts).catch(() => null) || balises; continue; } } break;
   }
-  MUR = null; if (R.terre) return { echec:"Route à la voile sans danger introuvable ici" }; if (!balises) avis.push("Balises indisponibles : route calculée sans elles"); else if (bad) avis.push(bad + (bad > 1 ? " balises" : " balise") + " à vérifier sur la carte marine"); if (fonds && !fin) { pickGrid(tout); const H = new Set(fonds); if (dense(R.pts, .04).some(p => H.has(maille(p)) && distNM(p, R.pts[0]) > .4 && distNM(p, R.pts[R.pts.length - 1]) > .4)) avis.push("Passage peu profond sur la route : vérifiez la carte et la marée"); } if (!F.courant) avis.push("Courant indisponible : non compté"); if (R.notes.has("bords")) avis.push("Un passage trop étroit pour y dessiner des bords (en orange) : ils sont comptés dans la durée"); if (R.notes.has("moteur")) avis.push("Passage trop étroit pour tirer des bords, ou trop peu de vent : l'appli y compte le moteur"); if (R.t1 > F.fin) return { echec:"La route dépasse la fin des prévisions" };
+  MUR = null; if (R.terre) return { echec:"Route à la voile sans danger introuvable ici" }; if (!balises) avis.push("Balises indisponibles : route calculée sans elles"); else if (bad) avis.push(bad + (bad > 1 ? " balises" : " balise") + " à vérifier sur la carte marine"); if (FONDS && R.haut && R.haut.length) return { echec:"Pas de bords assez profonds trouvés ici pour votre tirant d'eau" }; if (FONDS && !fin) { const e = FONDS.avis(R.eau, creux === Infinity ? 0 : creux); if (e.refus) return { echec:e.refus.replace(/\.$/, "") }; for (const t of e.notes || []) avis.push(t.replace(/\.$/, "")); } if (!F.courant) avis.push("Courant indisponible : non compté"); if (R.notes.has("bords")) avis.push("Un passage trop étroit pour y dessiner des bords (en orange) : ils sont comptés dans la durée"); if (R.notes.has("moteur")) avis.push("Passage trop étroit pour tirer des bords, ou trop peu de vent : l'appli y compte le moteur"); if (R.t1 > F.fin) return { echec:"La route dépasse la fin des prévisions" };
   const sec = fin && FIN.manque(R.bords, te); if (sec) avis.push(`Pas assez d'eau vers ${h2(sec.ms)}${pres1(sec.p) ? " près de la balise " + pres1(sec.p) : ""} : ${sec.quille > 0 ? Math.round(sec.quille * 100) + " cm sous la quille" : "le bateau toucherait"}, il manque ${f1(sec.m)} m de marée. Décalez le départ`);
   if (b.pur) { const at = R.bords.filter(z => z.nat === "att" && z.t1 - z.t0 > 3e5), h = at.reduce((s, z) => s + (z.t1 - z.t0) / 36e5, 0), ap = R.bords.filter(z => z.nat === "approx").reduce((s, z) => s + z.d, 0); if (h) avis.unshift(`Sans moteur : environ ${dur(h)} à attendre le vent, la première fois ${jr2(at[0].t0)} vers ${h2(at[0].t0)}`); if (ap > .05) avis.push(`Sans moteur : ${f1(ap)} mille${ap >= 2 ? "s" : ""} en passage étroit (sortie de port, chenal), comptés en bords serrés. Vérifiez que le port l'autorise et que votre bateau y vire`); if (R.bords.some(z => z.nat === "mot")) avis.push("Un passage reste compté au moteur"); }
   R.avis = avis; R.b = b; R.fonds = o.fonds; R.directe = bases.reduce((s, x) => s + routeDistNM(x), 0); return R;
@@ -6883,7 +6997,7 @@ function auMoteur(F, b, P, t0) {   // bateau à moteur : même forme que la rout
   return { bords:B, pts:P, t0, t1:t, vir:0, notes:new Set(), avis:[], b, d:long(P), fonds:null };
 }
 async function bords(o) {   // o : { l, b, F, t0, id, stop, balises } ; range le résultat dans l
-  const l = o.l, P = l.pts, s = await safeSeaPath({ pts:P }, P[0], P[P.length - 1], o.id); if (!s || o.stop()) return; if (s.fail) { l.echec = "Pas de route sûre trouvée ici : passez en manuel"; return; } if (s.lent) l.lent = true; if (s.k) l.pts = s.p.pts; if (o.t0 == null) return;
+  const l = o.l, P = l.pts, s = await safeSeaPath({ pts:P }, P[0], P[P.length - 1], o.id); if (!s || o.stop()) return; if (s.fail) { l.echec = "Pas de route sûre trouvée ici : passez en manuel"; return; } { const e = FONDS ? FONDS.avis(s.eau) : {}; if (e.refus) { l.echec = e.refus.replace(/\.$/, ""); return; } l.eau = e.notes || []; } if (s.lent) l.lent = true; if (s.k) l.pts = s.p.pts; if (o.t0 == null) return;
   const R = o.b.type === "moteur" ? auMoteur(o.F, o.b, l.pts, o.t0) : await RV.calcule({ b:o.b, F:o.F, bases:[l.pts], t0:o.t0, stop:o.stop, balises:o.balises }); if (o.stop()) return; if (!R || R.echec) { l.echec = (R && R.echec) || "Route à la voile non calculée"; l.finPrev = /fin des prévisions/.test(l.echec); return; } l.R = R; l.echec = null;
 }
 function assemble(legs, titre) {   // une seule route à dessiner ; les tronçons sans prévision restent en pointillés gris
@@ -6926,7 +7040,7 @@ async function assure(P) {
   GLOCK = false; pickGrid(P); landGrid(); return true;
 }
 function passe(P) {   // relie des points par la mer dans la zone chargée ; null si un tronçon ne passe pas
-  const o = [P[0]]; for (let i = 1; i < P.length; i++) { const u = o[o.length - 1], w = P[i], fin = i === P.length - 1; if (!fin && !usableSea(w)) continue; pickGrid([u, w]); if (!onLand([u, w]) && lineClear(u, w)) { o.push(w); continue; } const r = shortestSeaPath(u, w); if (r.fail) return null; o.push(...r.pts.slice(1)); } return o;
+  const o = [P[0]]; for (let i = 1; i < P.length; i++) { const u = o[o.length - 1], w = P[i], fin = i === P.length - 1; if (!fin && !usableSea(w)) continue; pickGrid([u, w]); if (!onLand([u, w]) && lineClear(u, w) && !surcout(u, w)) { o.push(w); continue; } const r = shortestSeaPath(u, w); if (r.fail) return null; o.push(...r.pts.slice(1)); } return o;
 }
 
 // ---------- ports de plaisance d'Europe, lus une seule fois ----------
@@ -6960,8 +7074,8 @@ async function ligne(o) {   // o : { dep, items, retour, fin, boucle, stop, dit 
       for (const m of couper(P, 60)) { if (!await assure(m)) throw refus("trace", AUTO.MANQUE); const C = await escales(m, o.stop, 12); if (o.stop()) return null; X.push({ t:"lien", pts:m, C, nom:"", trace:true }); } cur = P[P.length - 1]; continue; }
     if (it.t === "lieu") { const x = await lien(pt(it.s), it.s.name); if (o.stop()) return null; const y = x || X[X.length - 1]; if (y) y.arret = { s:it.s, pas:!!it.pas, gapB:y.gapB }; continue; }
     const ile = it.ile; o.dit(`Je charge la côte : ${ile.nom}…`);
-    const A = ile.grand ? TC.anneau("h") : ile.auto ? await AUTO.anneau(ile, null) : o.boucle(ile); if (o.stop()) return null; if (!A || A.length < 3) throw refus("tour", `${ile.nom} : je n'ai pas trouvé comment en faire le tour. ${ile.auto ? "Ce n'est peut-être pas une île, ou elle est trop grande." : ""}`);
-    if (!await assure(A)) throw refus("tour", AUTO.MANQUE); const R = dense(A.concat([A[0]]), ile.grand ? 3 : 1.5).slice(0, -1).filter(q => usableSea(q)); if (R.length < 3) throw refus("tour", `${ile.nom} : pas de passage sûr autour de l'île.`);
+    let A = ile.grand ? TC.anneau("h") : ile.auto ? await AUTO.anneau(ile, null) : o.boucle(ile); if (o.stop()) return null; if (!A || A.length < 3) throw refus("tour", `${ile.nom} : je n'ai pas trouvé comment en faire le tour. ${ile.auto ? "Ce n'est peut-être pas une île, ou elle est trop grande." : ""}`);
+    if (!await assure(A)) throw refus("tour", AUTO.MANQUE); if (FONDS && !ile.grand) { A = await FONDS.tour(A, [ile.lat, ile.lon], o.stop); if (!A || o.stop()) return null; if (!await assure(A)) throw refus("tour", AUTO.MANQUE); await FONDS.charger(A.concat([A[0]])); if (o.stop()) return null; FONDS.pose(); const N = passe(A.concat([A[0]])); if (N) A = FONDS.arrondir(N).slice(0, -1); } const R = dense(A.concat([A[0]]), ile.grand ? 3 : 1.5).slice(0, -1).filter(q => usableSea(q)); if (R.length < 3) throw refus("tour", `${ile.nom} : pas de passage sûr autour de l'île.`);
     let k = 0, bd = 1e9; R.forEach((q, i) => { const d = distNM(cur, q) + (sv ? distNM(q, sv) : 0); if (d < bd) { bd = d; k = i; } });   // on aborde l'île là où l'aller et la suite sont les plus courts
     const x = await lien(R[k], ile.nom); if (o.stop()) return null; if (x) x.gapB = null; if (!await assure(A)) throw refus("tour", AUTO.MANQUE);
     const T = passe(R.slice(k).concat(R.slice(0, k + 1))); if (!T) throw refus("tour", `${ile.nom} : pas de passage sûr autour de l'île.`); const C = await escales(T, o.stop); if (o.stop()) return null; X.push({ t:"tour", ile, pts:T, C, nom:ile.nom }); cur = R[k]; nomCur = ile.nom;
@@ -7022,7 +7136,7 @@ async function bords(o) {   // o : { l, b, F, t0, id, stop, balises, suite } ; s
   const l = o.l, zone = [].concat(l.pts, ...(o.suite || [])); let boite = l.pts; { const la = zone.map(p => p[0]), lo = zone.map(p => p[1]); if (Math.max(...la) - Math.min(...la) < 1.1 && Math.max(...lo) - Math.min(...lo) < 1.5) boite = zone; }
   const charge = () => assure(boite), non = t => { l.echec = t; }; if (!await charge()) return non("Côte non chargée : réessayez avec du réseau"); if (o.stop()) return;
   if (o.raccourci) l.pts = TC.tendre(l.pts, 2); const M = couper(l.pts, 40), B = [];
-  for (const m of M) { if (!await charge()) return non("Côte non chargée : réessayez avec du réseau"); const s = await safeSeaPath({ pts:m }, m[0], m[m.length - 1], o.id); if (!s || o.stop()) return; if (s.fail) return non("Pas de route sûre trouvée ici : passez en manuel"); if (s.lent) l.lent = true; B.push(s.k ? s.p.pts : m); }
+  for (const m of M) { if (!await charge()) return non("Côte non chargée : réessayez avec du réseau"); const s = await safeSeaPath({ pts:m }, m[0], m[m.length - 1], o.id); if (!s || o.stop()) return; if (s.fail) return non("Pas de route sûre trouvée ici : passez en manuel"); { const e = FONDS ? FONDS.avis(s.eau) : {}; if (e.refus) return non(e.refus.replace(/\.$/, "")); l.eau = (m === M[0] ? [] : l.eau || []).concat(e.notes || []); } if (s.lent) l.lent = true; B.push(s.k ? s.p.pts : m); }
   l.pts = [].concat(...B.map((m, i) => i ? m.slice(1) : m)); if (o.t0 == null) return; if (!await charge()) return non("Côte non chargée : réessayez avec du réseau");
   const R = o.b.type === "moteur" ? TC.auMoteur(o.F, o.b, l.pts, o.t0) : await RV.calcule({ b:o.b, F:o.F, bases:B, t0:o.t0, stop:o.stop, balises:o.balises }); if (o.stop()) return;
   if (!R || R.echec) { non((R && R.echec) || "Route à la voile non calculée"); l.finPrev = /fin des prévisions/.test(l.echec); return; } l.R = R; l.echec = null;
@@ -7302,28 +7416,31 @@ function boucle(ile) {   // enveloppe de l'île élargie de 0,45 mille
   return out.reverse().map(P.ll).map(q => [+q[0].toFixed(5), +q[1].toFixed(5)]);   // sens des aiguilles d'une montre
 }
 async function tracer(p, tok) {   // rend { al, loop, notes } ; suit = promesse de la vérification des balises
-  const A = rspot(p.dep), a = [A.lat, A.lon]; if (RMODE !== "auto") setMode("auto"); clearAutoRoute(); ROUTE_INFO.dist = null; ROUTE_INFO.marks = null;
+  ROUTE_INFO.eau = null;   const A = rspot(p.dep), a = [A.lat, A.lon]; if (RMODE !== "auto") setMode("auto"); clearAutoRoute(); ROUTE_INFO.dist = null; ROUTE_INFO.marks = null;
   if (!p.tour) {
-    const B = rspot(p.dest), b = [B.lat, B.lon], path = AUTO ? await AUTO.chemin(a, b) : shortestSeaPath(a, b); if (tok !== S.tok) return null; S.pourquoi = path.fail ? path.msg || "" : ""; ROUTE.from = p.dep; ROUTE.to = p.dest; if (path.fail && !(typeof FIN !== "undefined" && FIN && (FIN.dans(a) || FIN.dans(b)))) return null; ROUTE.shown = true;
+    const B = rspot(p.dest), b = [B.lat, B.lon], path = AUTO ? await AUTO.chemin(a, b) : shortestSeaPath(a, b); if (tok !== S.tok) return null; S.pourquoi = path.fail ? path.msg || "" : ""; ROUTE_INFO.eau = null; ROUTE.from = p.dep; ROUTE.to = p.dest; if (path.fail && !(typeof FIN !== "undefined" && FIN && (FIN.dans(a) || FIN.dans(b)))) return null; ROUTE.shown = true;
     const fin = routeRefine(path, a, b), id = ROUTE_REF; let fini = false; const suite = fin.catch(() => {}).then(() => { fini = true; });
-    const t0 = Date.now(); while (!fini && !ROUTE_INFO.pts && Date.now() - t0 < 45000) await new Promise(r => setTimeout(r, 60)); if (!fini && !ROUTE_INFO.pts && tok === S.tok) { ROUTE_REF++; throw new Error("trop long"); } if (tok !== S.tok || id !== ROUTE_REF || !ROUTE_INFO.pts) return null;
+    const t0 = Date.now(); while (!fini && !ROUTE_INFO.pts && Date.now() - t0 < 90000) await new Promise(r => setTimeout(r, 60)); if (!fini && !ROUTE_INFO.pts && tok === S.tok) { ROUTE_REF++; throw new Error("trop long"); } if (tok === S.tok && id === ROUTE_REF && ROUTE_INFO.eau && ROUTE_INFO.eau.refus) S.pourquoi = ROUTE_INFO.eau.refus; if (tok !== S.tok || id !== ROUTE_REF || !ROUTE_INFO.pts) return null;
     if (ROUTE_INFO.lent) throw new Error("trop long");   // réseau trop lent : côte pas vérifiée, pas de route proposée
-    return { al:ROUTE_INFO.pts, loop:null, suite, id };
+    const r = { al:ROUTE_INFO.pts, loop:null, id }; if (FONDS) r.fa = await FONDS.controle(r.al); if (tok !== S.tok || id !== ROUTE_REF) return null;
+    r.suite = suite.then(async () => { if (FONDS && ROUTE_INFO.pts && ROUTE_INFO.pts !== r.al && id === ROUTE_REF) r.fa = await FONDS.controle(ROUTE_INFO.pts); }); return r;
   }
-  const ile = ILES.find(i => i.nom === p.tour), ring = ile.auto ? await AUTO.anneau(ile, a) : boucle(ile); if (tok !== S.tok || !ring) return null; if (AZ && !ile.auto) AZ.on = false;
+  const ile = ILES.find(i => i.nom === p.tour); let ring = ile.auto ? await AUTO.anneau(ile, a) : boucle(ile); if (tok !== S.tok || !ring) return null; if (AZ && !ile.auto) AZ.on = false;
+  if (FONDS) { ring = await FONDS.tour(ring, [ile.lat, ile.lon], () => tok !== S.tok); if (!ring) return null; }
   let k = 0, bd = 1e9; ring.forEach((q, i) => { const d = distNM(a, q); if (d < bd) { bd = d; k = i; } });
   const id = ++ROUTE_REF, B = ring[k], va = shortestSeaPath(a, B); if (va.fail) return null; const sv = await safeSeaPath(va, a, B, id); if (!sv || sv.fail || tok !== S.tok) return null; if (sv.lent) throw new Error("trop long");
-  const T = ring.slice(k).concat(ring.slice(0, k), [B]); let loop = [B];
-  for (let i = 1; i < T.length; i++) { const u = loop[loop.length - 1], w = T[i]; if (usableSea(w) || i === T.length - 1) { if (!onLand([u, w]) && !(ile.auto && !lineClear(u, w))) loop.push(w); else { const r = shortestSeaPath(u, w); if (r.fail) return null; loop.push(...r.pts.slice(1)); } } }
+  const T = ring.slice(k).concat(ring.slice(0, k), [B]); let loop = null;
+  const relier = P => { const o = [P[0]]; for (let i = 1; i < P.length; i++) { const u = o[o.length - 1], w = P[i], fin = i === P.length - 1; if (!fin && !usableSea(w)) continue; if (!onLand([u, w]) && lineClear(u, w) && !surcout(u, w)) { o.push(w); continue; } const r = shortestSeaPath(u, w); if (r.fail) return null; o.push(...r.pts.slice(1)); } return o; };
+  for (let q = 0; q < 6; q++) { loop = relier(T); if (!loop) return null; if (!FONDS) break; const z = PLAT && surcoutRoute(loop); await FONDS.charger(loop); if (tok !== S.tok || id !== ROUTE_REF) return null; FONDS.pose(); if (surcoutRoute(loop) <= (z || 0) + 1e-9 && q) break; }
+  if (FONDS) loop = FONDS.arrondir(loop);
   const V = verif(); let touche = await routeLandHits(loop, 0, V); if (id !== ROUTE_REF) return null; if (V.lent) throw new Error("trop long");
-  for (let k = 0; touche.length && ile.auto && k < 8; k++) {   // îlot absent de la grille : on le bloque et on refait les tronçons touchés
-    await gridBlock(touche, V); if (id !== ROUTE_REF) return null; const N = [loop[0]]; for (let i = 1; i < loop.length; i++) { const u = N[N.length - 1], w = loop[i], fin = i === loop.length - 1; if (!fin && !usableSea(w)) continue; if (lineClear(u, w)) N.push(w); else { const r = shortestSeaPath(u, w); if (r.fail) return null; N.push(...r.pts.slice(1)); } }
-    loop = N; touche = await routeLandHits(loop, 0, V); if (id !== ROUTE_REF) return null; if (V.lent) throw new Error("trop long");
+  for (let k = 0; touche.length && k < 8; k++) {   // îlot absent de la grille : on le bloque et on refait les tronçons touchés
+    await gridBlock(touche, V); if (id !== ROUTE_REF) return null; const N = relier(loop); if (!N) return null; loop = N; touche = await routeLandHits(loop, 0, V); if (id !== ROUTE_REF) return null; if (V.lent) throw new Error("trop long");
   }
   if (touche.length) return null;
-  const al = sv.p.pts, pts = al.concat(loop.slice(1)); dessine(pts);
+  const al = sv.p.pts, pts = al.concat(loop.slice(1)); if (FONDS) { const e = FONDS.avis(await FONDS.controle(pts)); if (tok !== S.tok || id !== ROUTE_REF) return null; ROUTE_INFO.eau = e; if (e.refus) { S.pourquoi = e.refus; return null; } } dessine(pts);
   const suite = marksNear(pts).then(M => { if (id !== ROUTE_REF) return; ROUTE_INFO.bal = M || null; if (!M) { ROUTE_INFO.marks = "⚠️ Serveur des balises saturé : tour tracé sans en tenir compte."; return; } const bad = [], n = markViolations(pts, M, bad); bad.forEach(m => routeLayers.push(L.circleMarker(m.p, { radius:12, color:"#facc15", weight:3, fill:false }).addTo(map).bindTooltip("⚠️ Balise peut-être passée du mauvais côté : vérifiez sur la carte marine"))); ROUTE_INFO.marks = (n ? "⚠️ " : "✅ ") + M.length + " balise(s) sur le trajet" + (n ? " · " + n + " douteuse(s), entourée(s) en jaune : vérifiez sur la carte" : ""); }).catch(() => {});
-  return { al, loop, suite, id };
+  return { al, loop, suite, id, fa:FONDS && await FONDS.controle(al), fl:FONDS && await FONDS.controle(loop) };
 }
 function dessine(pts) { drawAutoRoute({ pts, ok:true, dist:Math.round(routeDistNM(pts)) }); ROUTE_INFO.dist = Math.round(routeDistNM(pts)); }
 function cadrer() {
@@ -7362,6 +7479,8 @@ function golfe1(P) {
   let d = 0, bd = .6, prev = null; for (const q of FIN.pas(P, 60)) { if (prev) { const l = distNM(prev, q); d += l; const e = distNM(q, FIN.GOULET); if (e < bd && l) { bd = e; g.goulet = { d, p:q, cap:bearingDeg(prev, q) }; } } prev = q; } return g;
 }
 const courant = (g, j, h) => { if (!g || !g.goulet || !S.F) return null; const e = S.F.at(g.goulet.p[0], g.goulet.p[1], minuit(j).getTime() + h * 36e5); if (!e) return null; const u = g.goulet.cap * Math.PI / 180; return { h, v:e.c[0] * Math.sin(u) + e.c[1] * Math.cos(u), d:(Math.atan2(e.c[0], e.c[1]) * 180 / Math.PI + 360) % 360, vent:e.sol, dvent:e.dsol }; };   // v > 0 : avec le bateau
+// hors du golfe : passages peu profonds que la route ne peut pas éviter, avec la marée à l'heure où l'on y passe
+const hautsSur = (R, o, j, h0, inv, sens) => !R || !o ? [] : R.bas.filter(z => !z.bout && !z.flou).map(z => { const k = (z.x0 + z.x1) / 2, h = h0 + quand(o, inv ? R.L - k : k), niv = mareeA(z.p, minuit(j).getTime() + h * 36e5) ?? 0; return { h, p:z.p, eau:z.e, haut:R.te + FONDS.EAU - z.e, niv, quille:z.e + niv - R.te, sens }; });
 const passages = (g, o, h0, M) => g.seuils.map(s => { const h = h0 + quand(o, s.k), niv = FIN.niveau(M, h, s.p); return { h, p:s.p, eau:s.eau, haut:s.haut, niv, quille:niv == null ? null : s.eau + niv - g.te }; });
 // passages où le courant de la marée bat le bateau : à prendre courant portant seulement (bloc « COURANT DES PASSES »)
 const passe = (P, p, j, o, h0) => { if (typeof CC === "undefined" || !CC || !S.F || !S.F.courant && !golfe(P)) return null; const x = CC.juge(CC.profil(S.F, voilier(p.act) || { type:"moteur", vm:vit(p.act) }, P), o, minuit(j).getTime() + h0 * 36e5); return x && Object.assign({}, x); };
@@ -7377,8 +7496,8 @@ function planifier(p, seul) {
   if (p.mom === "depart-matin") for (let i = C.length; i--;) if (C[i] > 12) C.splice(i, 1);
   // temps sur place : celui qui est demandé, un peu plus long si cela permet de prendre le courant ; sinon le plus long possible
   const veut = p.pause != null && !p.nuit, SJ = []; if (p.nuit) SJ.push(0); else if (veut) SJ.push(...[0, .5, 1, 1.5, 2].map(x => p.pause + x)); else for (let x = loop ? 1 : A.stay; x >= (loop || p.dur ? 0 : 1); x -= .5) SJ.push(x);
-  const vA = new Map(); for (const h of C) { const o = etapes(aP, p, j, h + (gA ? m / 2 : 0), "al"), a = h + (o ? o[o.length - 1][1] : trajet(aP, p, j, h, "al")) + m, co = gA && gA.goulet ? courant(gA, j, h + m / 2 + quand(o, gA.goulet.d)) : null, ps = gA ? passages(gA, o, h + m / 2, M) : []; let cc = passe(aP, p, j, o, h + m / 2); if (cc) cc.sens = "À l'aller"; if (loop) { const x = passe(loop, p, j, etapes(loop, p, j, a, "loop"), a); if (x && (!cc || x.bloque && !cc.bloque)) cc = Object.assign(x, { sens:"Pendant le tour" }); } vA.set(h, { a, co, ps, cc }); }
-  const vR = new Map(), retour = q => { const k = Math.round(q * 6); if (!vR.has(k)) { const o = etapes(rP, p, j, q + (gR ? m / 2 : 0), "re"), cc = passe(rP, p, j, o, q + m / 2); if (cc) cc.sens = "Au retour"; vR.set(k, { cc, t:(o ? o[o.length - 1][1] : trajet(rP, p, j, q, "re")) + m, co:gR && gR.goulet ? courant(gR, j, q + m / 2 + quand(o, gR.goulet.d)) : null, ps:gR ? passages(gR, o, q + m / 2, M) : [] }); } return vR.get(k); };
+  const vA = new Map(); for (const h of C) { const o = etapes(aP, p, j, h + (gA ? m / 2 : 0), "al"), a = h + (o ? o[o.length - 1][1] : trajet(aP, p, j, h, "al")) + m, co = gA && gA.goulet ? courant(gA, j, h + m / 2 + quand(o, gA.goulet.d)) : null, ps = gA ? passages(gA, o, h + m / 2, M) : hautsSur(S.r.fa, o, j, h + m / 2, false, "Aller"); if (loop) ps.push(...hautsSur(S.r.fl, etapes(loop, p, j, a, "loop"), j, a, false, "Tour")); let cc = passe(aP, p, j, o, h + m / 2); if (cc) cc.sens = "À l'aller"; if (loop) { const x = passe(loop, p, j, etapes(loop, p, j, a, "loop"), a); if (x && (!cc || x.bloque && !cc.bloque)) cc = Object.assign(x, { sens:"Pendant le tour" }); } vA.set(h, { a, co, ps, cc }); }
+  const vR = new Map(), retour = q => { const k = Math.round(q * 6); if (!vR.has(k)) { const o = etapes(rP, p, j, q + (gR ? m / 2 : 0), "re"), cc = passe(rP, p, j, o, q + m / 2); if (cc) cc.sens = "Au retour"; vR.set(k, { cc, t:(o ? o[o.length - 1][1] : trajet(rP, p, j, q, "re")) + m, co:gR && gR.goulet ? courant(gR, j, q + m / 2 + quand(o, gR.goulet.d)) : null, ps:gR ? passages(gR, o, q + m / 2, M) : hautsSur(S.r.fa, o, j, q + m / 2, true, "Retour") }); } return vR.get(k); };
   for (const stay of SJ) { if (best && !best.cc && !veut && !gA) break; for (const h of C) {
     const V = vA.get(h), a = V.a, fb = loop ? a + trajet(loop, p, j, a, "loop") : a, q = fb + stay, B = p.nuit ? null : retour(q), r = B ? q + B.t : a; if (r > fin + .001 || (p.dur && !p.nuit && r - h > p.dur + .01)) continue;
     let mw = 0, sw = 0, n = 0, cur = 0; for (let x = h; x <= r; x += .5) { const w = X.vent(j, x); mw = Math.max(mw, w); sw += w; n++; } if (M && !M.med) for (let x = a; x < q; x += .5) cur += Math.sin(Math.PI * M.at(x).f) * (M.at(x).up ? 1 : .7) / Math.max(1, stay * 2);
@@ -7397,7 +7516,7 @@ function planifier(p, seul) {
   let niv = mw > lim[1] || mr > rl[1] || mh > wl[1] || orage ? 2 : mw > lim[0] || mr > rl[0] || mh > wl[0] || brume || mou || mh == null ? 1 : 0;
   let txt = `Vent ${card(dir)}, ${Math.round(mw)}\u00a0nœuds au plus fort, rafales à ${Math.round(mr)}${mh == null ? "" : `, vagues de ${fr(mh)}\u00a0m`}.`;
   if (niv === 2) txt += orage ? " Des orages sont prévus." : ` C'est trop pour ${vo ? "une sortie tranquille à la voile" : p.act === "peche" ? "pêcher en sécurité" : "une sortie tranquille au moteur"}${p.enf ? " avec des enfants" : ""}.`; else { if (brume) txt += " Brouillard possible."; if (mou) txt += p.pur ? " Peu de vent : sans moteur, vous risquez d'attendre." : " Il faudra sans doute s'aider du moteur."; if (mw > lim[0] || mr > rl[0] || mh > wl[0]) txt += " Gardez de la marge."; if (mh == null) txt += " Hauteur des vagues inconnue ici."; if (monte && monte > best.r) txt += ` Le vent monte vers ${hm(monte)}, soyez rentrés avant.`; if (!p.nuit && p.ret > nuit) txt += ` Le soleil se couche à ${hm(Sol.coucher)}, j'ai donc avancé votre retour.`; }
-  if (best.sec) { niv = 2; txt = `Pas assez d'eau pour ${fr(FIN.tirant())} m de tirant d'eau à l'heure où vous passeriez. ` + txt; }
+  if (best.sec) { niv = 2; txt = `Pas assez d'eau pour ${fr(tirantRoute())} m de tirant d'eau à l'heure où vous passeriez. ` + txt; }
   const attend = !!best.cc && !p.malgre;   // on ne propose pas de passer : départ avancé, retardé, ou maintenu par le chef de bord
   if (best.cc) { const c = best.ccs.filter(Boolean).map(x => CC.phrase(x, p.nuit ? "" : x.sens)).join(" "); if (attend) { niv = 2; txt = c + (best.sec ? " Pas assez d'eau non plus sous la quille." : ""); } else { niv = best.cc.bloque ? 2 : Math.max(niv, 1); txt = c + (best.cc.bloque ? " Vous n'avancerez presque plus : les heures affichées sont optimistes." : "") + " " + txt; } }
   for (const [c, n, x] of [[best.cA, "la sortie", best.ccs[0]], [best.cR, "l'entrée", best.ccs[1]]]) if (c && !attend) { if (c.v < -1 && !x) { niv = Math.max(niv, 1); txt += ` Courant contraire à ${n} du golfe, environ ${fr(-c.v)} nœuds.`; } if (Math.abs(c.v) > 2 && c.vent > 11 && Math.abs((c.dvent - c.d + 540) % 360 - 180) < 55) { niv = Math.max(niv, 1); txt += ` Vent contre courant à ${n} du golfe : mer courte et hachée.`; } }
@@ -7580,6 +7699,9 @@ function lireVoyage(txt, avant) {   // null : la phrase ne demande qu'une seule 
 const pt2 = s => [s.lat, s.lon];
 async function repererTours(txt, tok) {   // îles inconnues de l'appli citées après « tour de » : cherchées dans l'annuaire mondial
   if (!VYO) return; const tt = reglages(plats(txt)).t, R_AJ = /\b(ajout\w*|rajout\w*|en plus|egalement)\b/g; let T = toursDits(tt).out; if (!T.length && R_AJ.test(tt)) T = toursDits(tt.replace(R_AJ, "|"), true).out; const home = S.hab || (REG.dep && rspot(REG.dep)), a = T.find(k => k.ile), rep = a ? [a.ile.lat, a.ile.lon] : (x => x ? pt2(x.s) : home && pt2(home))(chercheLieux(txt)[0]);
+  { const W = tt.trim().split(" "); for (let i = 0; i < W.length - 2; i++) if (W[i] === "tour" && /^(de|du|des|d)$/.test(W[i + 1])) {   // île dont le nom est aussi celui d'un port ou d'un mouillage de la liste (« tour de Bréhat »)
+    let k = i + 2; while (R_LIEN.test(W[k] || "") || /^(l|la|le|les|ile|iles|de|du|d)$/.test(W[k] || "")) k++; if (!W[k] || cleIle(W, k) || T.some(x => x.i === k)) continue; const al = alias().filter(x => (W.slice(k, k + 5).join(" ") + " ").startsWith(x[0] + " ")).sort((a, b) => b[0].length - a[0].length)[0]; if (!al) continue; attente("Je cherche ces lieux…"); const x = await AUTO.ile(al[0], pt2(al[1])).catch(() => null); if (tok !== S.tok) return; if (x && x.exact < 100 && distNM([x.lat, x.lon], pt2(al[1])) < 15) ajouteIle(x, al[0]); } }
+  for (const k of T) if (k.ile) ileDuGroupe(k.ile);   // île citée seule mais connue par son archipel (« tour de Jersey »)
   for (const k of T) if (k.inconnu) { attente("Je cherche ces lieux…"); const M = k.inconnu.split(" "); for (let n = M.length; n; n--) { const nom = M.slice(0, n).join(" "), x = await AUTO.ile(nom, rep).catch(() => null); if (tok !== S.tok) return; if (x && x.exact < 100) { ajouteIle(x, nom); break; } } }
 }
 function lireTour(txt, avant) {   // « tour de Corse avec 6 h de nav par jour, sens horaire », « tour de Corse sans arrêt » ; null : la phrase ne parle pas de ça
@@ -7658,7 +7780,7 @@ function trace(cadre) {   // dessine tout le tour, ou l'étape choisie
 function chipsTour() { const p = S.p, V = estVoy(p), D = rspot(p.dep), c = [...(V ? [["prog", p.prog.length > 1 ? p.prog.length + " destinations" : nomItem(p.prog[0])]] : [["dest", "Tour de Corse"]]), ["large", p.large ? "Large, sans arrêt" : "Par étapes"], ...(p.large ? [] : [["hj", p.hj ? duree(p.hj) + " par jour" : p.jmax ? p.jmax + " jours" : duree(H0) + " par jour"]]), ...(V && !p.prog.some(x => x.t === "tour") ? [] : [["sens", libSens(p.sens)]]), ...(V && p.prog[0].t !== "trace" ? [["retour", libFin(p)]] : []), ...(voilier(p.act) ? [["pur", libPur(p)]] : []), ["dep", D ? majus(de(court(D))) : "Départ ?"], ["jour", S.lu.jour || S.man.jour != null ? nomJour(p.jour) : "Jour au mieux"], ["v", RV.b ? RV.b.nom : "Voilier de 10 m"], ["act", ACTS[p.act].n]]; if (p.start != null) c.push(["start", "Départ à " + hm(p.start) + " ×"]); return `<div class="so-ch"><button data-ret class="ma">Ma demande</button>${c.map(x => `<button data-c="${x[0]}">${esc(x[1])}</button>`).join("")}</div>`; }
 function rendreTour(garder) {
   const G = S.gt, T = G.T, p = S.p, sc = box.querySelector(".so-s"), y = garder && sc ? sc.scrollTop : 0, saisie = garder && $("#soR") ? $("#soR").value : "", foc = garder && document.activeElement && document.activeElement.id === "soR"; S.vue = "plan";
-  const X = T.mode === "large" ? htmlLarge(G) : htmlEtapes(G), avis = [...new Set([].concat(...(G.sel == null ? T.legs : [T.legs[G.sel]]).map(l => (l.R ? l.R.avis : []).concat(l.lent ? ["Réseau lent : côte pas entièrement vérifiée"] : []))))];
+  const X = T.mode === "large" ? htmlLarge(G) : htmlEtapes(G), avis = [...new Set([].concat(...(G.sel == null ? T.legs : [T.legs[G.sel]]).map(l => (l.R ? l.R.avis : (l.eau || []).map(t => t.replace(/\.$/, ""))).concat(l.lent ? ["Réseau lent : côte pas entièrement vérifiée"] : []))))];
   pose(`${barre()}<div class="so-s"><div class="so-v v${X.niv}" role="status"><b>${ic("v" + X.niv)}${X.titre}</b>${X.txt.map(t => `<p>${t}</p>`).join("")}<div class="so-alt">${X.alt.map(a => `<button data-gt="${a[0]}">${a[1]}</button>`).join("")}</div></div>${chipsTour()}<div class="so-n">${notes()}</div>
     <div class="so-pad">${G.calc ? `<p class="so-fine" role="status" style="margin-bottom:8px">${G.bal === undefined ? "Je charge les balises…" : `Je vérifie la côte et je cherche les meilleurs bords : ${G.n} sur ${T.legs.length}…`}</p>` : ""}${X.corps}${avis.map(a => `<p class="so-fine">${esc(a)}.</p>`).join("")}</div>
     <p class="so-fine" style="padding:10px 16px 16px">Météo Open-Meteo de ${hh(G.F.t)}, prévue jusqu'au ${jl(G.F.fin)}. Horaires pour ${RV.b ? esc(RV.b.nom) : "un voilier de croisière de 10 m"}, à vérifier en mer. Aide à la préparation : gardez une vraie carte marine à jour et le bulletin de Météo-France, le chef de bord décide.</p></div>${pied(true)}`, true); box.firstChild.classList.add("vol", "vol-" + VOL);
@@ -7768,7 +7890,7 @@ function rendre(garder) {
   const alt = []; if (R.autre) alt.push(["jour", `${nomJour(R.autre.p.jour)} : ${R.autre.titre.toLowerCase()}`]); if (R.trop && !p.noct && !p.nuit) alt.push(["noct", "Accepter une partie de nuit"]); if (R.trop) { if (R.loop) alt.push(["tour", "Choisir une autre destination"]); else { if (!p.nuit) alt.push(["nuit", "Aller simple"]); if (VYO) alt.push(["voy", "Par étapes, sur plusieurs jours"]); } if (p.start != null || p.ret != null || p.mom || p.dur) alt.push(["libre", "Horaires libres"]); }
   const conf = p.jour <= 2 ? "Prévision assez fiable" : p.jour <= 4 ? "Prévision à confirmer la veille" : "Simple tendance, à confirmer la veille", bal = S.r.vu ? (ROUTE_INFO.marks || "").replace(/(\d+)( [^·()]*?)?([a-zé]+)\(s\)([^·]*)/g, (m, n) => m.replace(/\(s\)/g, +n > 1 ? "s" : "")).replace(/0 balise de chenal prises? dans le bon sens/, "aucune balise de chenal").replace(/^✅ 0 balise sur/, "Aucune balise sur").replace(/balise de chenal prises/, "balise de chenal prise") : "Vérification des balises en cours…";
   let F = S.fond === undefined ? "" : S.fond ? `Point le moins profond : environ ${fr(Math.max(0, S.fond.prof))} m au zéro des cartes.` : "Profondeurs de la route non vérifiées."; const T = R.M && !R.rien ? Math.min(R.M.at(R.h).v, R.M.at(R.r).v, ...R.M.ex.filter(e => e.h > R.h && e.h < R.r).map(e => e.v)) : 0, juste = S.fond && !S.fond.fin && S.fond.prof + T < BATHY.draft + 1;
-  pose(`${barre()}<div class="so-s"><div class="so-v v${R.niv}" role="status"><b>${ic("v" + R.niv)}${R.titre}</b><p>${R.txt}</p>${R.cc ? CC.choix(dit(R.creneaux.av, p), dit(R.creneaux.re, p), p.malgre) : ""}${R.attend ? "" : `<small>${conf}.</small>`}<div class="so-alt">${alt.map(a => `<button data-alt="${a[0]}">${a[1]}</button>`).join("")}</div></div>${chips()}<div class="so-n">${juste ? `<p class="non"><b>Haut-fond possible :</b> environ ${fr(Math.max(0, S.fond.prof))} m au zéro des cartes sur la route, pour un tirant d'eau de ${fr(BATHY.draft)} m. Regardez « À quelle heure ça passe ? ».</p>` : ""}${notes()}</div>
+  pose(`${barre()}<div class="so-s"><div class="so-v v${R.niv}" role="status"><b>${ic("v" + R.niv)}${R.titre}</b><p>${R.txt}</p>${R.cc ? CC.choix(dit(R.creneaux.av, p), dit(R.creneaux.re, p), p.malgre) : ""}${R.attend ? "" : `<small>${conf}.</small>`}<div class="so-alt">${alt.map(a => `<button data-alt="${a[0]}">${a[1]}</button>`).join("")}</div></div>${chips()}<div class="so-n">${ROUTE_INFO.eau && (ROUTE_INFO.eau.notes || []).length ? ROUTE_INFO.eau.notes.map(t => `<p class="non"><b>Hauts-fonds :</b> ${esc(t)}</p>`).join("") : juste ? `<p class="non"><b>Haut-fond possible :</b> environ ${fr(Math.max(0, S.fond.prof))} m au zéro des cartes sur la route, pour un tirant d'eau de ${fr(BATHY.draft)} m. Regardez « À quelle heure ça passe ? ».</p>` : ""}${notes()}</div>
     <div class="so-pad">${R.attend ? "" : `<h3>Votre journée</h3>`}<ol>${R.attend ? "" : R.rien ? `<li class="info"><time>${hm(R.Sol.coucher)}</time><i></i><div><b>Coucher du soleil</b><span>Aucun horaire ne permet cette sortie. Touchez un critère ci-dessus pour le changer.</span></div></li>` : R.L.map(l => `<li class="${l.c}"><time>${hm(l.h)}</time><i></i><div><b>${esc(l.t)}</b>${l.d ? `<span>${l.d}</span>` : ""}</div></li>`).join("")}</ol><h3>Vent${R.M && !R.M.med ? " et marée" : ""}</h3><svg class="so-j" role="img"></svg>${R.attend ? "" : blocGolfe() + blocVoile()}</div>
     ${[["route", "route", "Route et balises", bal.replace(/^[✅⚠️\s]+/u, "")], ["meteo", "vent", "Météo heure par heure", "Vent, rafales, houle, pluie"], ...(R.M && !R.M.med ? [["fonds", "maree", "À quelle heure ça passe ?", F || "Marée et tirant d'eau"]] : []), ...(typeof QP !== "undefined" && QP ? [["passe", "route", "Où ça passe sur ma route", "En couleurs sur la carte, et les points où ça ne passe pas"]] : []), ...(p.act === "peche" ? [["fish", "peche", "Carte des coins de pêche", "Selon l'espèce, la marée et l'heure"]] : []), ...(p.tour || rspot(p.dest).pt ? [] : [["spot", "ancre", "Fiche du lieu", court(rspot(p.dest))]])].map(m => `<button class="so-m" data-m="${m[0]}">${ic(m[1])}<span><b>${m[2]}</b><small>${esc(m[3])}</small></span>${ic("ch")}</button>`).join("")}
     <p class="so-fine" style="padding:10px 16px 16px">${S.ia ? "Demande comprise par l'IA" : "Demande lue par mots-clés, sans IA"}. Météo Open-Meteo de ${hm(new Date(S.wx.t).getHours() + new Date(S.wx.t).getMinutes() / 60)}. Aide à la navigation : ne remplace pas les cartes marines officielles ni le jugement du chef de bord.</p></div>${pied(!R.rien && !R.attend)}`, true); box.firstChild.classList.add("vol", "vol-" + VOL); if (R.attend) box.firstChild.classList.add("att");
