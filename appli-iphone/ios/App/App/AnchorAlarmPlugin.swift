@@ -152,8 +152,9 @@ public class AnchorAlarmPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDe
         guard logic != nil else { return }
         let now = Date()
         logic?.tick(now: now)
-        // GPS muet depuis 30 s : on relance la demande, toutes les 10 s environ.
-        if let l = logic, now.timeIntervalSince(l.lastFix) > 30, Int(now.timeIntervalSince1970) % 10 < 2 {
+        // GPS muet depuis 30 s : on relance la demande, appli à l'écran seulement. En arrière-plan, iOS refuserait
+        // la relance (autorisation « Lorsque l'app est active ») et la position ne reviendrait plus jamais.
+        if UIApplication.shared.applicationState == .active, let l = logic, now.timeIntervalSince(l.lastFix) > 30, Int(now.timeIntervalSince1970) % 10 < 2 {
             manager?.stopUpdatingLocation(); manager?.startUpdatingLocation()
         }
         apply(); pushGuard()
