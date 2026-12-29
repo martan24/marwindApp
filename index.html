@@ -2166,7 +2166,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.29f";
+const APP_VERSION = "2026.12.29g";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -3027,18 +3027,46 @@ function navBoat() {   // bateau = flèche orientée selon le cap GPS, simple ro
 }
 document.addEventListener("visibilitychange", async () => { if (NAV.on && !document.hidden && !NAV.lock) { try { NAV.lock = await navigator.wakeLock.request("screen"); } catch (e) {} } else if (document.hidden) NAV.lock = null; });
 // ================== alarme de mouillage : cercle d'évitage autour de l'ancre, alarme sonore + vibration ==================
-const ANC = { pt:null, r:40, on:false, t:0, out:0, alarm:"", snooze:0, lock:null, ctx:null, beep:null, circle:null, mk:null, line:null, path:[], pathL:null, chain:"", depth:"", placing:false, tick:null, lastOk:0 };
+const ANC = { pt:null, r:40, on:false, t:0, out:0, alarm:"", snooze:0, lock:null, ctx:null, beep:null, circle:null, mk:null, line:null, path:[], pathL:null, chain:"", depth:"", placing:false, tick:null, lastOk:0, nat:false, st:null, seq:0, err:"" };
 try { const a = JSON.parse(localStorage.getItem("marwind_anchor") || "null"); if (a) { ANC.pt = a.pt || null; ANC.r = a.r || 40; ANC.on = !!(a.on && a.pt); ANC.t = a.t || 0; ANC.chain = a.chain || ""; ANC.depth = a.depth || ""; ANC.path = Array.isArray(a.path) ? a.path : []; } } catch (e) {}
 function ancSave() { try { localStorage.setItem("marwind_anchor", JSON.stringify({ pt:ANC.pt, r:ANC.r, on:ANC.on, t:ANC.t, chain:ANC.chain, depth:ANC.depth, path:ANC.path.slice(-300) })); } catch (e) {} }
 const ancM = (a, b) => distNM(a, b) * 1852;
 function ancFix() { return HUD.gps && Date.now() - HUD.gps.t < 60000 ? HUD.gps : null; }
 function ancDist() { const g = ancFix(); return g && ANC.pt ? ancM(ANC.pt, [g.lat, g.lon]) : null; }
+// --- appli iPhone : le module natif AnchorAlarm (AnchorAlarmPlugin.swift) surveille et sonne lui-même, écran verrouillé compris. ANC.nat = il a pris la main : la page ne fait plus qu'afficher ---
+const ANCN = (() => { try { const C = window.Capacitor; return NATIVE && C.isPluginAvailable && C.isPluginAvailable("AnchorAlarm") ? C.registerPlugin("AnchorAlarm") : null; } catch (e) { return null; } })();   // absent des applis installées avant ce module
+async function ancNative(reset) {
+  if (!ANCN || !ANC.on || !ANC.pt) return;
+  const q = ++ANC.seq;
+  try { const st = await ANCN.start({ lat:ANC.pt[0], lon:ANC.pt[1], radius:ANC.r, reset:!!reset }); if (!ANC.on) { ANCN.stop(); return; } ANC.nat = true; ANC.err = ""; ancSound(false); ancWake(false); if (q === ANC.seq) ancNatState(st); }
+  catch (e) { if (!ANC.on) return; ANC.nat = false; ANC.err = e && e.code === "LOCATION_DENIED" ? "L'iPhone refuse la position à Marwind : Réglages > Marwind > Position." : "L'alarme écran verrouillé n'a pas pu démarrer : gardez l'écran allumé."; ancWake(true); flashBanner("⚠️ " + ANC.err); if (TAB === "anc") renderPanel(); }
+}
+function ancNatState(st) {
+  if (!st || !ANC.on || !ANC.nat) return;
+  if (!st.on) { ancNative(false); return; }
+  ANC.st = st;
+  if (st.track && st.track.length) ANC.path = st.track;
+  if (st.lat !== undefined && st.ageMs < 60000 && !(HUD.gps && Date.now() - HUD.gps.t < 10000)) HUD.gps = { lat:st.lat, lon:st.lon, t:Date.now() - st.ageMs, sog:null, cog:null, acc:st.acc };
+  if (st.alarm !== ANC.alarm) ancAlarm(st.alarm);
+  ancDraw(); ancLive();
+}
+async function ancNatPoll(track) { if (!ANC.nat || !ANC.on) return; const q = ANC.seq; try { const st = await ANCN.status({ track:!!track }); if (q === ANC.seq) ancNatState(st); } catch (e) {} }
+if (ANCN) try { ANCN.addListener("change", () => ancNatPoll(false)); } catch (e) {}
+function ancWarn() {   // ce qui empêcherait l'alarme de réveiller, dit avant la nuit
+  const s = ANC.st, w = []; if (ANC.err) w.push(ANC.err); if (!ANC.nat || !s) return w;
+  if (!s.ready && !s.sounding) w.push("Le son est bloqué pour l'instant (appel en cours ?).");
+  if (s.volume < 0.6) w.push(`Volume à ${Math.round(s.volume * 100)} % : montez-le avec les boutons de l'iPhone.`);
+  if (!s.speaker) w.push("Le son sort sur un casque ou une enceinte, pas sur l'iPhone.");
+  if (!s.notifications) w.push("Notifications refusées : vous ne serez pas prévenu si l'appli se ferme (Réglages > Marwind > Notifications).");
+  if (!s.precise) w.push("Position approximative : activez « Position exacte » (Réglages > Marwind > Position).");
+  return w;
+}
 // --- son : bips générés par le téléphone (pas de fichier), il faut un premier toucher pour l'autoriser ---
-function ancAudio() { try { if (!ANC.ctx) ANC.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ANC.ctx.state === "suspended") ANC.ctx.resume(); } catch (e) {} return ANC.ctx; }
+function ancAudio() { if (ANC.nat) return null; try { if (!ANC.ctx) ANC.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ANC.ctx.state === "suspended") ANC.ctx.resume(); } catch (e) {} return ANC.ctx; }
 function ancTone(f, d, at) { const c = ANC.ctx; if (!c) return; const o = c.createOscillator(), g = c.createGain(); o.type = "square"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.5, at + 0.02); g.gain.setValueAtTime(0.5, at + d - 0.03); g.gain.exponentialRampToValueAtTime(0.0001, at + d); o.connect(g); g.connect(c.destination); o.start(at); o.stop(at + d + 0.02); }
 function ancSound(on, kind) {
   clearInterval(ANC.beep); ANC.beep = null; try { navigator.vibrate && navigator.vibrate(0); } catch (e) {}
-  if (!on) return; ancAudio();
+  if (!on || ANC.nat) return; ancAudio();   // module natif : c'est lui qui sonne
   const play = () => { const c = ANC.ctx; if (c) { const t = c.currentTime + 0.02; if (kind === "gps") { ancTone(520, 0.35, t); ancTone(520, 0.35, t + 0.6); } else { ancTone(1046, 0.18, t); ancTone(784, 0.18, t + 0.22); ancTone(1046, 0.18, t + 0.44); ancTone(784, 0.18, t + 0.66); } }
     try { navigator.vibrate && navigator.vibrate(kind === "gps" ? [400, 300, 400] : [600, 200, 600, 200, 600]); } catch (e) {} };
   play(); ANC.beep = setInterval(play, kind === "gps" ? 3000 : 1200);
@@ -3051,7 +3079,7 @@ function ancDraw() {
   if (!ANC.circle) ANC.circle = L.circle(ANC.pt, { radius:ANC.r, color:col, weight:3, dashArray:"8 6", fillColor:"#54C3C5", fillOpacity:.12, interactive:false }).addTo(map);
   else { ANC.circle.setLatLng(ANC.pt); ANC.circle.setRadius(ANC.r); ANC.circle.setStyle({ color:col, fillColor:ANC.alarm === "out" ? "#BC604B" : "#54C3C5" }); }
   if (!ANC.mk) { ANC.mk = L.marker(ANC.pt, { icon:L.divIcon({ className:"", html:'<div class="ancpin">⚓</div>', iconSize:[34, 34], iconAnchor:[17, 17] }), draggable:true, zIndexOffset:1800, title:"Ancre : faites glisser pour corriger sa position" }).addTo(map);
-    ANC.mk.on("dragend", e => { const l = e.target.getLatLng(); ANC.pt = [l.lat, l.lng]; ANC.out = 0; ancSave(); ancDraw(); ancCheck(); flashBanner("⚓ Position de l'ancre corrigée"); }); }
+    ANC.mk.on("dragend", e => { const l = e.target.getLatLng(); ANC.pt = [l.lat, l.lng]; ANC.out = 0; ancSave(); ancDraw(); ancCheck(); ancNative(false); flashBanner("⚓ Position de l'ancre corrigée"); }); }
   else ANC.mk.setLatLng(ANC.pt);
   const g = ancFix();
   if (g) { const ll = [ANC.pt, [g.lat, g.lon]]; if (!ANC.line) ANC.line = L.polyline(ll, { color:col, weight:2, opacity:.8, interactive:false }).addTo(map); else { ANC.line.setLatLngs(ll); ANC.line.setStyle({ color:col }); } }
@@ -3076,23 +3104,23 @@ function ancSet(pt) {
 }
 function ancLift() { if (ANC.pt && !confirm("Lever l'ancre et arrêter la surveillance ?")) return; ancArm(false); ANC.pt = null; ANC.path = []; ancSave(); ancDraw(); renderPanel(); flashBanner("⚓ Ancre levée : bonne navigation !"); }
 async function ancArm(on) {
-  ANC.on = !!on && !!ANC.pt; ANC.out = 0; ANC.snooze = 0; ancAlarm("");
-  if (ANC.on) { ancAudio(); hudGps(); ANC.lastOk = Date.now(); await ancWake(true); if (!ANC.tick) ANC.tick = setInterval(ancWatchdog, 5000); flashBanner("🔔 Surveillance du mouillage activée : gardez l'appli ouverte et l'écran allumé"); }
-  else { clearInterval(ANC.tick); ANC.tick = null; ancWake(false); }
+  ANC.on = !!on && !!ANC.pt; ANC.out = 0; ANC.snooze = 0; ANC.seq++; ANC.err = ""; ancAlarm("");
+  if (ANC.on) { ancAudio(); hudGps(); ANC.lastOk = Date.now(); if (!ANC.tick) ANC.tick = setInterval(ancWatchdog, 5000); if (!ANC.nat) await ancWake(true); ancNative(true); }
+  else { clearInterval(ANC.tick); ANC.tick = null; ancWake(false); ANC.nat = false; ANC.st = null; if (ANCN) try { ANCN.stop(); } catch (e) {} }
   ancSave(); renderPanel(); hudRender();
 }
 async function ancWake(on) {
   if (!on) { try { if (ANC.lock) ANC.lock.release(); } catch (e) {} ANC.lock = null; return; }
   try { if ("wakeLock" in navigator && !ANC.lock) { ANC.lock = await navigator.wakeLock.request("screen"); ANC.lock.addEventListener("release", () => { ANC.lock = null; }); } } catch (e) {}
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden && ANC.on) { ancWake(true); ancAudio(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && ANC.on) { if (ANC.nat) { ancNatPoll(true); return; } ancWake(true); ancAudio(); } });
 // --- surveillance : appelée à chaque position GPS ---
 function ancCheck() {
   if (!ANC.pt) return; const g = ancFix(); if (!g) return;
   const d = ancM(ANC.pt, [g.lat, g.lon]), last = ANC.path[ANC.path.length - 1];
   if (!last || ancM(last, [g.lat, g.lon]) > 2) { ANC.path.push([+g.lat.toFixed(6), +g.lon.toFixed(6)]); if (ANC.path.length > 300) ANC.path.shift(); if (ANC.path.length % 10 === 0) ancSave(); }
   ANC.lastOk = Date.now();
-  if (ANC.on) {
+  if (ANC.on && !ANC.nat) {
     if (d > ANC.r) ANC.out++; else ANC.out = 0;
     if (ANC.out >= 2 && ANC.alarm !== "out" && Date.now() > ANC.snooze) ancAlarm("out");   // 2 positions de suite hors du cercle : évite les sauts GPS
     else if (ANC.alarm === "gps") ancAlarm("");
@@ -3102,6 +3130,7 @@ function ancCheck() {
 }
 function ancWatchdog() {   // perte du signal GPS : alarme différente
   if (!ANC.on) return;
+  if (ANC.nat) { ancNatPoll(false); hudRender(); return; }
   const age = Date.now() - Math.max(ANC.lastOk, HUD.gps ? HUD.gps.t : 0);
   if (age > 60000 && !ANC.alarm && Date.now() > ANC.snooze) ancAlarm("gps");
   ancLive(); hudRender();
@@ -3117,10 +3146,13 @@ function ancAlarm(kind) {
     : `<div style="font-size:54px">⚓</div><h2>L'ANCRE CHASSE !</h2><div class="d">${d !== null ? Math.round(d) + " m" : "—"}</div><p>Le bateau est sorti du cercle de ${ANC.r} m autour de l'ancre. Allez vérifier tout de suite.</p><button onclick="ancSnooze()">🔕 Couper le son 2 minutes</button><button class="sec" onclick="ancArm(false)">Arrêter la surveillance</button><button class="sec" onclick="ancAlarm('');ancArm(false);goTab('anc');navShow()">Agrandir le rayon</button>`;
   el.hidden = false; ancSound(true, kind); ancDraw(); hudRender();
 }
-function ancSnooze() { const gps = ANC.alarm === "gps"; ANC.snooze = Date.now() + (gps ? 5 : 2) * 60000; ANC.out = 0; ancAlarm(""); flashBanner("🔕 Alarme coupée " + (gps ? 5 : 2) + " min : la surveillance continue"); }
-function ancTest() { ancAudio(); ancSound(true, "out"); flashBanner("🔊 Test de l'alarme (3 secondes)"); setTimeout(() => { if (!ANC.alarm) ancSound(false); }, 3000); }
+function ancSnooze() { const gps = ANC.alarm === "gps"; ANC.snooze = Date.now() + (gps ? 5 : 2) * 60000; ANC.out = 0; if (ANC.nat) { ANC.seq++; ANCN.snooze({ seconds:gps ? 300 : 120 }).catch(() => {}); } ancAlarm(""); flashBanner("🔕 Alarme coupée " + (gps ? 5 : 2) + " min : la surveillance continue"); }
+async function ancEssai() {   // essai réel : le temps de verrouiller l'iPhone, puis la vraie alarme pendant 10 s
+  const b = document.getElementById("ancEssai"); try { await ANCN.test({ delay:20 }); if (b) { b.textContent = "Verrouillez l'iPhone : il sonne dans 20 s"; setTimeout(() => { b.textContent = "🔒 Refaire l'essai écran verrouillé"; }, 32000); } } catch (e) { if (b) b.textContent = "⚠️ L'essai n'a pas pu démarrer"; }
+}
+function ancTest() { if (ANCN) { ANCN.test({ delay:0 }).catch(() => {}); return; } ancAudio(); ancSound(true, "out"); flashBanner("🔊 Test de l'alarme (3 secondes)"); setTimeout(() => { if (!ANC.alarm) ancSound(false); }, 3000); }
 // --- rayon : réglage direct ou calcul avec la longueur de chaîne et la profondeur ---
-function ancSetR(r) { ANC.r = Math.max(10, Math.min(300, Math.round(r))); ANC.out = 0; ancSave(); ancDraw(); const v = $("#ancRv"); if (v) v.innerHTML = ANC.r + "<small> m</small>"; const s = $("#ancRange"); if (s && +s.value !== ANC.r) s.value = ANC.r; ancLive(); hudRender(); }
+function ancSetR(r) { ANC.r = Math.max(10, Math.min(300, Math.round(r))); ANC.out = 0; ancSave(); ancDraw(); const v = $("#ancRv"); if (v) v.innerHTML = ANC.r + "<small> m</small>"; const s = $("#ancRange"); if (s && +s.value !== ANC.r) s.value = ANC.r; ancLive(); hudRender(); clearTimeout(ANC.rT); ANC.rT = setTimeout(() => ancNative(false), 250); }
 function ancCalc() {
   const c = parseFloat(($("#ancChain") || {}).value), h = parseFloat(($("#ancDepth") || {}).value) || 0, out = $("#ancCalcR");
   ANC.chain = ($("#ancChain") || {}).value || ""; ANC.depth = ($("#ancDepth") || {}).value || ""; ancSave();
@@ -3137,11 +3169,13 @@ function ancLive() {
     <div class="muted" style="font-size:14px">de l'ancre${g && d !== null && d > 1 ? " · bateau au " + dir8(bearingDeg(ANC.pt, [g.lat, g.lon])) : ""} · rayon ${ANC.r} m</div>
     <div class="ancbar"><i class="${pct > 80 ? "hot" : ""}" style="width:${pct}%"></i></div>
     <span class="st ${st[0]}">${st[1]}</span>
-    <div class="muted" style="font-size:13px;margin-top:8px">${acc !== null ? "Précision GPS ± " + acc + " m" + (acc > ANC.r / 2 ? " ⚠️ faible" : "") : g ? "GPS reçu" : "Pas de position GPS"} · mouillé depuis ${since >= 60 ? Math.floor(since / 60) + " h " + String(since % 60).padStart(2, "0") : since + " min"}${ANC.lock ? " · 🔆 écran maintenu allumé" : ""}</div>`;
+    <div class="muted" style="font-size:13px;margin-top:8px">${acc !== null ? "Précision GPS ± " + acc + " m" + (acc > ANC.r / 2 ? " ⚠️ faible" : "") : g ? "GPS reçu" : "Pas de position GPS"} · mouillé depuis ${since >= 60 ? Math.floor(since / 60) + " h " + String(since % 60).padStart(2, "0") : since + " min"}${ANC.lock ? " · 🔆 écran maintenu allumé" : ""}</div>${ANC.nat && ANC.st && (ANC.st.ready || ANC.st.sounding) ? `<div style="font-size:14px;font-weight:600;margin-top:6px">🔒 Vous pouvez verrouiller l'iPhone</div>` : ""}${ancWarn().map(t => `<div role="alert" style="font-size:14px;margin-top:6px;color:var(--brick)">⚠️ ${esc(t)}</div>`).join("")}`;
 }
 function ancUi() {
   if (TAB !== "anc") return; const p = $("#panel"), keep = p.scrollTop;
-  const iosNote = `<p class="muted nt" style="font-size:13px;margin:6px 0 0;line-height:1.45">📱 Laissez l'appli <b>ouverte au premier plan</b>, le téléphone <b>branché</b> et le son activé. L'appli garde l'écran allumé quand c'est possible. Sur iPhone, si l'écran se verrouille ou si vous changez d'appli, l'alarme s'arrête.</p>`;
+  const iosNote = ANCN
+    ? `<p class="muted nt" style="font-size:13px;margin:6px 0 0;line-height:1.45">📱 L'alarme sonne même iPhone verrouillé ou en mode silencieux, au volume réglé avec les boutons. Laissez le téléphone <b>branché</b> et ne fermez pas Marwind en le balayant vers le haut : une notification vous préviendrait environ 2 min 30 plus tard, mais elle reste muette en mode silencieux.</p><button class="btn" id="ancEssai" style="margin-top:8px" onclick="ancEssai()">🔒 Essayer écran verrouillé</button>`
+    : `<p style="font-size:14px;margin:6px 0 0;line-height:1.45">⚠️ <b>Gardez Marwind ouvert et l'écran allumé</b> : ${NATIVE ? "cette version installée ne sonne pas iPhone verrouillé. Il faut réinstaller l'appli depuis le Mac." : "l'alarme s'arrête si le téléphone se verrouille ou si vous changez d'appli."} Laissez le téléphone branché et le son activé.</p>`;
   if (!ANC.pt) {
     p.innerHTML = `<div class="card"><h3>⚓ Alarme de mouillage</h3><p class="muted nt" style="font-size:14px;margin:4px 0 8px;line-height:1.45">Une fois l'ancre au fond, Marwind trace un cercle autour d'elle et sonne si le bateau en sort (ancre qui chasse) ou si le GPS est perdu.</p>
       <button class="btn ancbig" onclick="ancDropHere()">⚓ Ancre mouillée ici (GPS)</button>
@@ -3173,7 +3207,7 @@ function ancRadiusCard() {
 function ancInit() {
   ancDraw();
   if (ANC.on && ANC.pt) {   // surveillance reprise après rechargement : le son demande un toucher
-    hudGps(); ANC.lastOk = Date.now(); ANC.tick = setInterval(ancWatchdog, 5000); ancWake(true);
+    hudGps(); ANC.lastOk = Date.now(); ANC.tick = setInterval(ancWatchdog, 5000); if (ANCN) { ancNative(false); return; } ancWake(true);
     flashBanner("⚓ Surveillance du mouillage reprise : touchez l'écran pour réactiver le son");
     const unlock = () => { ancAudio(); document.removeEventListener("pointerdown", unlock); }; document.addEventListener("pointerdown", unlock);
   }
