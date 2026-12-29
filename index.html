@@ -2181,7 +2181,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.29j";
+const APP_VERSION = "2026.12.29k";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -4262,10 +4262,45 @@ async function bathySound(ll) {
 // ================== FENÊTRE DE PASSAGE : à partir de quelle heure / jusqu'à quelle heure ça passe ==================
 // Hauteur de marée nécessaire = tirant d'eau + marge de sécurité – sonde (sonde au zéro des cartes : + = profondeur, – = assèche).
 // Courbe de marée harmonique (station la plus proche) à 2 min près, corrigée de la pression atmosphérique prévue (1 hPa ≈ 1 cm).
-const PASS_KNOWN = {
-  pouliguen:{ d:-1.6, src:"guide Bloc Marine : seuil à 1,6 m au-dessus du zéro des cartes, bassin accessible à mi-marée pour 1,5 m de tirant d'eau" },
-  "la-baule":{ d:-1.6, src:"même port que Le Pouliguen (guide Bloc Marine : seuil à 1,6 m au-dessus du zéro des cartes)" }
+// Profondeurs publiées par les ports et les organismes publics (relevées en décembre 2026). Rien n'est estimé : un port absent est inconnu.
+// d : fond au passage qui limite l'entrée (seuil, passe), au zéro des cartes : + = profondeur, – = à sec. Présent seulement si la source mesure bien ce passage.
+// p : hauteur de marée à laquelle la porte est ouverte. q : ce que mesure d. t : ce que la source publie. s, u : source et lien.
+const PORT_FONDS = {
+  pouliguen:{ d:-1.6, q:"seuil d'entrée à 1,60 m au-dessus du zéro des cartes", t:"Le seuil d'entrée est à 1,60 m au-dessus du zéro des cartes : à sec à marée basse.", s:"Loire-Atlantique Nautisme", u:"https://www.loire-atlantique-nautisme.fr/labaule-lepouliguen/acces-marees" },
+  "la-baule":{ d:-1.6, q:"même entrée que Le Pouliguen, seuil à 1,60 m au-dessus du zéro des cartes", t:"Même entrée que Le Pouliguen : le seuil est à 1,60 m au-dessus du zéro des cartes, à sec à marée basse.", s:"Loire-Atlantique Nautisme", u:"https://www.loire-atlantique-nautisme.fr/labaule-lepouliguen/acces-marees" },
+  carteret:{ d:-5, p:6.3, q:"seuil du bassin à 5,00 m au-dessus du zéro des cartes", t:"Le seuil du bassin est à 5,00 m au-dessus du zéro des cartes, avec une porte de 1,30 m. Elle ouvre en moyenne de 2 h 30 avant à 2 h 30 après la pleine mer. Tirant d'eau accepté : 2,30 m.", s:"SPL des ports de la Manche", u:"https://ports-manche.com/ports/barneville-carteret" },
+  "granville-port-herel":{ d:-5.25, p:6.65, q:"porte ouverte à 6,65 m de marée pour 1,40 m de tirant d'eau, soit un seuil à 5,25 m", t:"La porte est fermée sous 6,10 m de marée et ouverte à partir de 6,65 m, pour 1,40 m de tirant d'eau. Tirant d'eau accepté dans le port : 2,50 m.", s:"SPL des ports de la Manche et règlement 2026 du port", u:"https://www.manche.fr/wp-content/uploads/2025/11/RE-Herel-2026.pdf" },
+  royan:{ d:0, q:"passe d'entrée au zéro des cartes", t:"La passe d'entrée est au zéro des cartes : presque plus d'eau aux plus basses mers. Dans le port, 2,30 m sous le zéro des cartes après dragage.", s:"Port de Royan", u:"https://www.port-royan.com/port-de-royan.html" },
+  "saint-vaast-la-hougue":{ t:"Bassin fermé par une porte, ouverte d'environ 2 h 15 avant à 3 h après la pleine mer (coefficients sous 50). Tirant d'eau accepté : 2,30 m.", s:"SPL des ports de la Manche", u:"https://ports-manche.com/ports/saint-vaast-la-hougue" },
+  portbail:{ t:"Accès de 2 h avant à 2 h après la pleine mer. Banc de sable fréquent à l'entrée du chenal. Aucune profondeur chiffrée.", s:"SPL des ports de la Manche", u:"https://ports-manche.com/ports/port-bail" },
+  "cherbourg-chantereyne":{ t:"Accessible 24 h sur 24. L'avant-port du bassin de commerce est dragué à 3 m sous le zéro des cartes.", s:"Port Chantereyne", u:"https://www.portchantereyne.fr/port-chantereyne/votre-escale-a-port-chantereyne/acces-nautique-2015.html" },
+  "boulogne-sur-mer-port-de-plaisance":{ t:"Port en eau profonde, accessible 24 h sur 24 sauf par vent très fort d'ouest à nord-ouest. Aucune profondeur chiffrée.", s:"Boulogne Marina", u:"https://www.boulogne-marina.fr/informations-de-navigation-conseils-de-securite" },
+  "saint-valery-en-caux":{ t:"Tirant d'eau accepté : 2,50 m. Port fermé par des portes, ouvertes autour de la pleine mer.", s:"Annuaire des marées 2025, Côte d'Albâtre", u:"https://cote-albatre.fr/files/Annuaire-des-marees-2025-Saint-Valery-en-Caux.pdf" },
+  "ouistreham-riva-bella":{ t:"Le port est derrière une écluse. L'avant-port est accessible à toute heure de la marée. Aucune profondeur chiffrée.", s:"Port de plaisance de Ouistreham", u:"https://www.ouistreham-plaisance.com/web/acces.php" },
+  lezardrieux:{ t:"Tirant d'eau accepté : 3 m. Port en eau profonde ; le bassin est fermé par une porte à horaires.", s:"Port de Lézardrieux", u:"https://port-lezardrieux.fr/" },
+  douarnenez:{ t:"À Tréboul, le ponton dans le chenal accepte 3,80 m de tirant d'eau et le port est accessible à toute heure. À Port-Rhu, le bas de la porte est à 1,10 m au-dessus du zéro des cartes.", s:"Guide des ports de la baie de Douarnenez", u:"https://cdt29.media.tourinsoft.eu/upload/Guide-des-ports-Baie-de-Douarnenez.pdf" },
+  "port-la-foret":{ t:"Port en eau profonde, accessible 24 h sur 24. Aucune profondeur chiffrée.", s:"Port-la-Forêt", u:"https://portlaforet.fr/" },
+  lorient:{ t:"Tirant d'eau accepté : 6 m.", s:"Ports du Pays de Lorient", u:"https://www.ports-paysdelorient.fr/ports/port-de-kernevel/" },
+  "port-louis":{ t:"Tirant d'eau accepté : 3 m.", s:"Ports du Pays de Lorient", u:"https://www.ports-paysdelorient.fr/ports/port-de-port-louis/" },
+  sauzon:{ t:"Le bassin du fond (réservé aux abonnés) a un seuil à 3 m au-dessus du zéro des cartes. Dans l'arrière-port, il faut pouvoir s'échouer.", s:"Carnet de cabotage, Région Bretagne", u:"https://www.bretagne.bzh/app/uploads/sites/6/2021/07/RB_Cabotage_Carnet4_Vdef.pdf" },
+  "le-palais":{ t:"L'avant-port est en partie à sec à marée basse. Le bassin à flot ouvre environ 2 h avant et après la pleine mer.", s:"Carnet de cabotage, Région Bretagne", u:"https://www.bretagne.bzh/app/uploads/sites/6/2021/07/RB_Cabotage_Carnet4_Vdef.pdf" },
+  vannes:{ t:"Le bassin est maintenu à 2,20 m d'eau au minimum. Il n'ouvre qu'autour de la pleine mer. Au-delà de 2,20 m de tirant d'eau, contactez le port.", s:"Port de Vannes", u:"https://port-de-vannes.com/" },
+  piriac:{ t:"À l'ouverture de la porte, il y a 1,40 m d'eau, sans marge de sécurité.", s:"Loire-Atlantique Nautisme", u:"https://www.loire-atlantique-nautisme.fr/piriac/acces-marees" },
+  turballe:{ t:"Port accessible 24 h sur 24. Aucune profondeur chiffrée.", s:"Loire-Atlantique Nautisme", u:"https://www.loire-atlantique-nautisme.fr/laturballe/acces-marees" },
+  pornic:{ t:"La Noëveillard est accessible 24 h sur 24 ; par grand coefficient, restez au plus près des balises rouges. Le vieux port (La Ria) est à sec à marée basse, accès donné pour 3,75 m de marée.", s:"Loire-Atlantique Nautisme", u:"https://www.loire-atlantique-nautisme.fr/pornic/acces-marees" },
+  "saint-gilles-croix-de-vie":{ t:"Port accessible à toute heure de la marée. Le ponton visiteurs est creusé à 3 m sous le zéro des cartes. La profondeur du chenal n'est pas donnée.", s:"Port La Vie", u:"https://portlavie.fr/presentation" },
+  "port-medoc-le-verdon":{ t:"Tirant d'eau accepté : 3 m au plus, entre 2 et 3 m dans le bassin intérieur.", s:"Port Médoc", u:"https://www.port-adhoc.com/les-ports/port-medoc/" },
+  "port-barcares":{ t:"Avant-port : 2,50 m de profondeur. Bassin : 2 m. La profondeur de la passe n'est pas donnée.", s:"Ville du Barcarès", u:"https://www.lebarcares.fr/vivre-au-barcares/le-port/" },
+  gruissan:{ d:2.5, q:"2,50 m de tirant d'eau accepté à l'entrée du port", t:"Entrée du port : 2,50 m de tirant d'eau. Attention, le chenal du bassin Barberousse n'accepte que 0,90 m.", s:"Guide nautique 2025 de Gruissan", u:"https://gruissan-mediterranee.com/wp-content/uploads/2023/05/gruissan-nautique-2025.pdf" },
+  "port-saint-louis-du-rhone-port-napoleon":{ t:"Tirant d'eau accepté : 4,50 m.", s:"Port Napoléon", u:"https://www.port-adhoc.com/fr/port-napoleon/" },
+  "cannes-vieux-port":{ t:"Tirant d'eau accepté : 5 m.", s:"IGY Vieux-Port de Cannes", u:"https://www.igymarinas.com/marinas/igy-vieux-port-de-cannes/" },
+  "monaco-port-hercule":{ t:"De 2,50 m à 55 m dans le bassin.", s:"Ports de Monaco", u:"http://www.ports-monaco.com/en/the-hercule-port.html" },
+  "pianottoli-caldarello":{ t:"Tirant d'eau accepté : de 0,80 m à 10 m selon la place.", s:"Commune de Pianottoli-Caldarello", u:"https://www.pianottoli-caldarello.fr/le-port-de-plaisance-et-de-peche" }
 };
+const PASS_KNOWN = {};   // ports dont le passage est assez bien connu pour calculer les heures
+for (const k in PORT_FONDS) { const f = PORT_FONDS[k]; if (typeof f.d === "number") PASS_KNOWN[k] = { d:f.d, src:f.q + ", d'après " + f.s, u:f.u }; }
+const passPorte = (id) => { const f = PORT_FONDS[id]; return f && typeof f.p === "number" ? f.p : null; };
+const fondLien = (f) => `<a class="link" href="${esc(f.u)}" target="_blank" rel="noopener noreferrer">${esc(f.s)}</a>`;
 const PASS = { kind:"port", port:"", ll:null, d:null, src:"", day:0, pick:false, mk:null, busy:false, msg:"", usePres:true, pres:{},
   user:(() => { try { return JSON.parse(localStorage.getItem("marwind_pass") || "{}"); } catch (e) { return {}; } })() };
 try { const s = JSON.parse(localStorage.getItem("marwind_pass_sel") || "null"); if (s) { PASS.kind = s.kind || "port"; PASS.port = s.port || ""; PASS.ll = s.ll || null; PASS.d = typeof s.d === "number" ? s.d : null; PASS.src = s.src || ""; PASS.usePres = s.usePres !== false; } } catch (e) {}
@@ -4275,13 +4310,13 @@ const passM = (x) => (Math.round(x * 10) / 10).toFixed(1).replace(".", ",");
 const passDur = (min) => { min = Math.max(0, Math.round(min)); const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h ${String(m).padStart(2, "0")}` : `${m} min`; };
 function passKey() { return PASS.kind === "port" ? (PASS.port ? "p:" + PASS.port : "") : PASS.kind === "point" && PASS.ll ? "t:" + PASS.ll[0].toFixed(4) + "," + PASS.ll[1].toFixed(4) : PASS.kind === "route" && PASS.ll ? "r:" + PASS.ll[0].toFixed(4) + "," + PASS.ll[1].toFixed(4) : ""; }
 function passPlace() {
-  if (PASS.kind === "port") { const s = SPOTS.find(x => x.id === PASS.port); return s ? { lat:s.lat, lon:s.lon, name:s.name } : null; }
+  if (PASS.kind === "port") { const s = SPOTS.find(x => x.id === PASS.port); return s ? { id:s.id, lat:s.lat, lon:s.lon, name:s.name } : null; }
   return PASS.ll ? { lat:PASS.ll[0], lon:PASS.ll[1], name:PASS.kind === "route" ? "Point le moins profond de la route" : "Point choisi sur la carte" } : null;
 }
 // sonde retenue : la vôtre d'abord, sinon la valeur connue du port, sinon la valeur lue dans EMODnet
 function passDepth() {
   const k = passKey(); if (k && typeof PASS.user[k] === "number") return { d:PASS.user[k], src:"votre valeur (lue sur votre carte ou votre guide)", mine:true };
-  if (PASS.kind === "port") { const kn = PASS_KNOWN[PASS.port]; return kn ? { d:kn.d, src:kn.src, known:true } : null; }
+  if (PASS.kind === "port") { const kn = PASS_KNOWN[PASS.port]; return kn ? { d:kn.d, src:kn.src, u:kn.u, known:true } : null; }
   return typeof PASS.d === "number" ? { d:PASS.d, src:PASS.src } : null;
 }
 async function passPres(lat, lon) {
@@ -4303,7 +4338,7 @@ function passPresAt(pr, ms) {   // correction de hauteur (m) : pression basse = 
 function passCompute(pl, dep, pr) {
   const r = tideNear(pl.lat, pl.lon, 90); if (!r) return { err:"Aucune station de marée à moins de 90 milles : calcul impossible ici." };
   const tp = tidePred(r.st), t0 = new Date(); t0.setHours(0, 0, 0, 0); const b0 = t0.getTime() - 8 * 36e5, b1 = t0.getTime() + 80 * 36e5, st = 2 * 6e4;
-  const H = BATHY.draft + BATHY.pilot - dep.d, ts = [], lv = []; let corrUsed = null;
+  const besoin = BATHY.draft + BATHY.pilot - dep.d, porte = pl.id ? passPorte(pl.id) : null, H = porte === null ? besoin : Math.max(besoin, porte), ts = [], lv = []; let corrUsed = null;
   const TL = tp.getTimelinePrediction({ start:new Date(b0), end:new Date(b1), timeFidelity:st / 1000 });   // (getWaterLevelAtTime arrondit à 10 min : on lit la courbe complète)
   for (const p of TL) {
     const ms = p.time.getTime(); let v = p.level;
@@ -4321,7 +4356,7 @@ function passCompute(pl, dep, pr) {
   if (open) { open.b = null; win.push(open); }
   win.forEach(w => { w.pm = ts[w.top]; w.hpm = lv[w.top]; });
   const ex = tp.getExtremesPrediction({ start:new Date(b0), end:new Date(b1) }).map(e => ({ ms:e.time.getTime(), v:e.level, hi:e.high }));
-  return { H, ts, lv, win, ex, st:r.st, dist:r.d, corr:corrUsed, day0:t0.getTime(), lvAt:(ms) => { const i = Math.round((ms - b0) / st); return lv[Math.max(0, Math.min(lv.length - 1, i))]; } };
+  return { H, besoin, porte, ts, lv, win, ex, st:r.st, dist:r.d, corr:corrUsed, day0:t0.getTime(), lvAt:(ms) => { const i = Math.round((ms - b0) / st); return lv[Math.max(0, Math.min(lv.length - 1, i))]; } };
 }
 // ---- affichage : une réponse (qui suit le curseur), la courbe pour la justifier, les heures du jour. Le reste est replié dans les réglages. ----
 const PC = { t:Date.now(), suit:true, reg:false, det:false, tire:false, attente:false, vu:0, R:null, a:0, z:0 };   // t : instant du curseur ; suit : il suit l'heure qu'il est ; reg, det : volets ouverts ; tire : doigt posé
@@ -4333,8 +4368,8 @@ const passX = (ms) => PG.X0 + (ms - PC.a) / (PC.z - PC.a) * (PG.X1 - PG.X0), pas
 function passVerdict(R, t) {   // la réponse à l'instant t
   const w = R.win.find(x => (x.a === null || x.a <= t) && (x.b === null || x.b >= t)), nx = R.win.find(x => x.a !== null && x.a > t), h = R.lvAt(t);
   const quand = (ms) => (new Date(ms).toDateString() === new Date(t).toDateString() ? "" : new Date(ms).toLocaleDateString("fr-FR", { weekday:"long" }) + " à ") + passH(ms);
-  if (w) return { ok:true, titre:"Ça passe", suite:w.b ? `Jusqu'à <b>${quand(w.b)}</b>` : "Assez d'eau à toute heure", eau:`${passEau(Math.max(BATHY.pilot, h - R.H + BATHY.pilot))} d'eau sous le bateau` };
-  return { ok:false, titre:"Ça ne passe pas", suite:nx ? `Attendez <b>${quand(nx.a)}</b>` : R.win.length ? "Plus de passage ensuite sur ces 3 jours" : "Jamais assez d'eau sur ces 3 jours", eau:`Il manque ${passEau(Math.max(.01, R.H - h))} d'eau` };
+  if (w) return { ok:true, titre:"Ça passe", suite:w.b ? `Jusqu'à <b>${quand(w.b)}</b>` : "Assez d'eau à toute heure", eau:`${passEau(Math.max(BATHY.pilot, h - R.besoin + BATHY.pilot))} d'eau sous le bateau` };
+  return { ok:false, titre:"Ça ne passe pas", suite:nx ? `Attendez <b>${quand(nx.a)}</b>` : R.win.length ? "Plus de passage ensuite sur ces 3 jours" : "Jamais assez d'eau sur ces 3 jours", eau:h >= R.besoin ? "La porte du port est fermée" : `Il manque ${passEau(Math.max(.01, R.besoin - h))} d'eau` };
 }
 function passChart(R) {
   const { W, H, X0, X1, Y0, Y1 } = PG, a = PC.a, z = PC.z, I = R.ts.map((t, i) => i).filter(i => R.ts[i] >= a - 6e5 && R.ts[i] <= z + 6e5 && i % 3 === 0), V = I.map(i => R.lv[i]);
@@ -4414,12 +4449,12 @@ function passHtml() {
   const dv = dep ? dep.d : null, dry = dv !== null && dv < 0, flou = !!dep && !dep.mine && !dep.known; PC.R = null;
   const fond = !pl ? "" : `<div class="ps-f"><b>Le fond à l'endroit où vous passez</b><label>Chiffre lu sur la carte marine <span><input type="number" id="passDep" step="0.1" min="0" max="30" value="${dv === null ? "" : Math.abs(dv).toFixed(1)}" placeholder="?"> m</span></label>
       <div class="ps-o" role="radiogroup" aria-label="Type de chiffre"><label><input type="radio" name="passSign" value="dep" ${!dry ? "checked" : ""}><span><b>Non souligné</b>reste sous l'eau à marée basse</span></label><label><input type="radio" name="passSign" value="dry" ${dry ? "checked" : ""}><span><b>Souligné</b>à sec à marée basse</span></label></div>
-      ${dep ? `<p>${dep.mine ? `Votre chiffre est gardé en mémoire. <a href="#" id="passReset">L'effacer</a>` : "Source : " + esc(dep.src) + ". Si votre carte dit autre chose, corrigez."}</p>` : ""}</div>`;
+      ${dep ? `<p>${dep.mine ? `Votre chiffre est gardé en mémoire. <a href="#" id="passReset">L'effacer</a>` : "Source : " + esc(dep.src) + (dep.u ? ` (<a class="link" href="${esc(dep.u)}" target="_blank" rel="noopener noreferrer">voir</a>)` : "") + ". Si votre carte dit autre chose, corrigez."}</p>` : ""}</div>`;
   const bateau = `<div class="ps-g"><label>Tirant d'eau <small>hauteur du bateau sous l'eau</small><span><input type="number" id="passDraft" min="0.3" max="8" step="0.1" value="${BATHY.draft}"> m</span></label>
       <label>Marge de sécurité <small>eau à garder sous le bateau</small><span><input type="number" id="passPilot" min="0" max="3" step="0.1" value="${BATHY.pilot}"> m</span></label></div>`;
   const reglages = (calc) => `<details class="ps-d" id="psReg"${PC.reg ? " open" : ""}><summary><b>Mon bateau${pl && dep ? " et le fond" : ""}</b><span>${passM(BATHY.draft)} m de tirant d'eau, ${passM(BATHY.pilot)} m de marge</span></summary>${bateau}${dep ? fond : ""}${calc || ""}</details>`;
   if (!pl) return h + reglages() + `</div>`;
-  if (!dep) return h + (PASS.busy || /^⏳/.test(PASS.msg) ? "" : `<div class="ps-m"><strong>Il manque la profondeur</strong><p>Marwind ne connaît pas la profondeur ${PASS.kind === "port" ? "à l'entrée de ce port" : "à cet endroit"}. Lisez-la sur votre carte marine, ou demandez à la capitainerie.</p>${fond}</div>`) + reglages() + `</div>`;
+  if (!dep) return h + (PASS.busy || /^⏳/.test(PASS.msg) ? "" : `<div class="ps-m"><strong>Il manque la profondeur</strong><p>Marwind ne connaît pas la profondeur ${PASS.kind === "port" ? "à l'entrée de ce port" : "à cet endroit"}. Lisez-la sur votre carte marine, ou demandez à la capitainerie.</p>${PASS.kind === "port" && PORT_FONDS[PASS.port] ? `<p><b>Ce qui est publié :</b> ${esc(PORT_FONDS[PASS.port].t)} Source : ${fondLien(PORT_FONDS[PASS.port])}.</p>` : ""}${fond}</div>`) + reglages() + `</div>`;
   const pr = PASS.usePres ? PASS.pres[pl.lat.toFixed(2) + "," + pl.lon.toFixed(2)] : null;
   if (PASS.usePres && (!pr || (!pr.p && !pr.err))) passPres(pl.lat, pl.lon).then(() => { if (TAB === "fonds") passUi(); });
   const R = passCompute(pl, dep, pr && pr.p ? pr : null); if (R.err) return h + `<div class="ps-m"><p>${R.err}</p></div>` + reglages() + `</div>`;
@@ -4428,7 +4463,7 @@ function passHtml() {
   if (PC.suit) { PC.t = Date.now(); PASS.day = 0; }
   PC.R = R; PC.a = passMinuit(R.day0, PASS.day); PC.z = passMinuit(PC.a, 1);
   const days = [0, 1, 2].map(i => i === 0 ? "Aujourd'hui" : i === 1 ? "Demain" : new Date(passMinuit(R.day0, 2)).toLocaleDateString("fr-FR", { weekday:"long" }).replace(/^./, c => c.toUpperCase()));
-  const calc = `<details class="ps-k" id="psDet"${PC.det ? " open" : ""}><summary>Comment c'est calculé</summary><p>Marée nécessaire : tirant d'eau ${passM(BATHY.draft)} m + marge ${passM(BATHY.pilot)} m ${dep.d < 0 ? "+ fond à sec de " + passM(-dep.d) : "− profondeur " + passM(dep.d)} m = <b>${passM(R.H)} m</b> au-dessus du zéro des cartes. Marée de <b>${esc(R.st.n)}</b>${R.dist >= 1 ? `, à ${R.dist.toFixed(0)} mille${R.dist >= 1.5 ? "s" : ""}` : ""}.</p>
+  const calc = `<details class="ps-k" id="psDet"${PC.det ? " open" : ""}><summary>Comment c'est calculé</summary><p>Marée nécessaire : tirant d'eau ${passM(BATHY.draft)} m + marge ${passM(BATHY.pilot)} m ${dep.d < 0 ? "+ fond à sec de " + passM(-dep.d) : "− profondeur " + passM(dep.d)} m = <b>${passM(R.besoin)} m</b> au-dessus du zéro des cartes.${R.porte === null ? "" : ` La porte du port n'est ouverte qu'à partir de ${R.porte.toFixed(2).replace(".", ",")} m de marée.`} Marée de <b>${esc(R.st.n)}</b>${R.dist >= 1 ? `, à ${R.dist.toFixed(0)} mille${R.dist >= 1.5 ? "s" : ""}` : ""}.</p>
       <label><input type="checkbox" id="passPres" ${PASS.usePres ? "checked" : ""}> Tenir compte de la pression de l'air</label>${PASS.usePres ? `<p>${pr && pr.p ? R.corr === null ? "Pas de correction en ce moment." : `Correction en ce moment : ${R.corr >= 0 ? "+" : "−"}${Math.abs(Math.round(R.corr * 100))} cm.` : pr && pr.err ? "Pression indisponible (pas de réseau) : calcul sans correction." : "Pression en cours de chargement…"}</p>` : ""}</details>`;
   return h + `<div id="psV" class="ps-v"></div>
     <div style="display:flex;gap:4px;margin:10px 0 0">${days.map((l, i) => `<button data-pd="${i}" aria-pressed="${PASS.day === i}" style="${BB}flex:1;min-height:48px;padding:6px 2px;font-size:14px;${PASS.day === i ? BON : BOFF}">${l}</button>`).join("")}</div>
@@ -5831,6 +5866,10 @@ const PF_IMG = /(^|\.)github\.io$/.test(location.hostname) || /^(localhost|127\.
 const pfEur = v => (Number.isInteger(v) ? v : v.toFixed(2).replace(".", ",")) + " €";
 const pfTel = t => /^0\d{9}$/.test(t) ? t.replace(/(\d\d)(?=\d)/g, "$1 ") : t.replace(/^\+33\s*(\d)(\d\d)(\d\d)(\d\d)(\d\d)$/, "0$1 $2 $3 $4 $5");
 const pfLien = t => "tel:" + (/^0\d{9}$/.test(t) ? "+33" + t.slice(1) : t.replace(/[^+\d]/g, ""));
+function pfFond(s) {   // carte « Profondeur » de la fiche : la valeur du navigateur d'abord, puis ce que publie le port
+  const f = PORT_FONDS[s.id], u = PASS.user["p:" + s.id], m = typeof u === "number";
+  return `<div class="card"><h3>Profondeur</h3>${m ? `<p class="pfx"><b>Votre chiffre : ${passM(Math.abs(u))} m${u < 0 ? ", à sec à marée basse" : " à marée basse"}.</b></p>` : ""}${f ? `<p class="pfx">${esc(f.t)}</p><p class="pfs">Source : ${fondLien(f)}, relevé en décembre 2026. Les fonds bougent : vérifiez sur la carte marine ou auprès de la capitainerie.</p>` : m ? "" : `<p class="pfx">Aucune profondeur publiée trouvée pour ce port. Lisez-la sur votre carte marine ou demandez à la capitainerie.</p>`}<a href="#" class="link" onclick="passOpenPort('${s.id}');PC.reg=true;passUi();return false">${m ? "Modifier mon chiffre" : "Entrer mon propre chiffre"}</a></div>`;
+}
 const pfInfo = s => { const i = Object.assign({}, PORT_INFO[s.id]); if (s.tel && !i.t) i.t = s.tel; if (s.web && !i.w) i.w = s.web; if (s.cap && !i.c) i.c = s.cap; return i; };
 
 // ---- état de l'abri : vent et houle prévus, comparés à l'eau libre mesurée sur le trait de côte ----
@@ -5963,7 +6002,7 @@ function renderDrawer() {
         ${ligne("Capitainerie", i.t && `<a class="link" href="${pfLien(i.t)}">${esc(pfTel(i.t))}</a>`)}${ligne("VHF", i.v && "Canal " + i.v)}${ligne("E-mail", i.m && `<a class="link" href="mailto:${esc(i.m)}">${esc(i.m)}</a>`)}${ligne("Site internet", i.w && ext(i.w, esc(i.w.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])))}
         ${i.t || i.w || i.m ? "" : `<p class="pfx">Pas de contact vérifié pour ce port.</p>${ext(cherche, "Chercher la capitainerie sur internet")}`}</div>` : ""}
       ${portTideHtml(s)}
-      ${port ? `<button class="btn" onclick="passOpenPort('${s.id}')">À quelle heure puis-je entrer ou sortir ?</button>` : ""}
+      ${port ? pfFond(s) + `<button class="btn" onclick="passOpenPort('${s.id}')">À quelle heure puis-je entrer ou sortir ?</button>` : ""}
       <div class="pfa"><button class="btn" onclick="useSpotAs('from','${s.id}')">Départ</button><button class="btn" onclick="useSpotAs('to','${s.id}')">Arrivée</button><button class="btn" onclick="spotWeather('${s.id}')">Météo</button></div>
       ${s.amen ? `<div class="card"><h3>Services</h3>${s.amen.map(a => `<span class="chip">${esc(a)}</span>`).join("")}</div>` : ""}
       <div class="card"><h3>Mes avis</h3>
@@ -6123,13 +6162,14 @@ async function preparePassage(text) {
   if (!s) return AI.pass = { txt:"Aucun port identifié : demande à l'utilisateur de quel port il parle.", local:"De quel port parles-tu ? Écris son nom (par exemple « Puis-je rentrer au Pouliguen à 18h ? »)." };
   const dep = aiPortDepth(s.id), T = aiParseTime(text), fmtD = (ms) => { const d = new Date(ms), t = new Date(); t.setHours(0, 0, 0, 0); const k = Math.floor((ms - t.getTime()) / 864e5); return (k === 0 ? "aujourd'hui" : k === 1 ? "demain" : k === -1 ? "hier" : d.toLocaleDateString("fr-FR", { weekday:"long", day:"numeric" })) + " " + passHm(ms); };
   const head = "Port : " + s.name + " (" + how + "). Tirant d'eau " + passM(BATHY.draft) + " m, marge sous la quille " + passM(BATHY.pilot) + " m.";
-  if (!dep) return AI.pass = { txt:head + "\nProfondeur / seuil du chenal d'accès INCONNU pour ce port : le calcul est impossible. Demande à l'utilisateur de lire la sonde du chenal sur sa carte marine et de la saisir dans Fonds > « À quelle heure ça passe ? » (bouton aussi dans la fiche du port). Ne donne pas d'heure inventée.",
-    local:"Je ne connais pas encore la profondeur du chenal de " + s.name + ".\nLis la sonde du passage sur ta carte marine (chiffre souligné = le fond découvre), puis entre-la dans Fonds → « ⏱️ À quelle heure ça passe ? ». Ensuite je pourrai te répondre à la minute près." };
+  const pub = PORT_FONDS[s.id] ? "\nCe qui est publié : " + PORT_FONDS[s.id].t + " (source : " + PORT_FONDS[s.id].s + ")." : "";
+  if (!dep) return AI.pass = { txt:head + pub + "\nProfondeur / seuil du chenal d'accès INCONNU pour ce port : le calcul est impossible. Demande à l'utilisateur de lire la sonde du chenal sur sa carte marine et de la saisir dans Fonds > « À quelle heure ça passe ? » (bouton aussi dans la fiche du port). Ne donne pas d'heure inventée.",
+    local:"Je ne connais pas encore la profondeur du chenal de " + s.name + "." + pub + "\nLis la sonde du passage sur ta carte marine (chiffre souligné = le fond découvre), puis entre-la dans Fonds → « ⏱️ À quelle heure ça passe ? ». Ensuite je pourrai te répondre à la minute près." };
   let pr = null; try { pr = await Promise.race([passPres(s.lat, s.lon), new Promise(r => setTimeout(() => r(null), 4000))]); } catch (e) {}
-  const R = passCompute({ lat:s.lat, lon:s.lon }, dep, pr && pr.p ? pr : null);
+  const R = passCompute({ id:s.id, lat:s.lat, lon:s.lon }, dep, pr && pr.p ? pr : null);
   if (R.err) return AI.pass = { txt:head + "\n" + R.err, local:R.err };
   const now = Date.now(), inWin = (t) => R.win.find(w => (w.a === null || w.a <= t) && (w.b === null || w.b > t)), nextWin = (t) => R.win.find(w => w.a !== null && w.a > t);
-  const sonde = dep.d < 0 ? "le fond découvre de " + passM(-dep.d) + " m" : "profondeur " + passM(dep.d) + " m";
+  const sonde = (dep.d < 0 ? "le fond découvre de " + passM(-dep.d) + " m" : "profondeur " + passM(dep.d) + " m") + (R.porte === null ? "" : ", porte ouverte à partir de " + R.porte.toFixed(2).replace(".", ",") + " m de marée");
   const wins = R.win.filter(w => (w.b === null || w.b > now - 6 * 36e5)).slice(0, 6).map(w => "• " + (w.a === null ? "déjà assez d'eau" : "entrée possible dès " + fmtD(w.a)) + " → " + (w.b === null ? "toujours assez d'eau ensuite" : "sortie avant " + fmtD(w.b)) + " (pleine mer " + passHm(w.pm) + ", " + passM(w.hpm) + " m)");
   const verdict = (t) => { const w = inWin(t), h = R.lvAt(t), lbl = fmtD(t);
     if (w) return "✅ Oui, " + lbl + " ça passe : " + passM(h - R.H) + " m d'eau de plus que nécessaire" + (w.b ? ", et ça reste possible jusqu'à " + passHm(w.b) + (t > w.pm ? " (la marée descend : ne traîne pas)" : "") : "") + ".";
