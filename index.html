@@ -453,6 +453,7 @@ const MWI = (() => {
     vagues:'<path d="M2 8c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1"/><path class="a" d="M2 13.5c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1"/><path d="M2 19c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1"/>',
     pleine:'<path class="a" d="M2 8c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1"/><path d="M12 21v-8M8.5 16.5 12 13l3.5 3.5"/>',
     basse:'<path class="a" d="M2 18c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5-1"/><path d="M12 3v8M8.5 7.5 12 11l3.5-3.5"/>',
+    cadran:'<path d="M4.5 18a9 9 0 1 1 15 0M8 21h8"/><path class="a" d="M12 13.5l4-5"/><circle class="ap" cx="12" cy="13.5" r="1.6"/>',
     compas:'<circle cx="12" cy="12" r="9"/><path class="a" d="m15.5 8.5-2 5-5 2 2-5z"/>',
     ia:'<path d="M11 3.5l1.9 5.6 5.6 1.9-5.6 1.9L11 18.5l-1.9-5.6L3.5 11l5.6-1.9z"/><path class="a" d="M18.5 15.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>',
     info:'<circle cx="12" cy="12" r="9"/><path class="a" d="M12 11v5.5M12 7.5v.01"/>',
@@ -528,7 +529,7 @@ const MWI = (() => {
     non:'<path d="M6 6l12 12M18 6 6 18"/>', oui:'<path d="M4 12.5 9.5 18 20 6.5"/>',
     v:'<circle cx="12" cy="12" r="6.5" fill="#2A9A9D" stroke="none"/>', j:'<circle cx="12" cy="12" r="6.5" fill="#E0A21B" stroke="none"/>', r:'<circle cx="12" cy="12" r="6.5" fill="#BC604B" stroke="none"/>', g:'<circle cx="12" cy="12" r="5.6" opacity=".45"/>'
   };
-  const E = { "⚓":"ancre","🌬":"vent","💨":"vent","🌊":"vagues","🌕":"pleine","🌑":"basse","🧭":"compas","🤖":"ia","ⓘ":"info","ℹ":"info","✏":"crayon","🗺":"carte","📥":"recevoir","⬇":"recevoir","⬆":"envoyer","📤":"envoyer","🎣":"hamecon","🐟":"poisson","⏱":"chrono","🕒":"horloge","⏳":"sablier","👤":"personne","👥":"groupe","📍":"repere","📌":"waypoint","👍":"pouce","🚩":"drapeau","🏁":"arrivee","▶":"lecture","⏸":"pause","⏹":"stop","⏺":"enreg","🛠":"outil","🌙":"lune","☀":"soleil","🔆":"soleil","🌗":"contraste","🔊":"son","🔔":"cloche","🔕":"muet","🗑":"corbeille","🚢":"navire","⛵":"voilier","🚤":"vedette","💾":"disque","🌡":"thermo","➡":"droite","➶":"courant","👉":"droite","↗":"montant","↘":"descendant","↕":"hautbas","↔":"gauchedroite","↩":"retour","📏":"sonde","📸":"photo","📷":"photo","🖼":"image","⚙":"reglages","🔍":"loupe","🆘":"bouee","👆":"toucher","🎯":"cible","⭕":"cercle","☰":"menu","🔑":"cle","🧪":"essai","🎉":"fanion","📡":"signal","🛰":"trace","🧮":"calcul","📊":"barres","📈":"courbe","📂":"dossier","🎓":"ecole","💼":"valise","🔌":"prise","🧹":"balai","📜":"liste","✈":"avion","🌐":"globe","👀":"oeil","📱":"telephone","📅":"agenda","🖱":"souris","🔄":"actualiser","🔒":"cadenas","❓":"question","⭐":"etoile","◠":"baie","⚠":"alerte","⛔":"interdit","❌":"non","✗":"non","✅":"oui","✔":"oui","✓":"oui","🟢":"v","🟡":"j","🔴":"r","⚪":"g" };
+  const E = { "🎛":"cadran","⚓":"ancre","🌬":"vent","💨":"vent","🌊":"vagues","🌕":"pleine","🌑":"basse","🧭":"compas","🤖":"ia","ⓘ":"info","ℹ":"info","✏":"crayon","🗺":"carte","📥":"recevoir","⬇":"recevoir","⬆":"envoyer","📤":"envoyer","🎣":"hamecon","🐟":"poisson","⏱":"chrono","🕒":"horloge","⏳":"sablier","👤":"personne","👥":"groupe","📍":"repere","📌":"waypoint","👍":"pouce","🚩":"drapeau","🏁":"arrivee","▶":"lecture","⏸":"pause","⏹":"stop","⏺":"enreg","🛠":"outil","🌙":"lune","☀":"soleil","🔆":"soleil","🌗":"contraste","🔊":"son","🔔":"cloche","🔕":"muet","🗑":"corbeille","🚢":"navire","⛵":"voilier","🚤":"vedette","💾":"disque","🌡":"thermo","➡":"droite","➶":"courant","👉":"droite","↗":"montant","↘":"descendant","↕":"hautbas","↔":"gauchedroite","↩":"retour","📏":"sonde","📸":"photo","📷":"photo","🖼":"image","⚙":"reglages","🔍":"loupe","🆘":"bouee","👆":"toucher","🎯":"cible","⭕":"cercle","☰":"menu","🔑":"cle","🧪":"essai","🎉":"fanion","📡":"signal","🛰":"trace","🧮":"calcul","📊":"barres","📈":"courbe","📂":"dossier","🎓":"ecole","💼":"valise","🔌":"prise","🧹":"balai","📜":"liste","✈":"avion","🌐":"globe","👀":"oeil","📱":"telephone","📅":"agenda","🖱":"souris","🔄":"actualiser","🔒":"cadenas","❓":"question","⭐":"etoile","◠":"baie","⚠":"alerte","⛔":"interdit","❌":"non","✗":"non","✅":"oui","✔":"oui","✓":"oui","🟢":"v","🟡":"j","🔴":"r","⚪":"g" };
   const C = { alerte:"w", interdit:"w", non:"w", bouee:"w", oui:"o" };
   const DIT = { "⚠":"Attention", "⛔":"Impossible", "❌":"Échec", "✗":"Échec", "✅":"OK", "🟢":"Bon", "🟡":"Moyen", "🔴":"Faible", "⚪":"Inconnu" };   // lus par VoiceOver, les autres icônes sont décoratives
   const RE = new RegExp("(" + Object.keys(E).join("|") + ")\\uFE0F?", "gu"), SAUT = /^(SCRIPT|STYLE|TEXTAREA|TITLE|NOSCRIPT)$/, NS = "http://www.w3.org/2000/svg";
@@ -2036,23 +2037,24 @@ async function fishWx(rec) {   // météo et mer à l'heure de la prise (Open-Me
 async function fishEnv(rec) {
   const tok = rec._tok = (rec._tok || 0) + 1; rec._busy = true; fishEnvPaint(rec);
   const sun = sunInfo(rec.lat, rec.lon, rec.ts), moon = moonInfo(rec.ts), tide = fishTide(rec.lat, rec.lon, rec.ts);
-  rec.env = Object.assign({}, { sun, moon, tide }); fishEnvPaint(rec);
+  rec.env = Object.assign({}, { sun, moon, tide }); if (window.INSTR) INSTR.peche(rec); fishEnvPaint(rec);
   let wx = {}, dp = null;
   try { wx = await fishWx(rec); } catch (e) { wx = { src:{ atmo:String(e.message || e) } }; }
   try { const p = await bathyProbe({ lat:rec.lat, lng:rec.lon }); if (!p.none) dp = { lat:Math.max(0, -p.v), dry:p.v >= 0 }; } catch (e) {}
   if (tok !== rec._tok) return;
-  rec.env = Object.assign({ sun, moon, tide }, wx, dp ? { depth:dp.lat, depthDry:dp.dry } : {}); rec.env.at = Date.now(); rec._busy = false; fishEnvPaint(rec);
+  rec.env = Object.assign({ sun, moon, tide }, wx, dp ? { depth:dp.lat, depthDry:dp.dry } : {}); rec.env.at = Date.now(); if (window.INSTR) INSTR.peche(rec); rec._busy = false; fishEnvPaint(rec);
 }
 function fishEnvHtml(rec) {
   const e = rec.env || {}, f1 = (x, u = "", n = 1) => x == null ? "—" : (+x).toFixed(n).replace(".", ",") + u, rows = [];
   if (e.sun) rows.push(["☀️ Lumière", `${e.sun.phase} · soleil à ${e.sun.alt}°` + (e.cloud != null ? ` · nuages ${Math.round(e.cloud)} %` : "") + (e.rad != null ? ` · ${Math.round(e.rad)} W/m²` : "")]);
   if (e.moon) rows.push(["🌙 Lune", `${e.moon.name} (${e.moon.ill} %)`]);
   rows.push(["🌊 Marée", e.tide ? `${e.tide.state}, ${f1(e.tide.h, " m")}` + (e.tide.next ? ` · ${e.tide.next.high ? "pleine" : "basse"} mer dans ${fHM(e.tide.next.ms - rec.ts)}` : "") + (e.tide.prev ? ` · ${e.tide.prev.high ? "PM" : "BM"} il y a ${fHM(rec.ts - e.tide.prev.ms)}` : "") + (e.tide.coef ? ` · coef. ${e.tide.coef}` : "") + ` (${esc(e.tide.station)})` : "aucune station proche"]);
-  rows.push(["🌡️ Air / eau", `${f1(e.air, " °C")} / ${f1(e.sst, " °C")}`]);
-  rows.push(["💨 Vent", e.wind == null ? "—" : `${dir8(e.windDir)} ${Math.round(e.wind)} kt` + (e.gust != null ? ` (raf. ${Math.round(e.gust)})` : "") + (e.press != null ? ` · ${Math.round(e.press)} hPa` : "")]);
+  rows.push(["🌡️ Air / eau", `${f1(e.air, " °C")} / ${f1(e.sst, " °C")}${e.sstBord ? " (eau mesurée à bord)" : ""}`]);
+  rows.push(["💨 Vent", e.wind == null ? "—" : `${dir8(e.windDir)} ${Math.round(e.wind)} kt` + (e.gust != null ? ` (raf. ${Math.round(e.gust)})` : "") + (e.press != null ? ` · ${Math.round(e.press)} hPa` : "") + (e.bord ? " · mesuré à bord" + (e.prevu ? ` (prévu : ${dir8(e.prevu.windDir)} ${Math.round(e.prevu.wind)} kt)` : "") : "")]);
   rows.push(["🌊 État de la mer", e.waveH == null ? "—" : `${seaName(e.waveH)} · creux ${f1(e.waveH, " m")}` + (e.waveT != null ? `, ${Math.round(e.waveT)} s` : "") + (e.waveDir != null ? ` de ${dir8(e.waveDir)}` : "")]);
   rows.push(["➡️ Courant", e.curV == null ? "—" : `${f1(e.curV, " kt")} vers le ${Math.round(e.curDir)}° (${dir8(e.curDir)})`]);
   rows.push(["📏 Fond", e.depth == null ? "—" : e.depthDry ? "découvre (estran)" : `${f1(e.depth, " m")} sous le zéro` + (e.tide ? ` · ≈ ${f1(e.depth + e.tide.h, " m")} à cette heure` : "")]);
+  if (e.sonde != null) rows.push(["📏 Sondeur du bord", f1(e.sonde, " m") + (e.sondeSurf ? "" : " sous le capteur")]);
   const bad = e.src && (e.src.atmo && e.src.atmo !== "ok" ? "météo : " + e.src.atmo : "") + (e.src.marine && e.src.marine !== "ok" ? (e.src.atmo !== "ok" && e.src.atmo ? " · " : "") + "mer : " + e.src.marine : "");
   return `<table class="ftab">${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table>` + (rec._busy ? `<div class="muted" style="font-size:11px">⏳ Récupération de la météo et de la mer…</div>` : "") + (bad ? `<div style="font-size:11px;color:#C0392B">⚠️ Incomplet (${esc(bad)}). <a href="#" onclick="fishRetry(event)" style="color:#173C56">Réessayer</a></div>` : "");
 }
@@ -2181,7 +2183,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.29j";
+const APP_VERSION = "2026.12.29k";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -2278,7 +2280,7 @@ window.addEventListener("unhandledrejection", e => { DEV.log.unshift({ t:Date.no
 { const f0 = window.fetch.bind(window); window.fetch = (...a) => DEV.offline ? Promise.reject(new TypeError("hors ligne simulé (espace développeur)")) : f0(...a); }
 // ---- interface mobile : barre du bas, feuille coulissante, accès rapide ----
 
-const TABNAMES = { ais:"Bateaux (AIS)", navily:"Ports et mouillages", meteo:"Météo & marées", routage:"Routage", social:"Communauté", fonds:"À quelle heure ça passe ?", data:"Données hors ligne", fish:"Pêche", anc:"Alarme de mouillage", ia:"Assistant IA", more:"Menu", account:"Mon compte", dev:"Espace développeur" };
+const TABNAMES = { bord:"Instruments", ais:"Bateaux (AIS)", navily:"Ports et mouillages", meteo:"Météo & marées", routage:"Routage", social:"Communauté", fonds:"À quelle heure ça passe ?", data:"Données hors ligne", fish:"Pêche", anc:"Alarme de mouillage", ia:"Assistant IA", more:"Menu", account:"Mon compte", dev:"Espace développeur" };
 const isMobile = () => window.innerWidth < 800;
 function sheetSet(st) {
   const L = $("#left"); L.classList.toggle("hidden", st === "closed"); L.classList.toggle("full", st === "full"); L.classList.toggle("bas", st === "bas");
@@ -2577,11 +2579,11 @@ async function rockDbSave() {
   devUi();
 }
 // ================== barre d'onglets personnalisable ==================
-const ALLTABS = { navily:["⚓", "Ports"], routage:["🧭", "Route"], meteo:["🌬️", "Météo"], fish:["🎣", "Pêche"], anc:["⚓", "Ancre"], ais:["🚢", "Bateaux"], fonds:["⏱️", "Passage"], social:["👥", "Communauté"], data:["📥", "Hors ligne"], ia:["🤖", "Assistant"], account:["👤", "Compte"], dev:["🛠️", "Dév"] };
+const ALLTABS = { navily:["⚓", "Ports"], routage:["🧭", "Route"], meteo:["🌬️", "Météo"], fish:["🎣", "Pêche"], anc:["⚓", "Ancre"], ais:["🚢", "Bateaux"], bord:["🎛️", "Instruments"], fonds:["⏱️", "Passage"], social:["👥", "Communauté"], data:["📥", "Hors ligne"], ia:["🤖", "Assistant"], account:["👤", "Compte"], dev:["🛠️", "Dév"] };
 const FAV_MAX = 5; let FAVS = ["navily", "routage", "meteo", "anc"];
 function favsLoad() { try { const a = JSON.parse(localStorage.getItem("marwind_favs") || "null"); if (Array.isArray(a)) FAVS = a.filter(x => ALLTABS[x]).slice(0, FAV_MAX); } catch (e) {} }
 function favsSave() { try { localStorage.setItem("marwind_favs", JSON.stringify(FAVS)); } catch (e) {} }
-const NAVICO = {anc:'<circle cx="12" cy="12" r="9" stroke-dasharray="3.2 2.6"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 12l5.5-4.5"/>',carte:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',navily:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 10h8"/><path d="M4 13a8 8 0 0 0 16 0"/>',routage:'<path d="M4 11l16-7-7 16-2-7z"/>',meteo:'<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3 3 0 0 0 7 18z"/><path d="M17 3v2M21.5 6.5l-1.5 1.5"/>',fish:'<path d="M3 12c3-5 9-6 13-3l5-3-1.5 6L21 18l-5-3c-4 3-10 2-13-3z"/><circle cx="8" cy="11" r=".8" fill="currentColor"/>',ais:'<path d="M3 15l2 5h14l2-5z"/><path d="M6 15V9h12v6M12 9V4"/>',fonds:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6"/>',social:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',data:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',ia:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',account:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',dev:'<path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L3.5 17.5l3 3 5.8-5.8a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.4-.6-.6-2.4z"/>',more:'<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'};
+const NAVICO = {bord:'<path d="M4.5 18a9 9 0 1 1 15 0"/><path d="M12 13.5l4-5"/><path d="M8 21h8"/>',anc:'<circle cx="12" cy="12" r="9" stroke-dasharray="3.2 2.6"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 12l5.5-4.5"/>',carte:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',navily:'<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 10h8"/><path d="M4 13a8 8 0 0 0 16 0"/>',routage:'<path d="M4 11l16-7-7 16-2-7z"/>',meteo:'<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 2A3 3 0 0 0 7 18z"/><path d="M17 3v2M21.5 6.5l-1.5 1.5"/>',fish:'<path d="M3 12c3-5 9-6 13-3l5-3-1.5 6L21 18l-5-3c-4 3-10 2-13-3z"/><circle cx="8" cy="11" r=".8" fill="currentColor"/>',ais:'<path d="M3 15l2 5h14l2-5z"/><path d="M6 15V9h12v6M12 9V4"/>',fonds:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6"/>',social:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',data:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',ia:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',account:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',dev:'<path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L3.5 17.5l3 3 5.8-5.8a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.4-.6-.6-2.4z"/>',more:'<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'};
 const navIco = n => NAVICO[n] ? `<svg class="nico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NAVICO[n]}</svg>` : "";
 function navBuild() {
   const items = [["carte", "🗺️", "Carte"], ...FAVS.filter(t => t !== "dev" || isDev()).map(t => [t, ALLTABS[t][0], ALLTABS[t][1]]), ["more", "⋯", "Plus"]];
@@ -2922,6 +2924,7 @@ function hudRender() {
   const tile = (k, lab, val, sub, cls) => `<button class="hudt ${cls || ""}" data-h="${k}"><span class="hl"><i></i>${lab}</span><span class="hv">${val}</span><span class="hs">${sub}</span></button>`;
   const D = HUD.met; let wv = "…", ws = "prévision";
   if (D && D.wind) { const i = nowIdx(D), w = Math.round(D.wind[i]), g = Math.round(D.gust[i]), d = D.dir[i]; wv = `<span class="harr" style="transform:rotate(${d + 180}deg)">↑</span> ${w}<small> kt</small>`; ws = `${dir8(d)} · raf. ${g} kt`; HUD.windAlert = g >= 25; }
+  const MB = window.INSTR ? INSTR.vent() : null; if (MB) { wv = `<span class="harr" style="transform:rotate(${Math.round(MB.d) + 180}deg)">↑</span> ${Math.round(MB.v)}<small> kt</small>`; ws = `${dir8(MB.d)} · mesuré`; HUD.windAlert = MB.raf >= 25; }
   const T = HUD.tide; let tv = "—", ts = "pas de station";
   if (T && T.vals) { const nIso = locStamp(new Date()); let i = T.times.findIndex(t => t >= nIso); if (i < 0) i = 0; const up = (T.vals[Math.min(i + 1, T.vals.length - 1)] - T.vals[Math.max(0, i - 1)]) > 0; const nx = (T.ex || []).find(e => e.ms > Date.now());
     tv = `${up ? "↗" : "↘"} ${T.vals[i].toFixed(1)}<small> m</small>`; ts = nx ? `${nx.type === "haute" ? "PM" : "BM"} ${nx.t.slice(11, 16)}` : (up ? "montante" : "descendante"); }
@@ -4628,7 +4631,8 @@ function zoneConditions(R, ts, lat, lon) {
   if (!med) add("coef", "📈 Coefficient", coef ? String(coef) : "—", coef ? R.coef(coef) : null, 0.8);
   const W = ZONE.wx, wi = W ? zIdx(W.t, ts) : -1;
   if (wi >= 0) {
-    add("wind", "💨 Vent", `${dir8(W.dir[wi])} ${Math.round(W.wind[wi])} kt` + (W.gust[wi] != null ? ` (raf. ${Math.round(W.gust[wi])})` : ""), R.wind(W.wind[wi]), 0.6);
+    const mb = window.INSTR && Math.abs(ts - Date.now()) < 18e5 && HUD.gps && map && distNM([HUD.gps.lat, HUD.gps.lon], [map.getCenter().lat, map.getCenter().lng]) < 10 ? INSTR.vent(6e5) : null;   // près du bateau et maintenant : le vent mesuré à bord
+    if (mb) add("wind", "💨 Vent mesuré à bord", `${dir8(mb.d)} ${Math.round(mb.v)} kt (raf. ${Math.round(mb.raf)})`, R.wind(mb.v), 0.6); else add("wind", "💨 Vent", `${dir8(W.dir[wi])} ${Math.round(W.wind[wi])} kt` + (W.gust[wi] != null ? ` (raf. ${Math.round(W.gust[wi])})` : ""), R.wind(W.wind[wi]), 0.6);
     const p = W.p[wi], p3 = wi >= 3 ? W.p[wi - 3] : null, dp = p != null && p3 != null ? p - p3 : null; let pf = null;
     if (dp != null) {
       if (R.press === "falling") pf = dp < -4 ? 0.45 : dp <= -0.5 ? 1 : dp < 0.5 ? 0.85 : dp < 1.5 ? 0.7 : 0.5;
@@ -5203,6 +5207,7 @@ function renderPanel() {
   if (TAB === "fonds") { bathyUi(); return; }
   if (TAB === "more") { moreUi(); return; }
   if (TAB === "ais") { aisUi(); return; }
+  if (TAB === "bord") { if (window.INSTR) INSTR.ui(); return; }
   if (TAB === "account") { accountUi(); return; }
   if (TAB === "dev") { devUi(); return; }
   if (TAB === "fish") { fishUi(); return; }
@@ -6464,7 +6469,10 @@ const okVoile = b => b && ["loa", "lwl", "bau", "te", "dep", "gv", "gen"].every(
 let BO = lsGet("marwind_bateau", null); if (!okProfil(BO)) BO = null;
 const MEMO = {};
 const cle = b => ["loa", "lwl", "bau", "te", "dep", "gv", "gen", "spi", "useSpi"].map(k => +b[k] || 0).join("|");
-function polaire(b) { if (b.pol) return b.pol; const k = cle(b); if (MEMO[k]) return MEMO[k]; const s = lsGet("marwind_polaire", null); if (s && s.k === k && s.v2) return MEMO[k] = s.p; const p = polCalcul(Object.assign({}, b, { spi:b.useSpi ? +b.spi || 0 : 0 })); if (b === BO) lsSet("marwind_polaire", { k, p, v2:1 }); return MEMO[k] = p; }
+let AJ = null; const AJM = new WeakMap(), etatDe = b => b.pol ? 1 : ETATS[b.etat || "normal"][1];   // AJ : correction par les vitesses mesurées à bord (bloc INSTRUMENTS DE BORD)
+function polaire(b) { const p = polaire0(b); if (!AJ || b.type !== "voile" || !AJ.si(b)) return p; const k = etatDe(b), m = AJM.get(p); if (m && m.k === k && m.j === AJ) return m.p; const q = AJ.f(b, p); AJM.set(p, { k, j:AJ, p:q }); return q; }
+function ajuste(si, f) { AJ = { si, f }; EST.clear(); for (const k in PRES) delete PRES[k]; RR = null; regle(); }
+function polaire0(b) { if (b.pol) return b.pol; const k = cle(b); if (MEMO[k]) return MEMO[k]; const s = lsGet("marwind_polaire", null); if (s && s.k === k && s.v2) return MEMO[k] = s.p; const p = polCalcul(Object.assign({}, b, { spi:b.useSpi ? +b.spi || 0 : 0 })); if (b === BO) lsSet("marwind_polaire", { k, p, v2:1 }); return MEMO[k] = p; }
 const estVoile = () => !!BO && BO.type === "voile";
 // « tout à la voile » : le même bateau, sans moteur du tout, ni au port ni quand le vent tombe
 const PURS = new WeakMap(), sansMoteur = b => { if (!b || b.type === "moteur" || b.pur) return b; const k = JSON.stringify([b.etat, b.useSpi, cle(b)]), v = PURS.get(b); if (v && v.k === k) return v.p; const p = Object.assign({}, b, { aide:false, vm:null, pur:true }); PURS.set(b, { k, p }); return p; };
@@ -6752,7 +6760,7 @@ function peindre() {
     ${b.pol ? `<p class="bo-n">Vitesses lues dans le fichier importé. <button class="bo-lk" type="button" data-pol0>Revenir au calcul</button></p><label class="f">Tirant d'eau (m)<input data-n="te" inputmode="decimal" value="${b.te ? String(b.te).replace(".", ",") : ""}"></label>` : `<h3>Caractéristiques</h3><div class="bo-g">${CH.map(c => `<label class="f">${c[1]}<input data-n="${c[0]}" inputmode="decimal" value="${b[c[0]] ? String(b[c[0]]).replace(".", ",") : ""}"></label>`).join("")}</div><p class="bo-n">${b.comme ? `Estimées d'après le ${esc(b.comme)}, bateau similaire : corrigez ce que vous connaissez.` : b.dep ? "Valeurs du modèle standard : corrigez-les si votre bateau est différent." : "Choisissez un modèle ci-dessus pour les remplir d'un coup."}</p>
     <h3>Comment naviguez-vous ?</h3>${seg("etat", Object.entries(ETATS).map(([k, e]) => [k, e[0]]), b.etat)}<label class="bo-c"><input type="checkbox" data-c="useSpi" ${b.useSpi ? "checked" : ""} ${+b.spi ? "" : "disabled"}>J'utilise le spi au portant</label>`}
     <h3>Moteur</h3><label class="f">Vitesse au moteur (nœuds)<input data-n="vm" inputmode="decimal" value="${b.vm ? String(b.vm).replace(".", ",") : ""}" placeholder="5"></label><label class="bo-c"><input type="checkbox" data-c="aide" ${b.aide !== false ? "checked" : ""}>Je passe au moteur quand le vent ne suffit pas</label>
-    <div id="boP">${pret ? `<h3>Vitesses prévues</h3>${dessinPolaire(b)}<p class="bo-n">${b.pol ? "Vitesses de votre fichier, en nœuds sur l'eau, par mer plate." : "Estimation en nœuds sur l'eau, par mer plate, calculée d'après les caractéristiques. À comparer avec votre loch."}</p>` : ""}</div>
+    <div id="boP">${pret ? `<h3>Vitesses prévues</h3>${dessinPolaire(b)}<p class="bo-n">${b.pol ? "Vitesses de votre fichier, en nœuds sur l'eau, par mer plate." : AJ && AJ.si(b) ? "En nœuds sur l'eau : calcul corrigé par vos vitesses mesurées à bord." : "Estimation en nœuds sur l'eau, par mer plate, calculée d'après les caractéristiques. À comparer avec votre loch."}</p>` : ""}</div>
     <h3>Vous avez la polaire de votre bateau ?</h3><p class="bo-n" style="margin:0">Fichier .pol, .csv ou .txt (format OpenCPN, qtVlm…). Il remplace le calcul.</p><button class="bo-lk" type="button" data-imp>Importer un fichier</button><input type="file" id="boF" accept=".pol,.csv,.txt,text/*" hidden>`
     : `<h3>Nom ou modèle</h3><input id="boM" autocomplete="off" aria-label="Nom ou modèle" value="${esc(b.nom || "")}"><h3>Vitesse de croisière</h3><label class="f">En nœuds<input data-n="vm" inputmode="decimal" value="${b.vm ? String(b.vm).replace(".", ",") : ""}" placeholder="14"></label><label class="f" style="margin-top:10px">Tirant d'eau (m)<input data-n="te" inputmode="decimal" value="${b.te ? String(b.te).replace(".", ",") : ""}"></label>`}
     <div class="bo-e" id="boE" role="alert" hidden></div></div><div class="bo-f"><button type="button" data-ok>Enregistrer</button></div></div>`;
@@ -6868,7 +6876,7 @@ function tranche(k) {   // J'avance, je recule, j'y vais quand même
   sur("[data-tab]", "ontoggle", e => { TABL = e.target.open; }); sur("[data-et]", "onclick", () => SORTIE.trace(MANUAL.pts, false));
   sur("[data-pur]", "onchange", e => { PUR = e.target.checked; lsSet("marwind_pur", PUR); }); depLie(k);
 }; }
-return { get b() { return BO; }, get trace() { return enRoute() ? CAR : null; }, sens:choisirSens, depart, estVoile, GENERIQUE, MODELES, ouvrir, sansMoteur, polaire, lire, pres, portant, lireFichier, champ, estime, calcule, dessine, carnet, tableau, resume, legende, nVir, env, versCap, progres, polCalcul, moyenne, set b(x) { BO = x; EST.clear(); regle(); } };
+return { get b() { return BO; }, get trace() { return enRoute() ? CAR : null; }, sens:choisirSens, depart, estVoile, GENERIQUE, MODELES, ouvrir, sansMoteur, polaire, polaire0, ajuste, etat:etatDe, lire, pres, portant, lireFichier, champ, estime, calcule, dessine, carnet, tableau, resume, legende, nVir, env, versCap, progres, polCalcul, moyenne, set b(x) { BO = x; EST.clear(); regle(); } };
 })();
 </script>
 <!-- ======================= BATEAU ET POLAIRES : fin ======================= -->
@@ -7107,7 +7115,7 @@ const ACCUEIL_ACTIF = true;   // false : pas d'accueil par icônes
 const ACCUEIL = ACCUEIL_ACTIF && typeof L !== "undefined" ? (() => {
 const FLECHE = '<path d="M4 11l16-7-7 16-2-7z"/>', MAISON = '<path d="M4 11l8-7 8 7v9H4z"/><path class="a" d="M9.5 20v-6h5v6"/>', D = MWI.D;
 // onglets qui n'ont pas besoin de la carte : une page entière. Ce qui se superpose à la carte est dans le bouton calques.
-const PAGES = new Set(["meteo", "fish", "fonds", "social", "data", "ia", "account", "more", "dev"]);
+const PAGES = new Set(["meteo", "fish", "fonds", "social", "data", "ia", "account", "more", "dev", "bord"]);
 let marees = false;   // page « Marées » : l'onglet météo, réduit à la marée
 const voirMarees = () => { marees = true; page(); renderPanel(); };
 const onglet = t => () => { goTab(t); navShow(); for (const i of ["left", "panel"]) document.getElementById(i).scrollTop = 0; };
@@ -7119,6 +7127,7 @@ const TUILES = [
   ...(typeof RV !== "undefined" && RV ? [["carnet", "Feuille de route", D.liste, () => RV.carnet.ouvrir(), () => RV.carnet.actif]] : []),
   ["suivi", "Où j'en suis", '<path d="M5 21V4"/><path class="a" d="M5 4.5h13l-3 4 3 4H5"/>', () => { carte(); PROG.montrer(); }],
   ["nav", "Navigation", FLECHE, () => { carte(); navMode(true); }],
+  ...(typeof INSTR_ACTIF === "undefined" || INSTR_ACTIF ? [["bord", "Instruments", D.cadran, onglet("bord")]] : []),
   ["meteo", "Météo", D.vent, onglet("meteo")],
   ["marees", "Marées", D.pleine, () => { onglet("meteo")(); voirMarees(); }],
   ["navily", "Ports", D.ancre, onglet("navily")],
@@ -8804,6 +8813,198 @@ return { montrer, tout, choisir, etiquette, tuile, droits, get gratuit() { retur
 })() : null;
 </script>
 <!-- ======================= VERSION GRATUITE / COMPLÈTE : fin ======================= -->
+<!-- ======================= INSTRUMENTS DE BORD : début =======================
+     Onglet « Instruments » : vent, cap, vitesse, profondeur lus dans les phrases NMEA 0183 du bateau.
+     - Ce bloc n'ouvre AUCUNE connexion : la liaison Wi-Fi (objet NMEA, appli iPhone) envoie chaque phrase par l'événement « nmea » { ligne, essai }.
+     - Trois vents à ne pas confondre : APPARENT (senti à bord en avançant), RÉEL sur l'eau (celui des polaires), et vent au sol (celui des prévisions, donc de la pêche).
+     - Une valeur simulée (essai) ne sort jamais de cet onglet : ni bandeau, ni pêche, ni polaire.
+     - Le couper : mettre INSTR_ACTIF à false. -->
+<style>
+  .in-et { display:flex; align-items:center; gap:10px; border-radius:14px; padding:10px 14px; margin:8px 0; background:#fff; color:var(--navy); font-size:15px; line-height:1.35; } .in-et i { flex:none; width:12px; height:12px; border-radius:50%; background:#9DB4C0; } .in-et.ok i { background:#1E9E62; } .in-et.es { background:#BC604B; color:#fff; } .in-et.es i { background:#fff; } .in-et span { flex:1; }
+  .in-b { width:100%; min-height:48px; margin-top:8px; border:0; border-radius:12px; background:#173C56; color:#fff; font:700 15px Inter,system-ui,sans-serif; cursor:pointer; } .in-b.s { background:#DCE9E8; color:#173C56; } .in-et + .in-b:last-child { margin-bottom:0; } #panel [data-i=etat] { margin-bottom:12px; }
+  .in-v { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; } @media (min-width:700px) { .in-v { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); align-items:start; } }
+  .in-d { width:100%; max-width:340px; display:block; margin:0 auto; } .in-d text { font-family:Inter,system-ui,sans-serif; fill:currentColor; text-anchor:middle; } .in-d .in-r { stroke:#A9C2C6; fill:none; } .in-d .in-g { font-size:11px; opacity:.7; } .in-d .in-n { transition:transform .5s linear; transform-origin:150px 150px; } .in-d [data-off] { visibility:hidden; }
+  .in-l { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; } .in-l > div { border-top:4px solid #173C56; padding-top:6px; min-width:0; } .in-l > div.ap { border-color:#2A9A9D; } .in-l b { display:block; font-size:14px; } .in-l strong { display:block; font-size:28px; line-height:1.15; font-variant-numeric:tabular-nums; } .in-l strong small { display:inline; font-size:16px; color:inherit; } .in-l > div > small { display:block; font-size:13px; line-height:1.35; color:var(--muted); }
+  .in-t { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0; } .in-t > div { background:#fff; color:var(--navy); border-radius:14px; padding:10px 12px; min-width:0; } .in-t span { display:block; font-size:14px; font-weight:600; } .in-t strong { display:block; font-size:32px; line-height:1.2; font-variant-numeric:tabular-nums; } .in-t strong small { font-size:16px; } .in-t em { display:block; font-style:normal; font-size:13px; color:var(--muted); }
+  .in-p { font-size:15px; line-height:1.45; margin:6px 0; } .in-p.f { font-size:13px; color:var(--muted); } .in-c { display:flex; gap:10px; align-items:center; min-height:44px; font-size:15px; } .in-c input { width:22px; height:22px; flex:none; accent-color:#1B7F83; }
+  .in-h summary { min-height:44px; display:flex; align-items:center; font-weight:700; font-size:15px; cursor:pointer; list-style:none; } .in-h summary::-webkit-details-marker { display:none; } .in-h summary::after { content:'›'; margin-left:auto; font-size:22px; transition:transform .15s; } .in-h[open] summary::after { transform:rotate(90deg); } .in-h[open] summary { margin-bottom:4px; }
+  body.dk .in-et:not(.es), body.dk .in-t > div { background:#0E1E2B; color:#DCE7EC; } body.dk .in-l > div:not(.ap) { border-color:#DCE7EC; } body.dk .in-l > div.ap { border-color:#54C3C5; } body.dk .in-b { background:#54C3C5; color:#0A1620; } body.dk .in-b.s { background:#24506F; color:#fff; } body.dk .in-l > div > small, body.dk .in-t em, body.dk .in-p.f { color:#9DB4C0; }
+</style>
+<script>
+"use strict";
+const INSTR_ACTIF = true;
+window.INSTR = INSTR_ACTIF ? (() => {
+const R = Math.PI / 180, mod = a => ((a % 360) + 360) % 360, sgn = a => mod(a + 180) - 180, nb = (x, n = 1) => x == null ? "—" : x.toFixed(n).replace(".", ","), cap3 = x => x == null ? "—" : String(Math.round(x) % 360).padStart(3, "0") + "°";
+
+// ---------- lecture des phrases NMEA 0183 ----------
+let V = {}, ESSAI = false, VU = 0;   // V : dernières valeurs { v, t } ; VU : dernière phrase utile
+const met = (k, v) => { V[k] = { v, t:Date.now() }; }, lis = (k, age = 8000) => V[k] && Date.now() - V[k].t < age ? V[k].v : null;
+const N = (x, lo, hi) => { if (x == null || !/^\s*[-+]?(\d+\.?\d*|\.\d+)\s*$/.test(x)) return null; const v = +x; return v >= lo && v <= hi ? v : null; }, A = x => { const v = N(x, -360, 360); return v == null ? null : mod(v); }, W = x => N(x, 0, 150);
+const KN = { N:1, K:1 / 1.852, M:1.943844, S:.868976 }, ew = (v, s) => v == null || !/^[EW]$/.test(s) ? null : s === "W" ? -v : v;
+const vit = (F, i) => { for (const [k, u] of [[0, "N"], [2, "M"], [4, "K"]]) { const v = N(F[i + k], 0, 500); if (v != null && F[i + k + 1] === u) return v * KN[u]; } return null; };   // « vitesse, unité » répété : nœuds, m/s, km/h
+const LIRE = {
+  MWV(F) { const a = A(F[0]), s = N(F[2], 0, 300), u = KN[F[3]]; if (F[4] !== "A" || a == null || s == null || !u) return; if (F[1] === "R") { met("awa", sgn(a)); met("aws", s * u); } else if (F[1] === "T") { met("twa", sgn(a)); met("tws", s * u); } else return; return true; },
+  VWR(F) { return cote(F, "awa", "aws"); }, VWT(F) { return cote(F, "twa", "tws"); },
+  MWD(F) { const s = N(F[4], 0, 150) ?? (N(F[6], 0, 80) != null ? N(F[6], 0, 80) * KN.M : null), t = A(F[0]), m = A(F[2]), v = lis("var", 6e5), d = t ?? (m != null && v != null ? mod(m + v) : null); if (s == null || d == null) return; met("gwd", d); met("gws", s); return true; },
+  VHW(F) { const t = A(F[0]), m = A(F[2]), s = N(F[4], 0, 80) ?? (N(F[6], 0, 150) != null ? N(F[6], 0, 150) * KN.K : null); if (t != null && F[1] === "T") met("hdt2", t); if (m != null && F[3] === "M") met("hdm", m); if (s != null) met("stw", s); return t != null || m != null || s != null; },
+  HDG(F) { const h = A(F[0]), v = ew(N(F[3], 0, 60), F[4]); if (v != null) met("var", v); if (h == null) return; met("hdm", mod(h + (ew(N(F[1], 0, 60), F[2]) || 0))); return true; },
+  HDM(F) { const h = A(F[0]); if (h == null) return; met("hdm", h); return true; }, HDT(F) { const h = A(F[0]); if (h == null) return; met("hdt", h); return true; },
+  DPT(F) { const d = N(F[0], 0, 3000), o = N(F[1], -30, 30); if (d == null) return; met("prof", { m:d + (o || 0), ref:o > 0 ? "sous la surface" : o < 0 ? "sous la quille" : "sous la sonde", surf:o > 0, r:2 }); return true; },
+  DBS(F) { return fond(F, "sous la surface", true, 1); }, DBT(F) { return fond(F, "sous la sonde", false, 0); }, DBK(F) { return fond(F, "sous la quille", false, 0); },
+  MTW(F) { const t = N(F[0], -5, 45); if (t == null || F[1] && F[1] !== "C") return; met("eau", t); return true; },
+  VTG(F) { if (F[8] === "N" || F[1] !== "T") return; const c = A(F[0]), s = N(F[4], 0, 100); if (c != null) met("cog", c); if (s != null) met("sog", s); return s != null; },
+  RMC(F) { const v = ew(N(F[9], 0, 60), F[10]); if (v != null) met("var", v); if (F[1] !== "A") return; const s = N(F[6], 0, 100), c = A(F[7]); if (s != null) met("sog", s); if (c != null) met("cog", c); return s != null; },
+  RPM(F) { if (F[0] === "E" && F[4] === "A" && Math.abs(N(F[2], -1e4, 1e4)) > 300) met("moteur", true); return false; }
+};
+function cote(F, a, s) { const x = N(F[0], 0, 180), v = vit(F, 2); if (x == null || v == null || !/^[LR]$/.test(F[1])) return; met(a, F[1] === "L" ? -x : x); met(s, v); return true; }
+function fond(F, ref, surf, r) { const m = N(F[2], 0, 3000), p = N(F[0], 0, 10000), d = m ?? (p != null ? p * .3048 : null), l = lis("prof"); if (d == null || l && l.r > r) return; met("prof", { m:d, ref, surf, r }); return true; }
+function phrase(ligne, essai) {
+  const m = /^\$([A-Z]{2})([A-Z]{3}),([^*]*)(?:\*([0-9A-F]{2}))?$/i.exec(String(ligne).trim().replace(/^\\[^\\]*\\/, "")); if (!m) return false; const f = LIRE[m[2].toUpperCase()]; if (!f) return false;
+  if (m[4]) { let c = 0; const s = m[1] + m[2] + "," + m[3]; for (let i = 0; i < s.length; i++) c ^= s.charCodeAt(i); if (c !== parseInt(m[4], 16)) return false; }
+  if (essai && !SIM.t) return false; if (!essai && SIM.t) simStop(); if (!!essai !== ESSAI) { vide(); ESSAI = !!essai; }
+  if (!f(m[3].split(","))) return false; VU = Date.now(); return true;
+}
+function vide() { V = {}; VU = 0; SEC = []; FEN = []; }
+document.addEventListener("nmea", e => { if (e.detail) phrase(e.detail.ligne, !!e.detail.essai); });
+
+// ---------- ce qu'on en tire à l'instant ----------
+function lu() {
+  const g = !ESSAI && HUD.gps && Date.now() - HUD.gps.t < 15000 ? HUD.gps : null, o = { awa:lis("awa"), aws:lis("aws"), prof:lis("prof"), eau:lis("eau", 6e4), moteur:!!lis("moteur", 15000) };
+  o.sog = lis("sog"); o.cog = lis("cog"); if (o.sog == null && g && g.sog != null && !isNaN(g.sog)) { o.sog = g.sog * 1.943844; o.cog = g.cog != null && !isNaN(g.cog) ? g.cog : null; o.tel = true; }
+  o.stw = lis("stw"); if (o.stw != null && o.stw < .3 && o.sog > 3) { o.stw = null; o.bloque = true; }   // roue du loch arrêtée : ne pas prendre ce zéro pour une vitesse
+  const hm = lis("hdm"), v = lis("var", 6e5); o.cap = lis("hdt") ?? (hm != null && v != null ? mod(hm + v) : lis("hdt2") ?? hm); o.mag = o.cap != null && lis("hdt") == null && lis("hdt2") == null && v == null;
+  // vent réel par rapport à l'eau : celui des instruments, sinon calculé avec le vent apparent et la vitesse sur l'eau
+  let c = null; if (o.aws != null && o.awa != null && o.stw != null) { const x = o.aws * Math.sin(o.awa * R), y = o.aws * Math.cos(o.awa * R) - o.stw; c = { s:Math.hypot(x, y), a:Math.atan2(x, y) / R }; }
+  const ia = lis("twa"), is = lis("tws"); if (ia != null && is != null && !(c && c.s > 4 && Math.abs(sgn(ia - c.a)) > 30)) { o.twa = ia; o.tws = is; } else if (c) { o.twa = c.a; o.tws = c.s; o.calc = true; } else o.twa = o.tws = null;   // angle annoncé très loin du calcul : repère mal réglé, on garde le calcul
+  o.twd = o.twa != null && o.cap != null ? mod(o.cap + o.twa) : null;
+  // vent au sol : le même repère que les prévisions
+  const gd = lis("gwd"), gs = lis("gws"); if (gd != null && gs != null) { o.gwd = gd; o.gws = gs; }
+  else if (o.aws != null && o.awa != null && o.cap != null && o.sog != null && (o.cog != null || o.sog < .5)) { const b = o.cap + o.awa, q = o.cog == null ? 0 : o.sog, x = o.aws * Math.sin(b * R) - q * Math.sin((o.cog || 0) * R), y = o.aws * Math.cos(b * R) - q * Math.cos((o.cog || 0) * R); o.gws = Math.hypot(x, y); o.gwd = mod(Math.atan2(x, y) / R); }
+  else { o.gwd = o.twd; o.gws = o.twd != null ? o.tws : null; }
+  return o;
+}
+
+// ---------- moyennes : 10 dernières minutes, puis une ligne par minute gardée 12 h (pour dater une photo prise un peu plus tôt) ----------
+let SEC = [], HIST = (lsGet("marwind_vent_bord", null) || []).filter(h => Array.isArray(h) && Date.now() - h[0] < 432e5), MIN = 0;   // HIST : [ms, d'où, moyen, rafale, fond m, fond depuis la surface, eau °C]
+const moy = L => { const D = L.filter(x => x != null); return D.length ? D.reduce((a, b) => a + b, 0) / D.length : null; };
+function resume(L) {   // L : { s, d, r, prof, surf, eau }
+  const Q = L.filter(x => x.s != null && x.d != null); if (!Q.length) return null; let x = 0, y = 0; for (const q of Q) { x += Math.sin(q.d * R); y += Math.cos(q.d * R); }
+  return { v:moy(Q.map(q => q.s)), raf:Math.max(...Q.map(q => q.r)), d:mod(Math.atan2(x, y) / R), prof:moy(L.map(q => q.prof)), surf:L.some(q => q.surf), eau:moy(L.map(q => q.eau)) };
+}
+function vent(ms = 6e4) { if (ESSAI || !VU || Date.now() - VU > 15000) return null; const L = SEC.filter(s => s.t > Date.now() - ms); return L.filter(s => s.s != null && s.d != null).length < 10 ? null : resume(L); }   // vrai vent mesuré maintenant, ou null
+function mesure(ts) {   // vent moyen des 10 minutes avant une heure donnée, ou null
+  if (Date.now() - ts < 9e4 && ts - Date.now() < 9e4) { const v = vent(6e5); if (v) return v; }
+  const L = HIST.filter(h => h[0] > ts - 6e5 && h[0] < ts + 12e4); return L.length < 3 ? null : resume(L.map(h => ({ d:h[1], s:h[2], r:h[3], prof:h[4], surf:!!h[5], eau:h[6] })));
+}
+function peche(rec) {   // les mesures du bord remplacent la prévision dans les conditions d'une prise
+  const e = rec.env; if (!e) return; const m = mesure(rec.ts) || (rec.bord && rec.bord.ts === rec.ts ? rec.bord : null); if (!m) { delete rec.bord; return; } rec.bord = Object.assign({}, m, { ts:rec.ts });
+  if (e.wind != null) e.prevu = { wind:e.wind, windDir:e.windDir, gust:e.gust }; e.wind = m.v; e.windDir = m.d; e.gust = m.raf; e.bord = true; if (m.eau != null) { e.sst = +m.eau.toFixed(1); e.sstBord = true; } if (m.prof != null) { e.sonde = +m.prof.toFixed(1); e.sondeSurf = m.surf; }
+}
+
+// ---------- relevé des vitesses sous voiles : une mesure par minute de route stable ----------
+const CLEP = "marwind_releves"; let REL = lsGet(CLEP, null) || {}, FEN = [], NOTE = false, PQ = "";   // REL : { bateau : { on, c:{ "vent|angle":[[vitesse, vent, angle], …] } } }
+const bateau = () => typeof RV !== "undefined" && RV && RV.estVoile() ? RV.b : null, fiche = b => REL[b.nom] || { on:false, c:{} }, total = f => Object.values(f.c).reduce((s, l) => s + l.length, 0), ASSEZ = 10;
+const theo = (b, w, a) => RV.lire(RV.polaire0(b), w, Math.abs(a)) * RV.etat(b);
+function releve(o) {
+  const b = bateau(); PQ = !b ? "Enregistrez d'abord votre voilier dans « Mon bateau »." : ESSAI ? "Rien n'est noté pendant l'essai." : o.bloque ? "Le loch indique 0 alors que le bateau avance : la petite roue est peut-être bloquée." : o.stw == null ? "Il manque la vitesse sur l'eau (le loch)." : o.twa == null ? "Il manque le vent." : o.moteur ? "Moteur en marche : relevé en pause." : ""; if (PQ || !NOTE) { FEN = []; return; }
+  const t = Date.now(); FEN.push({ t, v:o.stw, w:o.tws, a:o.twa, c:o.cap }); FEN = FEN.filter(x => x.t > t - 6e4); PQ = "J'attends une minute de route régulière, sans virement ni manœuvre."; if (FEN.length < 45 || t - FEN[0].t < 5e4) return;
+  const m = moy(FEN.map(x => x.v)), w = moy(FEN.map(x => x.w)), a = moy(FEN.map(x => Math.abs(x.a))), et = (k, c) => Math.sqrt(moy(FEN.map(x => (k(x) - c) ** 2)));
+  if (!FEN.every(x => Math.sign(x.a) === Math.sign(FEN[0].a) || a > 165) || et(x => Math.abs(x.a), a) > 7 || et(x => x.v, m) > .5 || et(x => x.w, w) > 2.5 || FEN.some(x => x.c != null && FEN[0].c != null && Math.abs(sgn(x.c - FEN[0].c)) > 20) || a < 28 || w < 4 || w > 35 || m < 1) return;
+  const q = m / theo(b, w, a); FEN = []; if (!(q > .4 && q < 1.5)) { PQ = "Vitesse trop loin de la polaire : moteur en marche ? Mesure ignorée."; return; }
+  const f = REL[b.nom] = fiche(b), k = Math.round(w / 2) * 2 + "|" + Math.round(a / 10) * 10, l = f.c[k] = f.c[k] || []; l.push([+m.toFixed(2), +w.toFixed(1), Math.round(a)]); if (l.length > 30) l.shift(); lsSet(CLEP, REL); if (f.on) applique(); if (TAB === "bord") bas();
+}
+const mediane = L => { const S = [...L].sort((a, b) => a - b), n = S.length >> 1; return S.length % 2 ? S[n] : (S[n - 1] + S[n]) / 2; };
+const cases = b => Object.values(fiche(b).c).filter(l => l.length).map(l => ({ n:l.length, w:moy(l.map(x => x[1])), a:moy(l.map(x => x[2])), v:mediane(l.map(x => x[0])), r:mediane(l.map(x => x[0] / theo(b, x[1], x[2]))) })).filter(c => isFinite(c.r));
+function ajuste(b, p) {   // polaire corrigée autour des conditions mesurées ; loin d'elles, le calcul reste tel quel
+  const C = cases(b); if (!C.length) return p;
+  return { tws:p.tws, twa:p.twa, v:p.v.map((l, i) => l.map((v, j) => { let s = .25, d = 0; for (const c of C) { const g = Math.exp(-(((p.tws[j] - c.w) / 4) ** 2) - ((p.twa[i] - c.a) / 20) ** 2) * Math.min(1, c.n / 3); s += g; d += g * (c.r - 1); } return +(v * Math.max(.6, Math.min(1.35, 1 + d / s))).toFixed(2); })) };
+}
+function applique() { if (typeof RV === "undefined" || !RV) return; RV.ajuste(b => { const f = b && b.nom && REL[b.nom]; return !!f && f.on && total(f) >= ASSEZ; }, ajuste); }
+applique();
+
+// ---------- bateau simulé, pour découvrir l'écran sans être à bord ----------
+const SIM = { t:0, n:0 };
+const somme = s => { let c = 0; for (let i = 0; i < s.length; i++) c ^= s.charCodeAt(i); return "$" + s + "*" + c.toString(16).toUpperCase().padStart(2, "0"); };
+function simPas() {
+  const n = SIM.n++, al = [48, 48, -48, 100, 140][Math.floor(n / 25) % 5], wd = 228 + 7 * Math.sin(n / 19), ws = 13 + 2.2 * Math.sin(n / 11) + 1.1 * Math.sin(n / 3.1), a = al + 2 * Math.sin(n / 5), hd = mod(wd - a), b = bateau(), v = (b ? Math.max(2, theo(b, ws, a)) : 6) * (.95 + .02 * Math.sin(n / 4));
+  const x = ws * Math.sin(a * R), y = ws * Math.cos(a * R) + v, gx = v * Math.sin(hd * R) + .8, gy = v * Math.cos(hd * R), vr = 1;
+  for (const s of [`WIMWV,${mod(Math.atan2(x, y) / R).toFixed(1)},R,${Math.hypot(x, y).toFixed(1)},N,A`, `IIHDG,${mod(hd - vr).toFixed(1)},,,${vr.toFixed(1)},E`, `IIVHW,,T,${mod(hd - vr).toFixed(1)},M,${v.toFixed(2)},N,${(v * 1.852).toFixed(2)},K`, `GPVTG,${mod(Math.atan2(gx, gy) / R).toFixed(1)},T,,M,${Math.hypot(gx, gy).toFixed(1)},N,,K,A`, `SDDPT,${(14 + 3 * Math.sin(n / 30)).toFixed(1)},0.5`, "YXMTW,12.4,C"])
+    document.dispatchEvent(new CustomEvent("nmea", { detail:{ ligne:somme(s), essai:true } }));
+}
+function simGo() { vide(); ESSAI = true; SIM.n = 0; SIM.t = setInterval(() => TAB === "bord" ? simPas() : simStop(), 1000); simPas(); ui(); }
+function simStop() { clearInterval(SIM.t); SIM.t = 0; if (ESSAI) { vide(); ESSAI = false; } if (TAB === "bord") ui(); }
+
+// ---------- une fois par seconde ----------
+let hudN = 0, hudM = false;
+setInterval(() => {
+  const t = Date.now(); if (!VU) { if (TAB === "bord") peindre(null); return; }
+  const o = lu(); if (t - VU < 5000) { const s = { t, s:o.gws, d:o.gwd, r:o.gws, prof:o.prof ? o.prof.m : null, surf:!!(o.prof && o.prof.surf), eau:o.eau }; SEC.push(s); } SEC = SEC.filter(s => s.t > t - 6e5);
+  const mn = Math.floor(t / 6e4); if (mn !== MIN) { const L = SEC.filter(s => s.t >= MIN * 6e4 && s.t < mn * 6e4), r = !ESSAI && L.length >= 20 && resume(L); if (r) { HIST.push([MIN * 6e4 + 3e4, Math.round(r.d), +r.v.toFixed(1), +r.raf.toFixed(1), r.prof == null ? null : +r.prof.toFixed(1), r.surf ? 1 : 0, r.eau == null ? null : +r.eau.toFixed(1)]); HIST = HIST.filter(h => h[0] > t - 432e5); lsSet("marwind_vent_bord", HIST); } MIN = mn; }
+  releve(o); if (TAB === "bord") peindre(o);
+  if (!document.hidden && ++hudN % 3 === 0) { const m = !!vent(); if (m || hudM) hudRender(); hudM = m; }
+}, 1000);
+
+// ---------- écran ----------
+const relie = () => typeof NMEA !== "undefined" && NMEA ? NMEA : null, $i = k => document.querySelector(`#panel [data-i="${k}"]`), ecris = (k, h) => { const e = $i(k); if (e && e._h !== h) { e._h = h; e.innerHTML = h; } };
+const bord = a => { const x = Math.abs(a); return x < 4 ? "de face" : x > 176 ? "de l'arrière" : `${Math.round(x)}° ${a < 0 ? "bâbord" : "tribord"}`; };
+function cadran() {
+  let g = ""; for (let a = 0; a < 360; a += 10) { const l = a % 30 ? 5 : 11; g += `<path class="in-r" stroke-width="${a % 30 ? 1 : 2}" d="M150 ${28}v${l}" transform="rotate(${a} 150 150)"/>`; }
+  for (const a of [30, 60, 90, 120, 150]) for (const s of [1, -1]) g += `<text class="in-g" x="${(150 + s * 98 * Math.sin(a * R)).toFixed(1)}" y="${(154 - 98 * Math.cos(a * R)).toFixed(1)}">${a}</text>`;
+  const arc = (a, b, c) => `<path fill="none" stroke="${c}" stroke-width="9" d="M${150 + 131 * Math.sin(a * R)} ${150 - 131 * Math.cos(a * R)}A131 131 0 0 1 ${150 + 131 * Math.sin(b * R)} ${150 - 131 * Math.cos(b * R)}"/>`;
+  return `<svg class="in-d" viewBox="0 0 300 300" role="img" aria-label="Cadran du vent, l'avant du bateau en haut"><circle class="in-r" cx="150" cy="150" r="122"/>${arc(-60, -20, "#C0392B")}${arc(20, 60, "#1E9E62")}${g}<path d="M150 72C176 104 180 150 172 214H128C120 150 124 104 150 72Z" fill="#A9C2C6" fill-opacity=".22" stroke="#A9C2C6"/>
+    <g class="in-n" data-i="ga" data-off><path d="M150 68L139 22H161Z" fill="#2A9A9D"/><text x="150" y="38" style="fill:#fff;font-size:13px;font-weight:800">A</text></g><g class="in-n" data-i="gr" data-off><path d="M150 72L137 16H163Z" fill="#173C56" stroke="#fff" stroke-width="1.5"/><text x="150" y="35" style="fill:#fff;font-size:14px;font-weight:800">R</text></g>
+    <text x="150" y="160" data-i="gv" style="font-size:44px;font-weight:800">—</text><text x="150" y="182" style="font-size:12px">nœuds, vent réel</text></svg>`;
+}
+const TOUR = {}; function tourne(k, a) { const e = $i(k); if (!e) return; if (a == null) return e.setAttribute("data-off", ""); const p = TOUR[k] ?? a, n = p + sgn(a - p); TOUR[k] = n; e.removeAttribute("data-off"); e.style.transform = `rotate(${n.toFixed(1)}deg)`; }
+const tuile = (k, n) => `<div><span>${n}</span><strong data-i="${k}">—</strong><em data-i="${k}s">non reçu</em></div>`;
+function ui() {
+  const p = document.getElementById("panel"); for (const k in TOUR) delete TOUR[k];
+  p.innerHTML = `<div data-i="etat"></div><div class="in-v"><div class="card">${cadran()}<div class="in-l"><div><b>R · Vent réel</b><strong data-i="tw">—</strong><small data-i="tws">non reçu</small></div><div class="ap"><b>A · Vent apparent</b><strong data-i="aw">—</strong><small data-i="aws">non reçu</small></div></div><p class="in-p f">Le vent réel est celui qui souffle sur l'eau. Le vent apparent est celui que vous sentez à bord : la vitesse du bateau s'y ajoute.</p></div>
+    <div><div class="in-t" style="margin-top:0">${tuile("cap", "Cap")}${tuile("stw", "Vitesse sur l'eau")}${tuile("sog", "Vitesse sur le fond")}${tuile("cog", "Route sur le fond")}${tuile("prof", "Profondeur")}${tuile("eau", "Eau")}</div>
+    <div class="card"><h3>💨 Vent des 10 dernières minutes</h3><p class="in-p" data-i="moy"></p></div></div></div>
+    <div class="card" data-i="bas"></div>
+    <details class="card in-h"><summary>Que faut-il à bord ?</summary><p class="in-p">Un Wi-Fi de bord qui diffuse les instruments : un traceur qui le propose, ou un petit boîtier Wi-Fi branché sur le réseau du bateau. Il doit envoyer des données « NMEA 0183 », le langage commun des instruments.</p><p class="in-p">Reliez l'iPhone à ce Wi-Fi, puis touchez « Relier mon bateau ». Les instruments que votre bateau n'envoie pas restent sur « non reçu ».</p><p class="in-p f">Aide à la navigation : en cas de doute, fiez-vous aux afficheurs du bord.</p></details>`;
+  bas(); peindre(VU ? lu() : null);
+}
+function etat() {
+  const vif = VU && Date.now() - VU < 10000, n = relie(), dispo = n && n.dispo; let c = "", h = "", b = "";
+  if (ESSAI) { c = "es"; h = "<b>Mode d'essai</b> : bateau inventé, rien n'est enregistré."; b = `<button class="in-b s" data-b="stop">Arrêter l'essai</button>`; }
+  else if (vif) { c = "ok"; h = "<b>Instruments reliés</b>"; if (dispo) b = `<button class="in-b s" data-b="regler">Réglages de la liaison</button>`; }
+  else { h = VU ? "<b>Plus de données</b> : vérifiez le Wi-Fi du bateau." : n && n.etat === "recherche" ? "Recherche des instruments…" : n && n.etat === "connecte" ? "Relié, en attente du vent, du cap ou de la vitesse…" : dispo ? "Bateau non relié." : "La liaison avec le bateau se fait dans l'appli iPhone, pas sur le site."; b = (dispo ? `<button class="in-b" data-b="regler">Relier mon bateau</button>` : "") + `<button class="in-b s" data-b="essai">Essayer avec un bateau inventé</button>`; }
+  ecris("etat", `<div class="in-et ${c}" role="status"><i></i><span>${h}</span></div>${b}`);
+}
+function peindre(o) {
+  if (!$i("etat")) return; etat(); o = o || {}; const nd = "<small> nd</small>";
+  tourne("ga", o.awa); tourne("gr", o.twa); const gv = $i("gv"); if (gv) gv.textContent = o.tws == null ? "—" : nb(o.tws, o.tws < 9.95 ? 1 : 0);
+  ecris("tw", o.tws == null ? "—" : nb(o.tws) + nd); ecris("tws", o.tws == null ? (o.aws != null ? "il manque la vitesse sur l'eau" : "non reçu") : bord(o.twa) + (o.twd != null ? `<br>vient du ${dir8(o.twd)} (${cap3(o.twd)}${o.mag ? " compas" : ""})` : "") + (o.calc ? "<br>calculé par l'appli" : ""));
+  ecris("aw", o.aws == null ? "—" : nb(o.aws) + nd); ecris("aws", o.aws == null ? "non reçu" : bord(o.awa));
+  const T = (k, v, s) => { ecris(k, v == null ? "—" : v); ecris(k + "s", v == null ? s || "non reçu" : s || "&nbsp;"); };
+  T("cap", o.cap == null ? null : cap3(o.cap), o.cap == null ? "" : o.mag ? "magnétique (compas)" : "vrai"); T("stw", o.stw == null ? null : nb(o.stw) + nd, o.bloque ? "loch à 0 : roue bloquée ?" : o.stw == null ? "" : "loch"); T("sog", o.sog == null ? null : nb(o.sog) + nd, o.sog == null ? "" : o.tel ? "GPS du téléphone" : "GPS du bord"); T("cog", o.cog == null || o.sog < .5 ? null : cap3(o.cog), o.sog != null && o.sog < .5 ? "à l'arrêt" : o.cog == null ? "" : o.tel ? "GPS du téléphone" : "GPS du bord");
+  T("prof", o.prof ? nb(o.prof.m) + "<small> m</small>" : null, o.prof ? o.prof.ref : ""); T("eau", o.eau == null ? null : nb(o.eau) + "<small> °C</small>", "");
+  const m = ESSAI ? (SEC.length > 9 ? resume(SEC) : null) : vent(6e5), P = HUD.met; let h = m ? `<b>${dir8(m.d)} ${Math.round(m.v)} nd</b>, maximum ${Math.round(m.raf)} nd.` : "Le vent moyen s'affiche après quelques secondes de mesure.";
+  if (m && !ESSAI && P && P.wind) { const i = nowIdx(P), w = P.wind[i]; if (w != null) { const d = Math.round(m.v) - Math.round(w); h += `<br>Prévu à cette heure : ${dir8(P.dir[i])} ${Math.round(w)} nd. ${Math.abs(d) < 2 ? "C'est conforme à la prévision." : `Il souffle ${Math.abs(d)} nd de ${d > 0 ? "plus" : "moins"} que prévu.`}`; } }
+  if (m && !ESSAI) h += `<br><span class="in-p f">Ce vent mesuré remplace la prévision dans le bandeau de la carte, la carte de pêche et vos prises.</span>`; ecris("moy", h);
+  const b = bateau(); if (b) { const t = o.stw != null && o.tws != null ? theo(b, o.tws, o.twa) : 0; ecris("comp", t > .8 ? `En ce moment : <b>${nb(o.stw)} nd</b>, ${Math.round(o.stw / t * 100)} % de la vitesse calculée pour votre ${esc(b.nom)} (${nb(t)} nd).` : "Reliez vos instruments pour comparer votre vitesse au calcul de l'appli."); } ecris("pq", NOTE || PQ && VU ? PQ : "");
+}
+function bas() {   // carte « vitesses de mon bateau »
+  const b = bateau(); if (!b) return ecris("bas", `<h3>⛵ Vitesses de mon bateau</h3><p class="in-p">Enregistrez votre voilier pour comparer sa vraie vitesse au calcul de l'appli.</p><button class="in-b s" data-b="bateau">Mon bateau</button>`);
+  const f = fiche(b), n = total(f), C = cases(b).sort((x, y) => x.w - y.w || x.a - y.a);
+  ecris("bas", `<h3>⛵ Vitesses de mon bateau</h3><p class="in-p" data-i="comp"></p><p class="in-p">Sous voiles, moteur coupé, l'appli peut noter vos vraies vitesses pour rendre vos routes plus justes.</p><button class="in-b ${NOTE ? "s" : ""}" data-b="note" aria-pressed="${NOTE}">${NOTE ? "Arrêter le relevé" : "Je suis sous voiles : noter mes vitesses"}</button><p class="in-p f" data-i="pq" role="status"></p>
+    <p class="in-p"><b>${n} mesure${n > 1 ? "s" : ""}</b> pour ${esc(b.nom)}.${n < ASSEZ ? ` Il en faut ${ASSEZ} pour corriger vos routes.` : ""}</p>${n >= ASSEZ ? `<label class="in-c"><input type="checkbox" data-b="use" ${f.on ? "checked" : ""}>Utiliser mes mesures dans mes routes</label>` : ""}
+    ${n ? `<details class="in-h"><summary>Voir le détail</summary><table class="bo-tab"><thead><tr><th>Vent</th><th>Angle</th><th>Mesuré</th><th>Calculé</th></tr></thead><tbody>${C.map(c => `<tr><td>${Math.round(c.w)} nd</td><td>${Math.round(c.a)}°</td><td>${nb(c.v)} nd</td><td>${nb(c.v / c.r)} nd</td></tr>`).join("")}</tbody></table><button class="in-b s" data-b="efface">Effacer ces mesures</button></details>` : ""}`);
+}
+document.getElementById("panel").addEventListener("click", e => {
+  const b = e.target.closest("[data-b]"); if (!b || TAB !== "bord") return; const k = b.dataset.b, n = relie(), q = bateau();
+  if (k === "essai") simGo(); else if (k === "stop") simStop(); else if (k === "regler") { if (n && n.regler) n.regler(); } else if (k === "bateau") RV.ouvrir(() => { applique(); ui(); });
+  else if (k === "note") { NOTE = !NOTE; FEN = []; PQ = NOTE ? "J'attends une minute de route régulière, sans virement ni manœuvre." : ""; bas(); peindre(VU ? lu() : null); }
+  else if (k === "use" && q) { REL[q.nom] = Object.assign(fiche(q), { on:b.checked }); lsSet(CLEP, REL); applique(); }
+  else if (k === "efface" && q && confirm("Effacer les vitesses mesurées de " + q.nom + " ?")) { delete REL[q.nom]; lsSet(CLEP, REL); applique(); bas(); }
+});
+document.addEventListener("nmea-etat", () => { if (TAB === "bord") etat(); });
+return { ui, phrase, lu, vent, mesure, peche, ajuste, get essai() { return ESSAI; }, get releves() { return REL; } };
+})() : null;
+</script>
+<!-- ======================= INSTRUMENTS DE BORD : fin ======================= -->
 <!-- ======================= COMPTE EN LIGNE : début =======================
      Un même compte (e-mail et mot de passe) sur tous les appareils, gardé dans une base Supabase en Europe. Base à créer avec supabase-comptes.sql.
      - Part en ligne : profil, port d'attache, bateau, barre et réglages de passage, traces GPS, prises et leurs photos. Rien d'autre.
