@@ -1400,7 +1400,7 @@ function lieuCherche(v) {   // chaque mot tapé doit commencer un mot du nom ; �
     for (const w of M) if (!nom.includes(" " + w)) { if (vrais.length && GENRE.test(w)) p += 2; else { bon = false; break; } } else if (!nom.includes(" " + w + " ")) p += .4;
     if (bon) O.push({ s, p:p - (nom.trim() === q ? 3 : nom.startsWith(" " + q) ? 1.5 : 0) + nom.length / 100, t:type(s) }); } };
   const net = s => lieuNet([s.name].concat(s.autres || []).join(" "));
-  voit(SPOTS, 0, s => s.kind === "port" ? "Port" : "Mouillage", net); if (window.SORTIE) voit(SORTIE.port.lieux, .5, () => "Lieu", net); voit(BAIES.filter(s => s.type !== "Plage"), .5, s => s.type, s => s.net); voit(BAIES.filter(s => s.type === "Plage"), 1, s => s.type, s => s.net); if (VY && VY.liste) voit(VY.liste.filter(s => !s.vague), 1, () => "Port", net);
+  voit(SPOTS, 0, s => s.kind === "port" ? "Port" : "Mouillage", net); if (window.SORTIE) voit(SORTIE.port.lieux, .5, () => "Lieu", net); voit(BAIES.filter(s => s.type !== "Plage"), .5, s => s.type, s => s.net); voit(BAIES.filter(s => s.type === "Plage"), 1, s => s.type, s => s.net); if (VY && VY.liste) voit(VY.liste.filter(s => !s.vague && Math.abs(s.lat) <= 90 && Math.abs(s.lon) <= 180), 1, () => "Port", net);
   const R = []; for (const o of O.sort((a, b) => a.p - b.p)) {
     const nom = String(o.s.name).replace(/^📍 /, ""), k = lieuNet(nom); if (R.some(x => (x.k === k || x.k.includes(k) || k.includes(x.k)) && distNM([x.lat, x.lon], [o.s.lat, o.s.lon]) < (x.k === k ? 5 : 1))) continue;
     let pres = null, d = 15; for (const s of SPOTS) if (s.kind === "port") { const e = distNM([s.lat, s.lon], [o.s.lat, o.s.lon]); if (e < d) { d = e; pres = s; } }   // deux lieux peuvent porter le même nom : on dit de quel port ils sont proches
