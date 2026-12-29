@@ -1344,6 +1344,7 @@ function wgTable() {
   return d;
 }
 // choix du lieu, commun aux pages Météo et Marées : lieuPose(z) affiche la barre de recherche et les trois boutons dans z
+const LIEU_MAX = 3;   // propositions affichées sous la barre
 const lieuNomme = () => ["nom", "spot"].includes(METEO.src) && !METEO.gpsBusy;
 function lieuBoutons() {
   const s = METEO.src, b = (id, t, on) => `<button id="${id}" aria-pressed="${on}">${t}</button>`;
@@ -1370,12 +1371,12 @@ function lieuSaisie(q, r) {
     const v = q.value.trim(), moi = ++n; clearTimeout(t); if (v.length < 2) { L = []; r.innerHTML = ""; return; }
     const c = window.PORT && PORT.lireCoord(v); if (c) { L = [{ lat:c.lat, lon:c.lon, name:"Point " + v, info:"Coordonnées GPS" }]; return montre(); }
     L = lieuCherche(v); if (VY && !VY.liste && v.length > 2) VY.ports().then(ok => { if (ok && moi === n) { L = lieuCherche(v); if (L.length) montre(); } });   // ports de plaisance d'Europe, lus à la première recherche
-    if (L.length > 3 || v.length < 3 || !AUTO) return montre(L.length ? "" : "Continuez à taper…");
+    if (L.length === LIEU_MAX || v.length < 3 || !AUTO) return montre(L.length ? "" : "Continuez à taper…");
     montre("Recherche…");
     t = setTimeout(async () => {   // peu de réponses dans l'appli : annuaire des lieux en ligne
       let A = null; try { A = AUTO.classer(await AUTO.annuaire(v), [METEO.point.lat, METEO.point.lon]).slice(0, 5); } catch (e) {}
       if (moi !== n) return;
-      L = lieuCherche(v); for (const x of A || []) if (!L.some(y => distNM([x.lat, x.lon], [y.lat, y.lon]) < 1.5 && lieuNet(y.name).includes(lieuNet(x.nom)))) L.push({ lat:x.lat, lon:x.lon, name:x.nom, info:(x.ile ? "Île" : "Lieu") + (x.pays ? " · " + x.pays : "") });
+      L = lieuCherche(v); for (const x of A || []) if (L.length < LIEU_MAX && !L.some(y => distNM([x.lat, x.lon], [y.lat, y.lon]) < 1.5 && lieuNet(y.name).includes(lieuNet(x.nom)))) L.push({ lat:x.lat, lon:x.lon, name:x.nom, info:(x.ile ? "Île" : "Lieu") + (x.pays ? " · " + x.pays : "") });
       montre(L.length ? "" : A ? "Aucun lieu trouvé. Vérifiez l'orthographe ou choisissez sur la carte." : "Aucun lieu trouvé dans l'appli, et pas de réseau pour chercher plus loin.");
     }, 450);
   };
@@ -1397,9 +1398,9 @@ function lieuCherche(v) {   // chaque mot tapé doit commencer un mot du nom ; �
   const net = s => lieuNet([s.name].concat(s.autres || []).join(" "));
   voit(SPOTS, 0, s => s.kind === "port" ? "Port" : "Mouillage", net); if (window.SORTIE) voit(SORTIE.port.lieux, .5, () => "Lieu", net); voit(BAIES.filter(s => s.type !== "Plage"), .5, s => s.type, s => s.net); voit(BAIES.filter(s => s.type === "Plage"), 1, s => s.type, s => s.net); if (VY && VY.liste) voit(VY.liste.filter(s => !s.vague), 1, () => "Port", net);
   const R = []; for (const o of O.sort((a, b) => a.p - b.p)) {
-    const nom = String(o.s.name).replace(/^📍 /, ""), k = lieuNet(nom); if (R.some(x => (x.k === k || x.k.includes(k) || k.includes(x.k)) && distNM([x.lat, x.lon], [o.s.lat, o.s.lon]) < 1)) continue;
+    const nom = String(o.s.name).replace(/^📍 /, ""), k = lieuNet(nom); if (R.some(x => (x.k === k || x.k.includes(k) || k.includes(x.k)) && distNM([x.lat, x.lon], [o.s.lat, o.s.lon]) < (x.k === k ? 5 : 1))) continue;
     let pres = null, d = 15; for (const s of SPOTS) if (s.kind === "port") { const e = distNM([s.lat, s.lon], [o.s.lat, o.s.lon]); if (e < d) { d = e; pres = s; } }   // deux lieux peuvent porter le même nom : on dit de quel port ils sont proches
-    R.push({ k, lat:o.s.lat, lon:o.s.lon, name:nom, info:o.t + (pres && d > .3 && lieuNet(pres.name) !== k ? " · près de " + pres.name : "") }); if (R.length === 8) break;
+    R.push({ k, lat:o.s.lat, lon:o.s.lon, name:nom, info:o.t + (pres && d > .3 && lieuNet(pres.name) !== k ? " · près de " + pres.name : "") }); if (R.length === LIEU_MAX) break;
   }
   return R;
 }
