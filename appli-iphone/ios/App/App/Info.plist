@@ -26,9 +26,12 @@
 	<string>Marwind utilise votre position pour afficher le bateau sur la carte, la vitesse, le cap et la route.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Marwind continue d'enregistrer votre trace et de surveiller l'ancre quand le téléphone est verrouillé.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Marwind se relie à l'appareil AIS de votre bateau, par son Wi-Fi, pour afficher les bateaux autour de vous.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
+		<string>audio</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
