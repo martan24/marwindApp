@@ -2184,7 +2184,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.29l";
+const APP_VERSION = "2026.12.29n";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -7204,7 +7204,8 @@ return { ui, calcul, aller, S };
 <!-- ======================= ACCUEIL PAR ICÔNES : début =======================
      Première page de l'appli, comme sur un traceur de bord : une icône par fonction, on touche celle dont on a besoin.
      On y revient par « Accueil » (barre du bas, onglets sur ordinateur) ou en touchant le logo.
-     - Tuiles, ordre et textes : tableau TUILES. Un nouvel onglet ajouté à ALLTABS apparaît tout seul à la fin.
+     - Tuiles, ordre et textes : tableau TUILES. Thèmes (titre, tuiles) : tableau THEMES ; leurs couleurs : --th dans le style ci-dessous.
+       Un nouvel onglet ajouté à ALLTABS apparaît tout seul dans le dernier thème.
      - Le couper : mettre ACCUEIL_ACTIF à false (l'appli s'ouvre comme avant, avec ⋯ Plus). -->
 <style>
   /* couleurs de la charte : à plat, sans dégradé. Jour, puis nuit */
@@ -7218,17 +7219,23 @@ return { ui, calcul, aller, S };
   #accueil .ac-h { display:flex; align-items:center; gap:10px; min-height:40px; } #accueil .ac-h svg { width:42px; height:35px; } #accueil .ac-h b { font-size:18px; font-weight:800; letter-spacing:.06em; flex:1; } #accueil .ac-h time { font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
   #accueil .ac-i { display:flex; gap:6px; } #accueil .hudt { padding:6px 7px 7px; } #accueil .hudt .hv { font-size:16.5px; } #accueil .ac-i:empty { display:none; }
   #accueil .hudt, body.dk #accueil .hudt { background:var(--ac-case); color:var(--ac-enc); box-shadow:none; border:1px solid var(--ac-trait); border-radius:10px; } #accueil .hudt .hl, #accueil .hudt .hs { color:var(--ac-doux); } #accueil .hudt .hl i { background:var(--ac-acc); } #accueil .hudt.alert .hv { color:var(--ac-alerte); } #accueil .hudt .mwi { width:.85em; height:.85em; vertical-align:-.08em; stroke-width:2.6; }
-  #accueil .ac-s .ac-g { flex:1 0 auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:minmax(78px,1fr); gap:9px; }
-  #accueil .ac-t { position:relative; background:var(--ac-case); color:var(--ac-enc); border:1px solid var(--ac-trait); border-radius:10px; padding:8px 4px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; font-size:14px; font-weight:700; line-height:1.15; text-align:center; overflow-wrap:anywhere; }
-  #accueil .ac-t:active { background:var(--ac-appui); } @media (hover:hover) { #accueil .ac-t:hover { background:var(--ac-appui); } }
-  #accueil .ac-t svg { width:36px; height:36px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; } #accueil .ac-t .a { stroke:var(--ac-acc); } #accueil .ac-t .p { fill:currentColor; stroke:none; } #accueil .ac-t .ap { fill:var(--ac-acc); stroke:none; }
-  #accueil .ac-t.on::after { content:""; position:absolute; top:10px; right:10px; width:11px; height:11px; border-radius:50%; background:#1E9E62; }
-  #accueil .ac-ia { grid-column:span 2; flex-direction:row; gap:12px; justify-content:flex-start; text-align:left; padding:8px 14px; background:var(--ac-ia); color:var(--ac-iat); border-color:var(--ac-ia); font-size:18px; font-weight:800; } #accueil .ac-ia:active { background:var(--ac-iap); } #accueil .ac-ia .a { stroke:var(--ac-iaa); } #accueil .ac-ia svg { width:42px; height:42px; flex:none; } #accueil .ac-ia small { display:block; font-size:13px; font-weight:600; margin-top:3px; }
-  @media (hover:hover) { #accueil .ac-ia:hover { background:var(--ac-iap); } }
+  /* un bloc par thème, une couleur par bloc (texte blanc : contraste d'au moins 5) */
+  #accueil .ac-s .ac-g { flex:1 0 auto; display:flex; flex-direction:column; gap:8px; }
+  #accueil .ac-th { flex:var(--rg,1) 0 auto; display:flex; flex-direction:column; gap:5px; background:var(--ac-case); border-radius:12px; padding:6px 7px 7px; }
+  #accueil .ac-th.ia { background:none; padding:0; --th:#173C56; --thp:#24506F; --tha:#54C3C5; } #accueil .ac-th.nav { --th:#1F5F8B; --thp:#2A72A4; --tha:#BFDDF2; } #accueil .ac-th.mer { --th:#17726F; --thp:#1F8582; --tha:#B5EBE6; } #accueil .ac-th.esc { --th:#8A5A14; --thp:#9D6A1E; --tha:#FBDDA6; } #accueil .ac-th.moi { --th:#6A4A78; --thp:#7C5A8B; --tha:#E3CDEE; }
+  body.dk #accueil .ac-th.nav { --th:#1B4A6B; --thp:#24597F; --tl:#8FC3E6; } body.dk #accueil .ac-th.mer { --th:#145653; --thp:#1B6764; --tl:#7FD3CD; } body.dk #accueil .ac-th.esc { --th:#694613; --thp:#7A531A; --tl:#E3B868; } body.dk #accueil .ac-th.moi { --th:#4F3A5B; --thp:#5E476B; --tl:#C9A9D9; } body.dk #accueil .ac-th.ia { --th:#24506F; --thp:#2D5F80; }
+  #accueil .ac-th h2 { margin:0 2px; font-size:14px; line-height:1.2; font-weight:800; color:var(--tl,var(--th)); }
+  #accueil .ac-l { flex:1 0 auto; display:flex; flex-wrap:wrap; gap:7px; }
+  #accueil .ac-t { position:relative; flex:1 0 calc((100% - 14px) / 3); max-width:100%; min-width:0; min-height:62px; background:var(--th); color:#fff; border-radius:10px; padding:6px 4px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-size:14px; font-weight:700; line-height:1.15; text-align:center; overflow-wrap:anywhere; }
+  #accueil .ac-t:active { background:var(--thp); } @media (hover:hover) { #accueil .ac-t:hover { background:var(--thp); } }
+  #accueil .ac-t svg { width:30px; height:30px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; } #accueil .ac-t .a { stroke:var(--tha); } #accueil .ac-t .p { fill:currentColor; stroke:none; } #accueil .ac-t .ap { fill:var(--tha); stroke:none; }
+  #accueil .ac-t.on::after { content:""; position:absolute; top:10px; right:10px; width:12px; height:12px; border-radius:50%; background:#3DDC84; border:2px solid #fff; }
+  #accueil .ac-ia { flex-basis:calc((200% - 7px) / 3); flex-shrink:1; flex-direction:row; gap:12px; justify-content:flex-start; text-align:left; padding:8px 14px; font-size:18px; font-weight:800; } #accueil .ac-t.ac-ia svg { width:42px; height:42px; flex:none; } #accueil .ac-ia small { display:block; font-size:13px; font-weight:600; margin-top:3px; }
   #accueil .ac-mob { min-height:52px; border-radius:10px; background:var(--ac-mob); color:var(--ac-mobt); font-size:17px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:10px; } #accueil .ac-mob svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; }
-  @media (max-height:740px) { #accueil .ac-s .ac-g { grid-auto-rows:minmax(68px,1fr); } #accueil .ac-t { gap:4px; padding:5px 4px; } #accueil .ac-t svg { width:30px; height:30px; } }
-  @media (min-width:700px) { #accueil .ac-s { flex:0 1 auto; } #accueil .ac-s .ac-g { flex:none; grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:116px; } }
-  @media (max-height:520px) and (orientation:landscape) { #accueil > * { max-width:none; } #accueil .ac-s .ac-g { grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:minmax(70px,1fr); } }
+  @media (max-height:740px) { #accueil .ac-t { min-height:56px; gap:3px; } #accueil .ac-t svg { width:26px; height:26px; } }
+  @media (min-width:700px) { #accueil .ac-s { flex:0 1 auto; } #accueil .ac-s .ac-g { flex:none; display:grid; grid-template-columns:1fr 1fr; gap:10px; } #accueil .ac-th.ia, #accueil .ac-th.moi { grid-column:1 / -1; } #accueil .ac-th.nav { grid-row:span 2; } #accueil .ac-th.moi .ac-t { flex-basis:calc((100% - 35px) / 6); } }
+  @media (min-width:700px) and (min-height:600px) { #accueil .ac-t { min-height:92px; gap:7px; } #accueil .ac-t svg { width:36px; height:36px; } }
+  @media (max-height:520px) and (orientation:landscape) { #accueil > * { max-width:none; } }
   header .brand { cursor:pointer; }
   /* pages d'information : plein écran, sans carte */
   .pg-b { display:none; } body.page header, body.page #tabs, body.page #bnav, body.page #sheetClose, body.page #sheetH .grab { display:none !important; }
@@ -7273,6 +7280,13 @@ const TUILES = [
   ["account", "Compte", D.personne, onglet("account")],
   ["more", "Réglages", D.reglages, onglet("more")]
 ];
+// thèmes de l'accueil : [couleur, titre, tuiles dans l'ordre]. Ce qui n'est rangé nulle part va dans le dernier
+const THEMES = [
+  ["nav", "Naviguer", ["suivi", "carte", "routage", "nav", "carnet", "bord", "ais"]],
+  ["mer", "Météo et mer", ["meteo", "marees", "fonds"]],
+  ["esc", "Escales et pêche", ["navily", "anc", "fish"]],
+  ["moi", "Mon espace", ["bateau", "social", "data", "account", "more"]]
+];
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const box = document.createElement("div"); box.id = "accueil"; box.hidden = true; box.setAttribute("role", "region"); box.setAttribute("aria-label", "Accueil"); document.body.appendChild(box);
 
@@ -7282,10 +7296,17 @@ function tuiles() {
   return L;
 }
 const tuile = ([k, n, d, , on]) => `<button class="ac-t${on && on() ? " on" : ""}" data-k="${k}"${on && on() ? ` aria-label="${n}, en marche"` : ""}>${svg(d)}<span>${n}</span></button>`;
+function themes(u) {
+  const T = tuiles(), ranges = new Set(THEMES.flatMap(t => t[2]));
+  return THEMES.map(([c, titre, cles], i) => {
+    const L = cles.map(k => T.find(t => t[0] === k)).filter(Boolean); if (i === THEMES.length - 1) L.push(...T.filter(t => !ranges.has(t[0])));
+    return `<section class="ac-th ${c}" style="--rg:${Math.ceil(L.length / 3)}" aria-label="${titre}"><h2>${titre}</h2><div class="ac-l">${L.map(t => tuile(t[0] === "account" && !u ? [t[0], "Connexion", ...t.slice(2)] : t)).join("")}${i === THEMES.length - 1 && window.PRO ? PRO.tuile(L.length) : ""}</div></section>`;
+  }).join("");
+}
 function dessine() {
   const u = authUser(), logo = document.querySelector("header .brand svg"), sortie = !!window.SORTIE;
   box.innerHTML = `<div class="ac-h">${logo ? logo.outerHTML.replace(/fill="(#\w+)"/g, (m, c) => `style="fill:var(--ac-l${{ "#173C56":1, "#fff":2, "#54C3C5":3, "#BC604B":4 }[c]},${c})"`) : ""}<b>MARWIND</b>${window.PRO ? PRO.etiquette() : ""}<time></time></div><div class="ac-s"><div class="ac-i"></div>
-    <div class="ac-g">${sortie ? `<button class="ac-t ac-ia" data-k="sortie">${svg(D.ia)}<span>Demande IA<small>Décrivez votre sortie en une phrase</small></span></button>` : ""}<button class="ac-t" data-k="ia">${svg(D.question)}<span>Assistant</span></button>${tuiles().map(t => tuile(t[0] === "account" && !u ? [t[0], "Connexion", ...t.slice(2)] : t)).join("")}${window.PRO ? PRO.tuile(tuiles().length + (sortie ? 3 : 1)) : ""}</div></div>
+    <div class="ac-g"><div class="ac-th ia"><div class="ac-l">${sortie ? `<button class="ac-t ac-ia" data-k="sortie">${svg(D.ia)}<span>Demande IA<small>Décrivez votre sortie en une phrase</small></span></button>` : ""}<button class="ac-t" data-k="ia">${svg(D.question)}<span>Assistant</span></button></div></div>${themes(u)}</div></div>
     <button class="ac-mob" data-k="mob">${svg(D.bouee)}${MOB.pt ? "Voir l'homme à la mer" : "Homme à la mer"}</button>`;
   heure(); bandeau();
 }
@@ -8832,7 +8853,7 @@ return { placer, lireCoord, lacher:() => { if (fini) { fini = null; fin(null); }
   body.gratuit #bnav button::after { top:3px !important; right:calc(50% - 26px) !important; width:18px !important; height:18px !important; }
   body.gratuit .mwl-b[data-v=passe] .mwl-th { position:relative; }
   #accueil .ac-v { min-height:32px; padding:0 12px; border-radius:16px; background:#173C56; color:#fff; font-size:13px; font-weight:700; } body.dk #accueil .ac-v { background:#24506F; }
-  #accueil .ac-pro { background:#DCE9E8; color:#173C56; border:0; align-items:flex-start; text-align:left; padding:8px 14px; font-size:16px; font-weight:800; gap:2px; } #accueil .ac-pro small { font-size:13px; font-weight:600; } body.dk #accueil .ac-pro { background:#24506F; color:#fff; }
+  #accueil .ac-pro { background:#DCE9E8; color:#173C56; align-items:flex-start; text-align:left; padding:6px 10px; font-size:15px; font-weight:800; gap:2px; } #accueil .ac-pro small { font-size:13px; font-weight:600; } body.dk #accueil .ac-pro { background:#24506F; color:#fff; }
   #pro { position:fixed; inset:0; z-index:4800; background:rgba(11,34,51,.62); display:flex; align-items:flex-end; justify-content:center; font-family:Inter,system-ui,sans-serif; } #pro[hidden] { display:none; }
   #pro > div { background:#fff; color:#173C56; width:100%; max-width:480px; max-height:92%; overflow-y:auto; border-radius:22px 22px 0 0; padding:22px 18px calc(16px + env(safe-area-inset-bottom)); } @media (min-width:700px) { #pro { align-items:center; } #pro > div { border-radius:22px; } }
   #pro h2 { margin:0; font-size:22px; line-height:1.15; display:flex; align-items:center; gap:12px; } #pro h2 i { flex:none; width:44px; height:44px; border-radius:50%; background:#DCE9E8 var(--cad) center/38px no-repeat; }
@@ -8939,7 +8960,7 @@ function maj() {
 maj();
 // accueil : étiquette de version à côté de l'heure, et case « Version complète » sur la dernière ligne
 const etiquette = () => gratuit() || acces(compte()) ? `<button class="ac-v" data-k="account" aria-label="Version ${gratuit() ? "gratuite" : "complète"}, ouvrir mon compte">${gratuit() ? "Gratuit" : "Complet"}</button>` : "";
-const tuile = n => gratuit() ? `<button class="ac-t ac-pro" style="grid-column:span ${3 - n % 3}" onclick="PRO.tout()"><span>Version complète</span>${n % 3 === 2 ? "" : "<small>Voir ce que l'abonnement ajoutera</small>"}</button>` : "";
+const tuile = n => gratuit() ? `<button class="ac-t ac-pro" onclick="PRO.tout()"><span>Version complète</span>${n % 3 === 2 ? "" : "<small>Voir ce que l'abonnement ajoutera</small>"}</button>` : "";
 function droits(u, pro) { if (pro) u.pro = ID; else delete u.pro; }   // droits donnés par le serveur (compte en ligne)
 return { montrer, tout, choisir, etiquette, tuile, droits, get gratuit() { return gratuit(); } };
 })() : null;
