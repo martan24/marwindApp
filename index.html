@@ -971,16 +971,6 @@ let GROUPS = [
 let USER_REVIEWS = {};
 let BOOKINGS = [];
 
-const WFILES = [
-  { key:"cote", name:"Bulletin Côte (Météo-France)", desc:"Prévisions vent, mer et visibilité par zones côtières", url:"https://meteofrance.com/meteo-marine/bulletin-cote", tag:"Gratuit" },
-  { key:"large", name:"Bulletin Large (Météo-France)", desc:"Zones du large : Atlantique, Manche, Méditerranée", url:"https://meteofrance.com/meteo-marine/bulletin-large", tag:"Gratuit" },
-  { key:"marees", name:"Horaires de marée (SHOM)", desc:"Marées officielles, coefficients et hauteurs d'eau", url:"https://maree.shom.fr", tag:"Gratuit" },
-  { key:"windy", name:"Windy", desc:"Cartes vent, houle et rafales interactives", url:"https://www.windy.com", tag:"App" },
-  { key:"pw", name:"PredictWind", desc:"GRIB haute résolution, routage et polaires", url:"https://www.predictwind.com", tag:"Premium" },
-  { key:"sailgrib", name:"SailGrib WR", desc:"Téléchargement GRIB offline + routage", url:"https://www.sailgrib.com", tag:"App" },
-  { key:"opencpn", name:"OpenCPN", desc:"Navigation et pilotage, cartes gratuites", url:"https://opencpn.org", tag:"Logiciel" },
-];
-
 // ================== MÉTÉO : MODÈLES + VENT SUR LA CARTE ==================
 // step = maille de la grille de flèches (°) selon la résolution du modèle
 const MODELS = [
@@ -1374,15 +1364,6 @@ const $ = (s) => document.querySelector(s);
 const seeded = (s) => { let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))%99991; return (n)=>((Math.sin(h*12.9898+n*78.233)*43758.5453)%1+1)%1; };
 const weather = (id) => { const r=seeded(id); return { wind:Math.round(4+r(1)*28), gust:Math.round(8+r(2)*34), dir:["N","NE","E","SE","S","SO","O","NO"][Math.floor(r(3)*8)], swell:(r(4)*2.5).toFixed(1), air:Math.round(11+r(5)*12), sea:Math.round(10+r(6)*9), rel:Math.round(55+r(7)*44) }; };
 const abriState = (s, w) => { if (s.exp) { const hit = s.exp.split(",").includes(w.dir); return { ok:!hit, txt:(hit?"⚠️ Exposé":"✔ Abri correct")+" (vent de "+w.dir+")", det:hit?("Vent de "+w.dir+" : secteur exposé ("+s.exp+")"):"Vent de "+w.dir+" : abrité (exposé "+s.exp+")" }; } return { ok:w.rel>55, txt:w.rel>75?"✔ Abri fiable":w.rel>55?"✔ Abri correct":"⚠️ Exposé", det:"Fiabilité générale : "+w.rel+"%" }; };
-// zones du bulletin côte Météo-France (approximatives, d'après la position d'arrivée)
-const zone = (lat, lon) => {
-  if (isMed(lat, lon)) return lat < 43.1 && lon > 8.4 ? "Corse" : lon < 4.2 ? "Frontière espagnole → Port-Camargue" : lon < 6.8 ? "Port-Camargue → Saint-Raphaël" : "Saint-Raphaël → Menton";
-  if (lat < 46.3) return "Anse de l'Aiguillon → frontière espagnole";
-  if (lat < 47.9) return "Penmarc'h → Anse de l'Aiguillon";
-  if (lat > 50.2) return "Frontière belge → Baie de Somme";
-  if (lon < -1.7 && lat < 49.75) return "Cap de la Hague → Penmarc'h";
-  return "Baie de Somme → Cap de la Hague";
-};
 const eta = (d, s) => { if (!d || !s) return "—"; const h = d / s, j = Math.floor(h / 24), r = h % 24;
   return j > 0 ? j + " j " + Math.floor(r) + " h" : Math.floor(h) + " h " + String(Math.round((h % 1) * 60)).padStart(2, "0") + " min"; };
 const hav = (a,b) => { const R=3440, dLa=(b.lat-a.lat)*Math.PI/180, dLo=(b.lon-a.lon)*Math.PI/180,
@@ -1674,7 +1655,7 @@ function shortestSeaPath0(start, end) {
 function routeDistNM(pts) { let d = 0; for (let i = 1; i < pts.length; i++) d += distNM(pts[i-1], pts[i]); return d; }
 
 // ================== ÉTAT ==================
-let TAB = "navily", SEL = null, SEARCH = "", ROUTE = { from:"saint-malo", to:"camaret" };
+let TAB = "navily", SEL = null, SEARCH = "", ROUTE = { from:null, to:null };   // remplis par routeLieux() : derniers lieux demandés, sinon port d'attache au départ
 let RMODE = "auto"; // "auto" | "manual"
 let SPEED = 6; // vitesse du bateau en nœuds
 const MANUAL = { on:false, pts:[] };
@@ -2117,7 +2098,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.29b";
+const APP_VERSION = "2026.12.29c";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -2151,7 +2132,7 @@ const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == n
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (KEEP_KEYS.includes(k)) keepSave(k, v); };
 // Comptes gardés en double : dans l'appli iPhone, iOS peut vider le stockage de la page ; on recopie donc les comptes
 // dans les « Préférences » natives (jamais effacées, sauf si on supprime l'appli). Sur le site : stockage persistant demandé.
-const KEEP_KEYS = ["marwind_users", "marwind_session", "marwind_seen", "marwind_tuto", "marwind_position_port", "marwind_nuage", "marwind_meteo_point"];
+const KEEP_KEYS = ["marwind_users", "marwind_session", "marwind_seen", "marwind_tuto", "marwind_position_port", "marwind_nuage", "marwind_meteo_point", "marwind_route_lieux"];
 const KEEP = (() => { try { const C = window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.registerPlugin ? C.registerPlugin("Preferences") : null; } catch (e) { return null; } })();
 function keepSave(k, v) { if (KEEP) KEEP.set({ key:k, value:JSON.stringify(v) }).catch(() => {}); }
 async function authKeepRestore() {
@@ -3207,7 +3188,7 @@ function trkCard() {
   const cur = TRK.on && TRK.cur ? `<div class="row" style="background:#FBEDE9;border-radius:10px;padding:8px 10px;margin:6px 0"><span><b style="color:#B3412F">⏺ Enregistrement en cours</b><br><span class="muted">${TRK.cur.pts.length > 1 ? trkLen(TRK.cur.pts).toFixed(1) + " M · " : ""}${trkDur(Date.now() - TRK.cur.t0)}</span></span><span style="display:flex;gap:6px"><button class="mini" onclick="trkDark(true)" aria-label="Écran noir">🌙</button><button class="mini" onclick="trkStop()">⏹ Arrêter</button></span></div>`
     : `<button class="btn" style="background:#5E7A8C" onclick="trkStart();renderPanel()">⏺ Enregistrer ma trace sans route</button>`;
   const rows = TRK.list.map(t => `<div class="urow"><span style="flex:1;min-width:0"><b>${esc(t.name)}</b><br><span class="muted">${new Date(t.t0).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" })} · ${t.nm.toFixed(1)} M · ${trkDur(t.t1 - t.t0)}</span></span><button class="mini" onclick="trkShow('${t.id}')">Voir</button><button class="mini" onclick="trkGpx('${t.id}')">GPX</button><button class="mini" style="color:#C0392B" onclick="trkDel('${t.id}')" aria-label="Supprimer">🗑</button></div>`).join("");
-  return `<div class="card"><h3>🛰️ Mes traces</h3><p class="muted nt" style="margin:4px 0">La trace GPS s'enregistre toute seule quand vous suivez une route. Gardez Marwind ouvert pendant l'enregistrement : téléphone verrouillé ou autre appli = GPS en pause.</p>${cur}${rows || `<p class="muted" style="margin-top:8px">Aucune sortie enregistrée pour l'instant.</p>`}${TRK.view ? `<button class="btn" style="background:#5E7A8C" onclick="trkHide()">Masquer la trace affichée</button>` : ""}</div>`;
+  return `<div class="card"><h3>🛰️ Mes traces</h3><p class="muted nt" style="margin:4px 0">La trace GPS s'enregistre toute seule quand vous suivez une route. Gardez Marwind ouvert pendant l'enregistrement : téléphone verrouillé ou autre appli = GPS en pause.</p>${cur}${rows ? `<div class="flab" style="margin-top:12px">Historique</div>` + rows : `<p class="muted" style="margin-top:8px">Aucune sortie enregistrée pour l'instant.</p>`}${TRK.view ? `<button class="btn" style="background:#5E7A8C" onclick="trkHide()">Masquer la trace affichée</button>` : ""}</div>`;
 }
 function initMap() {
   map = L.map("map", { center:[48.3,-3.2], zoom:8, zoomControl:true });
@@ -5105,7 +5086,7 @@ async function dlRestore() {
 }
 // ---- actions depuis la fiche d'un lieu OpenStreetMap ----
 function goTab(t) { const was = TAB; TAB = t; if (t !== "fonds") { passMarker(null); if (PASS.pick) { PASS.pick = false; document.querySelector("#map").classList.remove("soundmode"); } } document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x.dataset.tab === t)); const st = document.getElementById("sheetT"); if (st) st.textContent = TABNAMES[t] || ""; renderPanel(); bnavSync(); zoneTab(was, t); }
-function useSpotAs(which, id) { ROUTE[which] = id; ROUTE.shown = false; ROUTE_INFO.dist = null; clearAutoRoute(); RMODE = "auto"; goTab("routage"); }
+function useSpotAs(which, id) { routeLieux(); ROUTE[which] = id; routeMemo(); ROUTE.shown = false; ROUTE_INFO.dist = null; clearAutoRoute(); RMODE = "auto"; goTab("routage"); }
 function spotWeather(id) { const s = SPOTS.find(x => x.id === id); if (!s) return; setMeteoPoint(s.lat, s.lon, s.name, "spot"); goTab("meteo"); }
 function osmInfoHtml(s) {
   return `<div class="card" style="margin-top:10px"><h3>ℹ️ ${esc(SUBL(s))}</h3>
@@ -5160,71 +5141,29 @@ function renderPanel() {
     lieuBind(); wgBind();
   }
   else if (TAB === "routage") {
+    routeLieux();
     if (RMODE === "auto" && ROUTE.shown && ROUTE_INFO.dist === null) computeAutoRoute(false);   // aucune route n'est calculée tant qu'on ne la demande pas
-    const dist = RMODE === "auto" ? ROUTE_INFO.dist : (MANUAL.pts.length >= 2 ? ROUTE_INFO.dist : null);
-    const lastLon = RMODE === "auto"
-      ? (rspot(ROUTE.to)||{lon:-3.2}).lon
-      : (MANUAL.pts.length ? MANUAL.pts[MANUAL.pts.length-1][1] : -3.2);
-    const lastLat = RMODE === "auto"
-      ? (rspot(ROUTE.to)||{lat:48.3}).lat
-      : (MANUAL.pts.length ? MANUAL.pts[MANUAL.pts.length-1][0] : 48.3);
-    const keys = ["cote","marees","windy"];
-    if (dist !== null) { if (dist>15) keys.push("sailgrib"); if (dist>30) keys.push("pw"); if (dist>55) keys.push("large","opencpn"); }
-    const files = WFILES.filter(f=>keys.includes(f.key));
+    const auto = RMODE === "auto", n = MANUAL.pts.length, prete = auto ? !!(ROUTE_INFO.pts && ROUTE_INFO.pts.length > 1) : n > 1, dist = prete ? ROUTE_INFO.dist : null;
+    const voile = typeof RV !== "undefined" && RV && RV.estVoile();   // voilier : la durée vient du routage à la voile, pas d'une vitesse fixe
+    const lieu = (k, id, t, ex) => `<label class="flab">${t}</label><div class="rpick"><select id="${id}" data-search="Tapez un port (ex. ${ex})…">${routeOpts(ROUTE[k])}</select><button class="${ROUTE.pick === k ? "on" : ""}" title="${t} : choisir sur la carte" aria-label="${t} : choisir sur la carte" onclick="routePickStart(ROUTE.pick==='${k}'?null:'${k}', false)">📍</button></div>`;
     p.innerHTML = `
       <div class="card">
-        <h3>Planifier une route</h3>
-        <div class="mode">
-          <button class="${RMODE==="auto"?"active":""}" onclick="setMode('auto')">🤖 Auto — plus court par la mer</button>
-          <button class="${RMODE==="manual"?"active":""}" onclick="setMode('manual')">✏️ Manuel — waypoints</button>
+        <div class="mode" style="margin-top:0">
+          <button class="${auto ? "" : "active"}" aria-pressed="${!auto}" onclick="setMode('manual')">✏️ Manuel</button>
+          <button class="${auto ? "active" : ""}" aria-pressed="${auto}" onclick="setMode('auto')">🤖 Auto</button>
         </div>
-        <p class="muted" style="margin-top:10px">Vitesse du bateau (nœuds)</p>
-        <input id="bSpeed" type="number" min="0.5" max="30" step="0.5" value="${SPEED}">
-        ${RMODE === "auto" ? `
-        <button class="btn" style="margin:8px 0 2px;${ROUTE.pick?"background:#E0A21B;color:#0A1F2E":""}" onclick="routePickStart(ROUTE.pick?null:'from', true)">${ROUTE.pick==="from"?"👆 Touchez la carte : point de DÉPART…":ROUTE.pick==="to"?"👆 Touchez la carte : point d'ARRIVÉE…":"📍 Pointer départ puis arrivée sur la carte"}</button>
-        <p class="muted" style="margin:8px 0 4px">Départ</p>
-        <div class="rpick"><select id="rFrom" data-search="Tapez un port (ex. Lorient)…">${routeOpts(ROUTE.from)}</select><button class="${ROUTE.pick==="from"?"on":""}" title="Choisir le départ sur la carte" onclick="routePickStart(ROUTE.pick==='from'?null:'from', false)">📍</button></div>
-        <p class="muted" style="margin:6px 0 4px">Arrivée</p>
-        <div class="rpick"><select id="rTo" data-search="Tapez un port (ex. Groix)…">${routeOpts(ROUTE.to)}</select><button class="${ROUTE.pick==="to"?"on":""}" title="Choisir l'arrivée sur la carte" onclick="routePickStart(ROUTE.pick==='to'?null:'to', false)">📍</button></div>
-        <div class="row" style="margin-top:10px"><span class="muted">Distance (route mer)</span><b style="color:#173C56">${ROUTE_INFO.dist!==null?ROUTE_INFO.dist+" milles":"—"}</b></div>
-        <div class="row"><span class="muted">Durée estimée à ${SPEED} kt</span><b style="color:#1E9E62">${eta(ROUTE_INFO.dist,SPEED)}</b></div>
-        <div class="row"><span class="muted">Zone Météo-France</span><span style="font-size:12px">${zone(lastLat, lastLon)}</span></div>
-        ${ROUTE.shown && ROUTE_INFO.marks ? `<div class="muted" style="font-size:11px;margin-top:6px">⚓ ${esc(ROUTE_INFO.marks)}</div>` : ""}${ROUTE.shown && AUTO && ROUTE_INFO.pts ? `<p style="font-size:12px;margin-top:6px">${AUTO.phrase(AUTO.fiabilite(ROUTE_INFO.pts, ROUTE_INFO.bal))}</p>` : ""}
-        <button class="btn" onclick="ROUTE.shown=true;computeAutoRoute();renderPanel()">Tracer la route sur la carte</button>${(RMODE === "auto" ? (ROUTE_INFO.pts && ROUTE_INFO.pts.length > 1) : MANUAL.pts.length > 1) ? `<button class="btn" style="background:#BC604B;font-size:15px" onclick="routeGo()">▶ Suivre cette route</button>` : ""}
-        <p class="muted nt" style="font-size:10px;line-height:1.4;margin-top:6px">Route indicative : elle laisse les balises latérales du bon côté (IALA A : rouge à bâbord en entrant au port, verte à tribord ; l'inverse en sortant) et contourne les cardinales d'après OpenSeaMap, données non exhaustives. Ne remplace pas les cartes marines officielles ni le jugement du chef de bord.</p>
-        <button class="btn" style="background:#B3412F" onclick="clearAllRoutes()" ${ROUTE.shown||hasRoute()?"":"disabled"}>✕ Effacer le routage</button>
-        `
-        : `
-        <p class="muted" style="margin:8px 0">${MANUAL.on?"Cliquez sur la carte pour poser vos waypoints, dans l'ordre.":"Activez la pose de waypoints, puis cliquez sur la carte."}</p>
-        <button class="btn" onclick="toggleManualPts()">${MANUAL.on?"⏸ Terminer la pose":"✏️ Poser mes waypoints"}</button>
-        <div class="row" style="margin-top:8px"><span class="muted">Waypoints posés</span><b style="color:#173C56">${MANUAL.pts.length}</b></div>
-        <div class="row"><span class="muted">Distance totale</span><b style="color:#173C56">${dist!==null?dist+" milles":"—"}</b></div>
-        <div class="row"><span class="muted">Durée estimée à ${SPEED} kt</span><b style="color:#1E9E62">${eta(dist,SPEED)}</b></div>
-        <div style="display:flex;gap:6px;margin-top:8px">
-          <button class="btn" style="margin:0" onclick="undoManualPt()" ${MANUAL.pts.length?"":"disabled"}>↩ Dernier</button>
-          <button class="btn" style="margin:0;background:#B3412F" onclick="clearManual()" ${MANUAL.pts.length?"":"disabled"}>🗑 Effacer</button>
-        </div>${MANUAL.pts.length > 1 && window.SORTIE && SORTIE.trace ? `<p class="muted" style="margin:10px 0 0">Je calcule le routage sur votre tracé : vent, bords et horaires.</p><div style="display:flex;gap:6px;margin-top:6px"><button class="btn" style="margin:0" onclick="SORTIE.trace(MANUAL.pts, true)">Sans arrêt</button><button class="btn" style="margin:0" onclick="SORTIE.trace(MANUAL.pts, false)">Par étapes</button></div>` : ""}
-        ${(RMODE === "auto" ? (ROUTE_INFO.pts && ROUTE_INFO.pts.length > 1) : MANUAL.pts.length > 1) ? `<button class="btn" style="background:#BC604B;font-size:15px" onclick="routeGo()">▶ Suivre cette route</button>` : ""}
-        <button class="btn" style="background:#B3412F" onclick="clearAllRoutes()" ${hasRoute()||MANUAL.on?"":"disabled"}>✕ Effacer le routage</button>`}
+        ${auto ? lieu("from", "rFrom", "Départ", "Lorient") + lieu("to", "rTo", "Arrivée", "Groix")
+          + `<button class="btn" onclick="ROUTE.shown=true;computeAutoRoute();renderPanel()" ${rspot(ROUTE.from) && rspot(ROUTE.to) ? "" : "disabled"}>Tracer la route</button>`
+        : `<button class="btn" onclick="toggleManualPts()">${MANUAL.on ? "⏸ Terminer la pose" : "✏️ Poser mes points sur la carte"}</button>`}
+        ${dist !== null ? `<div class="row" style="margin-top:10px"><b style="color:var(--navy)">${dist} milles</b>${voile ? "" : `<span class="muted">${eta(dist, SPEED)} à ${String(SPEED).replace(".", ",")} nœuds</span>`}</div>` : ""}
+        ${auto && ROUTE.shown && ROUTE_INFO.marks ? `<div class="muted" style="font-size:12px;margin-top:6px">${esc(ROUTE_INFO.marks)}</div>` : ""}${auto && ROUTE.shown && AUTO && ROUTE_INFO.pts ? `<p style="font-size:12px;margin-top:6px">${AUTO.phrase(AUTO.fiabilite(ROUTE_INFO.pts, ROUTE_INFO.bal))}</p>` : ""}
+        ${prete ? `<button class="btn" style="background:#BC604B;font-size:15px" onclick="routeGo()">▶ Suivre cette route</button>` : ""}
+        ${hasRoute() || (auto && ROUTE.shown && ROUTE_INFO.marks) ? `<div style="display:flex;gap:6px;margin-top:6px">${!auto && n ? `<button class="btn" style="margin:0;background:#5E7A8C" onclick="undoManualPt()">↩ Dernier</button>` : ""}<button class="btn" style="margin:0;background:#5E7A8C" onclick="clearAllRoutes()">✕ Effacer</button></div>` : ""}
+        <p class="muted nt" style="font-size:12px;line-height:1.4;margin-top:8px">Route indicative : elle laisse les balises latérales du bon côté (IALA A : rouge à bâbord en entrant au port, verte à tribord ; l'inverse en sortant) et contourne les cardinales d'après OpenSeaMap, données non exhaustives. Ne remplace pas les cartes marines officielles ni le jugement du chef de bord.</p>
       </div>
-      ${trkCard()}
-      <div class="card"><h3>Fichiers météo recommandés</h3>
-        
-        ${files.map(f=>`<div style="border-top:1px solid #DCE9E8;padding:7px 0">
-          <div class="row"><a class="link" href="${f.url}" target="_blank" rel="noreferrer">${esc(f.name)} ↗</a>
-          <span class="chip ${f.tag==="Gratuit"?"free":f.tag==="Premium"?"prem":""}">${f.tag}</span></div>
-          <div class="muted nt">${esc(f.desc)}</div></div>`).join("")}
-      </div>
-      <div class="card"><h3>Météo actuelle</h3>
-        ${(() => { const c = map ? map.getCenter() : { lat:48.3, lng:-3.2 }; return SPOTS.filter(s => s.kind === "port" && !s.osm).map(s => [s, distNM([c.lat, c.lng], [s.lat, s.lon])]).sort((a, b) => a[1] - b[1]).slice(0, 5).map(a => a[0]); })().map(s=>{const w=weather(s.id);
-          return `<div class="row" style="padding:5px 0;border-bottom:1px solid #DCE9E8"><span style="font-size:12px">${esc(s.name)}</span><span class="muted">${w.dir} ${w.wind} kt (raf. ${w.gust}) · houle ${w.swell} m · ${w.air}°C</span></div>`}).join("")}
-      </div>`;
-    if (RMODE === "auto") {
-      $("#rFrom").onchange = e => { ROUTE.from = e.target.value; if (ROUTE.shown) computeAutoRoute(); else ROUTE_INFO.dist = null; renderPanel(); };
-      $("#rTo").onchange = e => { ROUTE.to = e.target.value; if (ROUTE.shown) computeAutoRoute(); else ROUTE_INFO.dist = null; renderPanel(); };
-    }
-    const sp = $("#bSpeed");
-    if (sp) sp.onchange = e => { SPEED = Math.max(0.5, Math.min(30, +e.target.value || 6)); renderPanel(); };
+      <div id="rtVoile"></div>
+      ${trkCard()}`;
+    if (auto) [["#rFrom", "from"], ["#rTo", "to"]].forEach(([q, k]) => { $(q).onchange = e => { ROUTE[k] = e.target.value; routeMemo(); if (ROUTE.shown) computeAutoRoute(); else ROUTE_INFO.dist = null; renderPanel(); }; });
   }
   else if (TAB === "ia") { renderAI(); }
   else {
@@ -5501,9 +5440,19 @@ function rspot(id) {
   if (id && id.startsWith("pt:")) { const [la, lo] = id.slice(3).split(",").map(Number); if (isFinite(la) && isFinite(lo)) return { id, lat:la, lon:lo, pt:true, name:"📍 Point carte " + ptName(la, lo) }; return null; }
   return SPOTS.find(s => s.id === id) || null;
 }
+// derniers départ et arrivée demandés : gardés sur l'appareil (nom et position, un port OpenStreetMap pouvant ne pas être encore chargé) et proposés à la prochaine ouverture
+function routeMemo() {
+  const o = {}; for (const k of ["from", "to"]) { const s = rspot(ROUTE[k]); if (s) o[k] = { id:s.id, lat:s.lat, lon:s.lon, name:s.name }; }
+  if (o.from || o.to) lsSet("marwind_route_lieux", o);
+}
+function routeLieux() {
+  const d = lsGet("marwind_route_lieux", null) || {};
+  for (const k of ["from", "to"]) { const m = d[k]; if (!ROUTE[k] && m && m.id && isFinite(m.lat) && isFinite(m.lon)) ROUTE[k] = rspot(m.id) ? m.id : `geo:${m.lat},${m.lon}:${m.name}`; }
+  if (!ROUTE.from) { const h = meteoPort(); if (h) ROUTE.from = h.id; }
+}
 function routeOpts(cur) {
   const c = rspot(cur), list = SPOTS_AZ.filter(s => s.kind === "port" || !s.osm || s.id === cur);
-  return (c && (c.pt || c.geo) ? `<option value="${esc(c.id)}" selected>${esc(c.name)}</option>` : "") + list.map(s => `<option value="${s.id}" ${s.id === cur ? "selected" : ""}>${esc(s.name)}</option>`).join("");
+  return (c ? "" : `<option value="" selected>Choisir…</option>`) + (c && (c.pt || c.geo) ? `<option value="${esc(c.id)}" selected>${esc(c.name)}</option>` : "") + list.map(s => `<option value="${s.id}" ${s.id === cur ? "selected" : ""}>${esc(s.name)}</option>`).join("");
 }
 let routePins = [];
 function routePinsClear() { routePins.forEach(l => map.removeLayer(l)); routePins = []; }
@@ -5513,7 +5462,7 @@ function routePinsDraw() {
     const s = rspot(ROUTE[k]); if (!s || !s.pt) return;
     const m = L.marker([s.lat, s.lon], { draggable:true, icon:L.divIcon({ className:"", html:`<div style="background:${col};color:#fff;font:700 11px Inter,sans-serif;padding:3px 7px;border-radius:99px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);white-space:nowrap;transform:translate(-50%,-50%)">${k === "from" ? "A" : "B"} · ${lab}</div>`, iconSize:[0, 0] }) }).addTo(map);
     m.bindTooltip(lab + " : " + ptName(s.lat, s.lon) + " (glissez pour déplacer)");
-    m.on("dragend", ev => { const q = ev.target.getLatLng(); ROUTE[k] = "pt:" + q.lat.toFixed(5) + "," + q.lng.toFixed(5); if (ROUTE.shown) computeAutoRoute(); else routePinsDraw(); if (TAB === "routage") renderPanel(); });
+    m.on("dragend", ev => { const q = ev.target.getLatLng(); ROUTE[k] = "pt:" + q.lat.toFixed(5) + "," + q.lng.toFixed(5); routeMemo(); if (ROUTE.shown) computeAutoRoute(); else routePinsDraw(); if (TAB === "routage") renderPanel(); });
     routePins.push(m);
   });
 }
@@ -5524,7 +5473,7 @@ function routePickStart(k, both) {
 }
 function routePickAt(ll, spotId) {   // un clic sur un port choisit ce port, un clic ailleurs pose un point
   const k = ROUTE.pick; if (!k) return;
-  ROUTE[k] = spotId || ("pt:" + ll.lat.toFixed(5) + "," + ll.lng.toFixed(5));
+  ROUTE[k] = spotId || ("pt:" + ll.lat.toFixed(5) + "," + ll.lng.toFixed(5)); routeMemo();
   ROUTE.pick = (k === "from" && ROUTE.pickBoth) ? "to" : null;
   routePinsDraw(); updateBanner();
   if (!ROUTE.pick) { ROUTE.shown = true; computeAutoRoute(); if (window.innerWidth < 760) try { sheetSet("half"); } catch (e) {} } else { clearAutoRoute(); ROUTE_INFO.dist = null; }
@@ -5617,7 +5566,6 @@ function updateBanner() {
   b.style.display = (RMODE === "manual" && MANUAL.on) ? "block" : "none";
 }
 function undoManualPt() { MANUAL.pts.pop(); redrawManualRoute(); renderPanel(); }
-function clearManual() { MANUAL.pts = []; ROUTE_INFO.dist = null; clearManualRoute(); renderPanel(); }
 function drawRoute() { if (RMODE === "auto") { ROUTE.shown = true; computeAutoRoute(); } else { MANUAL.on = true; updateBanner(); renderPanel(); } }
 function createGroup() {
   const n = $("#gName").value.trim(); if (!n) return;
@@ -5954,8 +5902,8 @@ const TUTO_STEPS = {
     ["▶️ Voir l'évolution", "Faites glisser les tableaux vers la gauche pour voir les heures et les jours suivants.<br>Pour voir le vent sur la carte : <b>Carte</b>, puis le bouton calques en haut à droite, vue <b>Vent</b>."]
   ],
   routage:[
-    ["🧭 Préparer une route", "<b>🤖 Auto</b> : choisissez un départ et une arrivée, l'appli trace le chemin le plus court par la mer en évitant la terre.<br><b>✏️ Manuel</b> : touchez la carte pour poser vos propres waypoints."],
-    ["⏱️ Distance et durée", "Réglez la vitesse de votre bateau pour obtenir la distance en milles et la durée estimée. Les dangers signalés près de la route sont indiqués.<br><b>✕ Effacer le routage</b> retire la route de la carte."]
+    ["🧭 Préparer une route", "<b>🤖 Auto</b> : choisissez un départ et une arrivée, l'appli trace le chemin par la mer en évitant la terre. Vos derniers ports sont proposés à la prochaine ouverture.<br><b>✏️ Manuel</b> : touchez la carte pour poser vos propres points."],
+    ["⛵ Voile et traces", "<b>Routage à la voile</b> calcule les bords avec le vent, le courant et le voilier enregistré dans <b>Mon bateau</b>. <b>Programmer mon départ</b> fixe l'heure et vous prévient avant.<br><b>Mes traces</b> : enregistrez votre sortie, puis retrouvez-la dans l'historique et exportez-la en <b>GPX</b>."]
   ],
   social:[["👥 Communauté", "Créez ou rejoignez un groupe de bateaux (même port d'attache, bateaux similaires…) pour partager vos sorties avec d'autres plaisanciers."]],
   fonds:[
@@ -6152,6 +6100,8 @@ return { route, sain, interne, manque, douteuses, niveau, ABRI, GOULET, LIEUX, h
   #carnet li dl { display:grid; grid-template-columns:repeat(4,auto); justify-content:space-between; gap:8px; margin:8px 0 0; } #carnet dt { font-size:12px; color:var(--muted); } #carnet dd { margin:0; font-size:16px; font-weight:700; font-variant-numeric:tabular-nums; } #carnet li p { font-size:14px; margin-top:7px; padding-top:7px; border-top:1px solid var(--mist); } #carnet .ca-f { font-size:12px; line-height:1.5; color:var(--muted); margin-top:12px; }
   #carnet .ca-v { text-align:center; padding:60px 10px; } #carnet .ca-v b { font-size:18px; } #carnet .ca-v p { margin:8px auto 16px; max-width:340px; font-size:15px; } #carnet .ca-v button { min-height:48px; padding:0 20px; border:0; border-radius:14px; background:#54C3C5; color:#173C56; font-weight:700; font-size:16px; }
   body.dk #carnet { background:#0A1620; color:#C3D3DC; } body.dk #carnet li { background:#0E1E2B; } body.dk #carnet li p { border-color:#1C3447; } body.dk #carnet .ca-seg { background:#173246; } body.dk #carnet .ca-n { color:#fff; } body.dk #carnet dt, body.dk #carnet small, body.dk #carnet .ca-f, body.dk .bo-fi small, body.dk .bo-fi dt { color:#9DB4C0; }
+  .dep { margin-top:10px; padding:12px; border-radius:12px; background:var(--foam); } .dep > b { font-size:15px; } .dep > p { margin:3px 0 8px; font-size:13px; } .dep-e { color:#A04A36; } .dep .dep-r { display:grid; grid-template-columns:repeat(3,1fr); } body.dk .dep { background:#173246; } body.dk .dep-e { color:#F0A08E; }
+  #depAl { position:fixed; left:12px; right:12px; top:calc(12px + env(safe-area-inset-top)); z-index:9000; max-width:440px; margin:0 auto; padding:16px; border-radius:16px; background:#173C56; color:#fff; box-shadow:0 8px 30px rgba(0,0,0,.35); font-family:Inter,system-ui,sans-serif; } #depAl b { font-size:20px; } #depAl p { margin:4px 0 10px; font-size:15px; } #depAl .btn { background:#54C3C5; color:#173C56; margin:0; }
   .bo-am { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; }
   @media (min-width:700px) { #bateau { align-items:center; } #bateau .bo-p { border-radius:22px; } }
   body.dk #bateau { color:#C3D3DC; } body.dk #bateau .bo-p { background:#0E1E2B; } body.dk #bateau .bo-l > button, body.dk #bateau .bo-l [data-si] { background:#173246; } body.dk #bateau .bo-x { background:#24506F; } body.dk #bateau .bo-seg button[aria-pressed=true], body.dk #bateau .bo-f button { color:#0A1620; } body.dk #bateau label.f, body.dk #bateau .bo-n { color:#9DB4C0; } body.dk #bateau svg.bo-d text { fill:#9DB4C0; } body.dk .bo-tab td { border-color:#1C3447; }
@@ -6537,12 +6487,57 @@ function regle() { if (BO) SPEED = BO.type === "moteur" ? BO.vm : Math.max(1, mo
 regle();
 
 // ---------- onglet Route ----------
-let PUR = !!lsGet("marwind_pur", false), RR = null, TK = 0, QUAND = null, MSG = "", CONTRE = null, MALGRE = 0;   // CONTRE : route calculée, retenue parce que le courant y bat le bateau
+let PUR = !!lsGet("marwind_pur", false), RR = null, TK = 0, MSG = "", CONTRE = null, MALGRE = 0, TABL = false;   // CONTRE : route calculée, retenue parce que le courant y bat le bateau
 const local = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
-async function lancer() {
+// ---------- départ programmé : { t, r (minutes avant, 0 = sans rappel), quoi, n (rappel confié à l'iPhone), dit (rappel déjà donné) } ----------
+let DEP = lsGet("marwind_depart", null), DF = null; const DEP_ID = 7101, RAPPELS = [[0, "Aucun"], [10, "10 min"], [20, "20 min"], [30, "30 min"], [60, "1 h"], [120, "2 h"]];
+if (!DEP || !isFinite(DEP.t)) DEP = null;
+const LN = (() => { try { const C = window.Capacitor; return NATIVE && C.isPluginAvailable && C.isPluginAvailable("LocalNotifications") ? C.registerPlugin("LocalNotifications") : null; } catch (e) { return null; } })();   // absent des applis iPhone installées avant ce module
+const depNom = r => (RAPPELS.find(x => x[0] === r) || [0, r + " min"])[1], depQuand = t => new Date(t).toLocaleString("fr-FR", { weekday:"short", day:"numeric", month:"short", hour:"numeric", minute:"2-digit" }).replace(/(\d+):(\d+)$/, "$1 h $2");
+const depQuoi = () => { const A = rspot(ROUTE.from), B = rspot(ROUTE.to), n = s => String(s.name).replace(/^📍 /, ""); return RMODE === "auto" && A && B ? n(A) + " → " + n(B) : ""; };
+const depVu = () => { if (DEP && DEP.t < Date.now() - 18e5) depAnnule(); return DEP; };   // départ passé depuis une demi-heure : oublié
+const depRend = () => { if (TAB === "routage") renderPanel(); };
+async function depAnnule() { const n = DEP && DEP.n; DEP = null; lsSet("marwind_depart", null); if (n && LN) try { await LN.cancel({ notifications:[{ id:DEP_ID }] }); } catch (e) {} }
+async function depPose(t, r) {   // rend une phrase si le rappel ne pourra pas sonner appli fermée
+  await depAnnule(); const D = DEP = { t, r, quoi:depQuoi(), n:false, dit:false }; lsSet("marwind_depart", D); if (!r || !LN) return "";
+  try {
+    const p = await LN.requestPermissions(); if (DEP !== D) return ""; if (p.display !== "granted") return "Notifications refusées : autorisez-les dans Réglages > Marwind > Notifications, puis programmez à nouveau.";
+    await LN.schedule({ notifications:[{ id:DEP_ID, title:"Départ dans " + depNom(r), body:"Départ prévu " + depQuand(t) + (D.quoi ? " : " + D.quoi : "") + ".", schedule:{ at:new Date(t - r * 6e4), allowWhileIdle:true } }] });
+    if (DEP !== D) { if (!DEP || !DEP.n) await LN.cancel({ notifications:[{ id:DEP_ID }] }); return ""; } D.n = true; lsSet("marwind_depart", D); return "";
+  } catch (e) { return "Le rappel n'a pas pu être confié à l'iPhone : il sonnera seulement si Marwind est ouvert."; }
+}
+function depIcs() {   // site web : le calendrier du téléphone sonne même si Marwind est fermé
+  const z = ms => new Date(ms).toISOString().replace(/[-:]|\.\d+/g, ""), x = v => String(v).replace(/([\\;,])/g, "\\$1"), D = DEP; if (!D) return;
+  download("depart-marwind.ics", ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Marwind//Depart//FR", "BEGIN:VEVENT", "UID:" + D.t + "@marwind", "DTSTAMP:" + z(Date.now()), "DTSTART:" + z(D.t), "DTEND:" + z(D.t + 36e5), "SUMMARY:" + x("Départ en mer" + (D.quoi ? " : " + D.quoi : "")), ...(D.r ? ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + x("Départ dans " + depNom(D.r)), "TRIGGER:-PT" + D.r + "M", "END:VALARM"] : []), "END:VEVENT", "END:VCALENDAR", ""].join("\r\n"), "text/calendar;charset=utf-8");
+}
+function depVeille() {   // appli ouverte (ou rouverte entre le rappel et le départ)
+  const D = depVu(), now = Date.now(); if (!D || !D.r || D.dit || now < D.t - D.r * 6e4 || now > D.t || document.hidden) return; D.dit = true; lsSet("marwind_depart", D);
+  let o = document.getElementById("depAl"); if (o) o.remove(); const m = Math.max(1, Math.round((D.t - now) / 6e4)); o = document.createElement("div"); o.id = "depAl"; o.setAttribute("role", "alertdialog"); o.setAttribute("aria-label", "Rappel de départ");
+  o.innerHTML = `<b>Départ dans ${m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + String(m % 60).padStart(2, "0") : "") : m + " min"}</b><p>${esc((D.quoi ? D.quoi + ", " : "") + depQuand(D.t))}</p><button class="btn">OK</button>`;
+  const b = o.querySelector("button"); b.onclick = () => o.remove(); document.body.appendChild(o); b.focus({ preventScroll:true });
+  if (!D.n && !ANC.alarm) try { const c = ancAudio(); if (c && c.state === "running") for (let i = 0; i < 3; i++) { ancTone(784, .18, c.currentTime + .05 + i * .9); ancTone(1046, .25, c.currentTime + .28 + i * .9); } if (navigator.vibrate) navigator.vibrate([400, 200, 400]); } catch (e) {}
+}
+setInterval(depVeille, 10000); document.addEventListener("visibilitychange", () => setTimeout(depVeille, 300)); setTimeout(depVeille, 3000);
+const depHtml = () => {
+  const D = depVu(); if (DF) return `<div class="dep"><b>Programmer mon départ</b><label class="flab" for="rvT">Jour et heure</label><input type="datetime-local" id="rvT" value="${DF.t}" min="${local(new Date())}" max="${local(new Date(Date.now() + 6 * 864e5))}"><div class="flab">Me prévenir avant</div><div class="seg dep-r">${RAPPELS.map(([v, n]) => `<button type="button" data-r="${v}" class="${DF.r === v ? "on" : ""}" aria-pressed="${DF.r === v}">${n}</button>`).join("")}</div>${DF.e ? `<p role="alert" class="dep-e">${esc(DF.e)}</p>` : ""}<div style="display:flex;gap:6px"><button class="btn" style="margin:0;background:#5E7A8C" data-dx>Fermer</button><button class="btn" style="margin:0" data-dok>Programmer</button></div></div>`;
+  if (!D) return `<button class="btn" style="background:#5E7A8C" data-dep>🔔 Programmer mon départ</button>`;
+  return `<div class="dep"><b>Départ ${esc(depQuand(D.t))}</b><p class="muted">${D.r ? `Rappel ${depNom(D.r)} avant${D.n ? ", même appli fermée." : NATIVE ? LN ? ", si Marwind est ouvert." : ", si Marwind est ouvert. Pour être prévenu appli fermée, réinstallez l'appli iPhone." : ", si Marwind est ouvert. Appli fermée : ajoutez-le à votre calendrier."}` : "Sans rappel."}</p>${D.e ? `<p role="alert" class="dep-e">${esc(D.e)}</p>` : ""}<div style="display:flex;gap:6px;flex-wrap:wrap">${NATIVE ? "" : `<button class="mini" data-ics>Ajouter au calendrier</button>`}<button class="mini" data-dep>Modifier</button><button class="mini" data-dn>Annuler</button></div></div>`;
+};
+function depLie(k) {
+  const sur = (s, f) => { const x = k.querySelector(s); if (x) x.onclick = f; };
+  sur("[data-dep]", () => { const h = Math.ceil((Date.now() + 36e5) / 36e5) * 36e5; DF = { t:local(new Date(DEP ? DEP.t : h)), r:DEP ? DEP.r : 30 }; depRend(); });
+  sur("[data-dx]", () => { DF = null; depRend(); }); sur("[data-dn]", () => { depAnnule(); depRend(); }); sur("[data-ics]", depIcs);
+  const i = k.querySelector("#rvT"); if (i) i.onchange = i.oninput = () => { if (DF) DF.t = i.value; };
+  k.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { DF.r = +b.dataset.r; k.querySelectorAll("[data-r]").forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); });
+  sur("[data-dok]", async () => {
+    const t = new Date(DF.t).getTime(), r = DF.r, now = Date.now(); DF.e = !(t > now) ? "Choisissez une heure à venir." : t > now + 6.5 * 864e5 ? "Choisissez un départ dans les 6 prochains jours." : r && t - r * 6e4 <= now ? "Ce rappel tomberait dans le passé : choisissez un délai plus court." : "";
+    if (DF.e) return depRend(); DF = null; ancAudio(); const e = await depPose(t, r); if (e && DEP) DEP.e = e; depRend();
+  });
+}
+async function lancer(quand) {
   const src = RMODE === "manual" ? MANUAL.pts : null, id = ++TK; RR = CONTRE = null; const dit = t => { MSG = t; if (TAB === "routage") renderPanel(); }, stop = () => id !== TK || TAB === "" ;
   if (src ? src.length < 2 : !(rspot(ROUTE.from) && rspot(ROUTE.to))) return dit(src ? "Posez au moins deux points sur la carte." : "Choisissez un départ et une arrivée.");
-  const t0 = QUAND ? new Date(QUAND).getTime() : Date.now(); if (!(t0 > Date.now() - 36e5) || t0 > Date.now() + 6.5 * 864e5) return dit("Choisissez un départ dans les 6 prochains jours : au-delà, les prévisions ne vont pas assez loin.");
+  const t0 = quand || (depVu() ? Math.max(DEP.t, Date.now()) : Date.now()); if (!(t0 > Date.now() - 36e5) || t0 > Date.now() + 6.5 * 864e5) return dit("Choisissez un départ dans les 6 prochains jours : au-delà, les prévisions ne vont pas assez loin.");
   try {
     dit("Je trace la route sûre…"); let bases, ref;
     if (src && window.SORTIE && SORTIE.trace && routeDistNM(src) > 120) { MSG = ""; return SORTIE.trace(src, true, PUR, t0); } if (src) { if (AUTO) { if (src.some((q, i) => i && AUTO.besoin(src[i - 1], q))) { if (!await AUTO.zone(src)) return dit(AUTO.MANQUE); } else if (AZ) AZ.on = false; } bases = []; for (let i = 1; i < src.length; i++) { if (!onLand([src[i - 1], src[i]]) && !(GMODE === "auto" && !lineClear(src[i - 1], src[i]))) bases.push([src[i - 1], src[i]]); else { const r = shortestSeaPath(src[i - 1], src[i]); if (r.fail) return dit("Un tronçon ne passe pas en mer : déplacez vos points."); bases.push(r.pts); } } ref = ROUTE_REF; }
@@ -6553,17 +6548,23 @@ async function lancer() {
 }
 function montrer(R, src) { RR = R; if (src) { clearManualRoute(); MANUAL.on = false; } dessine(R); map.fitBounds(L.latLngBounds(R.pts).pad(.2)); if (isMobile() && TAB === "routage") { sheetSet("half"); routeVue(); } if (TAB === "routage") renderPanel(); }
 function tranche(k) {   // J'avance, je recule, j'y vais quand même
-  const x = CONTRE; if (!x) return; if (k === "go") { if (x.ref !== ROUTE_REF) return lancer(); CONTRE = null; x.R.avis.unshift(CC.phrase(x, "").replace(/\.$/, "") + (x.bloque ? ". Les heures affichées sont optimistes" : "")); return montrer(x.R, x.src); }
-  if (x[k]) { QUAND = local(new Date(x[k])); lancer(); }
+  const x = CONTRE; if (!x) return; if (k === "go") { if (x.ref !== ROUTE_REF) return lancer(x.R.t0); CONTRE = null; x.R.avis.unshift(CC.phrase(x, "").replace(/\.$/, "") + (x.bloque ? ". Les heures affichées sont optimistes" : "")); return montrer(x.R, x.src); }
+  if (x[k]) { const t = +new Date(x[k]); if (DEP) depPose(t, DEP.r && t - DEP.r * 6e4 > Date.now() ? DEP.r : 0).then(depRend); lancer(t); }   // départ programmé : décalé aussi
 }
 { const _rp = renderPanel; renderPanel = function () {
-  _rp.apply(this, arguments); if (TAB !== "routage") return; const p = document.getElementById("panel"), c = p && p.querySelector(".card"); if (!c) return; if (RR && !hasRoute()) RR = null; if (CONTRE && CONTRE.ref !== ROUTE_REF) CONTRE = null;
-  const k = document.createElement("div"); k.className = "card"; const v = estVoile(), now = new Date();
-  k.innerHTML = !BO ? `<h3>⛵ Mon bateau</h3><p class="muted" style="margin:6px 0">Indiquez votre bateau : pour un voilier, la route tient compte du vent, du courant et des bords à tirer.</p><button class="btn" data-b>Choisir mon bateau</button>`
-    : `<div class="row"><h3>${v ? "⛵" : "🚤"} ${esc(BO.nom)}</h3><button class="chip" style="cursor:pointer;border:0;min-height:32px;padding:4px 12px;font-size:12px" data-b>Modifier</button></div>` + (!v ? `<p class="muted" style="margin-top:4px">${f1(BO.vm, BO.vm % 1 ? 1 : 0)} nœuds en croisière</p>` : `<label class="flab">Heure de départ</label><input type="datetime-local" id="rvT" value="${QUAND || local(now)}" min="${local(now)}" max="${local(new Date(+now + 6 * 864e5))}"><label class="bo-c"><input type="checkbox" data-pur ${PUR ? "checked" : ""}>Tout à la voile, sans moteur</label><button class="btn" data-go>Calculer la route à la voile</button>${MSG ? `<p role="status" style="font-size:13px;margin-top:8px">${esc(MSG)}</p>` : ""}${CONTRE ? `<div class="cc-al" role="status"><b>Courant contre vous</b><p>${esc(CC.phrase(CONTRE, ""))}</p>${CC.choix(...["av", "re"].map(k => CONTRE[k] && "départ " + (new Date(CONTRE[k]).toDateString() === new Date(CONTRE.R.t0).toDateString() ? "" : new Date(CONTRE[k]).toLocaleDateString("fr-FR", { weekday:"long" }) + " ") + CC.h2(CONTRE[k])))}</div>` : ""}${RR ? `<div style="margin-top:10px"><b style="font-size:15px">Arrivée à ${h2(RR.t1)}</b><p style="font-size:13px;margin:3px 0 6px">${resume(RR)}.</p><button class="btn" data-carnet style="margin:4px 0 10px">Feuille de route</button>${tableau(RR)}<p class="muted" style="margin-top:6px">${legende}</p>${RR.avis.map(a => `<p style="font-size:12px;margin-top:6px">⚠️ ${esc(a)}.</p>`).join("")}<p class="muted" style="margin-top:6px">${RR.b && RR.b.pur ? "Sans moteur, ports compris." : "Départ et arrivée au moteur près de la côte."} Vitesses estimées, à vérifier en mer. Ne remplace pas les cartes marines officielles.</p></div>` : ""}`);
-  p.insertBefore(k, p.firstChild); k.querySelector("[data-b]").onclick = () => ouvrir(); const cq = k.querySelector("[data-carnet]"); if (cq) cq.onclick = () => carnet.ouvrir(); k.querySelectorAll("[data-cc]").forEach(x => x.onclick = () => tranche(x.dataset.cc)); const g = k.querySelector("[data-go]"); { const u = k.querySelector("[data-pur]"); if (u) u.onchange = e => { PUR = e.target.checked; lsSet("marwind_pur", PUR); }; } if (g) { g.onclick = lancer; k.querySelector("#rvT").onchange = e => { QUAND = e.target.value || null; }; }
-  if (v) { const s = c.querySelector("#bSpeed"); if (s) { s.previousElementSibling.style.display = "none"; s.style.display = "none"; } [...c.querySelectorAll(".row")].filter(r => /Durée estimée/.test(r.textContent)).forEach(r => r.style.display = "none"); }
-  else if (BO) { const s = c.querySelector("#bSpeed"); if (s) s.addEventListener("change", () => { BO.vm = SPEED; lsSet("marwind_bateau", BO); }); }
+  _rp.apply(this, arguments); if (TAB !== "routage") return; const k = document.getElementById("rtVoile"); if (!k) return; if (RR && !hasRoute()) RR = null; if (CONTRE && CONTRE.ref !== ROUTE_REF) CONTRE = null;
+  k.className = "card"; const v = estVoile(), now = new Date(), etapes = RMODE === "manual" && MANUAL.pts.length > 1 && window.SORTIE && SORTIE.trace;
+  k.innerHTML = `<button class="btn" style="margin-top:0" data-go>⛵ Routage à la voile</button>
+    <div class="row" style="margin-top:6px"><span class="muted">${BO ? `Mon bateau : ${esc(BO.nom || (v ? "voilier" : "bateau à moteur"))}${v ? "" : ", à moteur. Choisissez un voilier pour ce calcul."}` : "Aucun voilier enregistré dans Mon bateau."}</span><button class="mini" style="background:none;text-decoration:underline" data-b>${BO ? "Modifier" : "Choisir"}</button></div>`
+    + (v ? `<label class="bo-c muted" style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" style="width:18px;height:18px;flex:none" data-pur ${PUR ? "checked" : ""}>Tout à la voile, sans moteur</label>` : "") + (etapes ? `<button class="btn" style="background:#5E7A8C" data-et>Calculer par étapes</button>` : "") + depHtml()
+    + (MSG ? `<p role="status" style="font-size:13px;margin-top:8px">${esc(MSG)}</p>` : "")
+    + (CONTRE ? `<div class="cc-al" role="status"><b>Courant contre vous</b><p>${esc(CC.phrase(CONTRE, ""))}</p>${CC.choix(...["av", "re"].map(k => CONTRE[k] && "départ " + (new Date(CONTRE[k]).toDateString() === new Date(CONTRE.R.t0).toDateString() ? "" : new Date(CONTRE[k]).toLocaleDateString("fr-FR", { weekday:"long" }) + " ") + CC.h2(CONTRE[k])))}</div>` : "")
+    + (RR ? `<div style="margin-top:10px"><b style="font-size:15px">Départ ${depQuand(RR.t0)}, arrivée à ${h2(RR.t1)}</b><p style="font-size:13px;margin:3px 0 6px">${resume(RR)}.</p>${RR.avis.map(a => `<p style="font-size:12px;margin-top:6px">⚠️ ${esc(a)}.</p>`).join("")}<button class="btn" data-carnet>Feuille de route</button><details data-tab ${TABL ? "open" : ""} style="margin-top:6px"><summary class="muted" style="cursor:pointer;padding:6px 0">Détail des bords</summary>${tableau(RR)}<p class="muted" style="margin-top:6px">${legende}</p></details><p class="muted" style="margin-top:6px">${RR.b && RR.b.pur ? "Sans moteur, ports compris." : "Départ et arrivée au moteur près de la côte."} Vitesses estimées, à vérifier en mer. Ne remplace pas les cartes marines officielles.</p></div>` : "");
+  const sur = (s, e, f) => { const x = k.querySelector(s); if (x) x[e] = f; };
+  sur("[data-b]", "onclick", () => ouvrir()); sur("[data-go]", "onclick", () => estVoile() ? lancer() : ouvrir(() => { renderPanel(); if (estVoile()) lancer(); }));   // pas encore de voilier : on le demande, puis on calcule
+  sur("[data-carnet]", "onclick", () => carnet.ouvrir()); k.querySelectorAll("[data-cc]").forEach(x => x.onclick = () => tranche(x.dataset.cc));
+  sur("[data-tab]", "ontoggle", e => { TABL = e.target.open; }); sur("[data-et]", "onclick", () => SORTIE.trace(MANUAL.pts, false));
+  sur("[data-pur]", "onchange", e => { PUR = e.target.checked; lsSet("marwind_pur", PUR); }); depLie(k);
 }; }
 return { get b() { return BO; }, get trace() { return enRoute() ? CAR : null; }, sens:choisirSens, depart, estVoile, GENERIQUE, MODELES, ouvrir, sansMoteur, polaire, lire, pres, portant, lireFichier, champ, estime, calcule, dessine, carnet, tableau, resume, legende, nVir, env, versCap, progres, polCalcul, moyenne, set b(x) { BO = x; EST.clear(); regle(); } };
 })();
@@ -7446,7 +7447,7 @@ function boucle(ile) {   // enveloppe de l'île élargie de 0,45 mille
 async function tracer(p, tok) {   // rend { al, loop, notes } ; suit = promesse de la vérification des balises
   ROUTE_INFO.eau = null;   const A = rspot(p.dep), a = [A.lat, A.lon]; if (RMODE !== "auto") setMode("auto"); clearAutoRoute(); ROUTE_INFO.dist = null; ROUTE_INFO.marks = null;
   if (!p.tour) {
-    const B = rspot(p.dest), b = [B.lat, B.lon], path = AUTO ? await AUTO.chemin(a, b) : shortestSeaPath(a, b); if (tok !== S.tok) return null; S.pourquoi = path.fail ? path.msg || "" : ""; ROUTE_INFO.eau = null; ROUTE.from = p.dep; ROUTE.to = p.dest; if (path.fail && !(typeof FIN !== "undefined" && FIN && (FIN.dans(a) || FIN.dans(b)))) return null; ROUTE.shown = true;
+    const B = rspot(p.dest), b = [B.lat, B.lon], path = AUTO ? await AUTO.chemin(a, b) : shortestSeaPath(a, b); if (tok !== S.tok) return null; S.pourquoi = path.fail ? path.msg || "" : ""; ROUTE_INFO.eau = null; ROUTE.from = p.dep; ROUTE.to = p.dest; routeMemo(); if (path.fail && !(typeof FIN !== "undefined" && FIN && (FIN.dans(a) || FIN.dans(b)))) return null; ROUTE.shown = true;
     const fin = routeRefine(path, a, b), id = ROUTE_REF; let fini = false; const suite = fin.catch(() => {}).then(() => { fini = true; });
     const t0 = Date.now(); while (!fini && !ROUTE_INFO.pts && Date.now() - t0 < 90000) await new Promise(r => setTimeout(r, 60)); if (!fini && !ROUTE_INFO.pts && tok === S.tok) { ROUTE_REF++; throw new Error("trop long"); } if (tok === S.tok && id === ROUTE_REF && ROUTE_INFO.eau && ROUTE_INFO.eau.refus) S.pourquoi = ROUTE_INFO.eau.refus; if (tok !== S.tok || id !== ROUTE_REF || !ROUTE_INFO.pts) return null;
     if (ROUTE_INFO.lent) throw new Error("trop long");   // réseau trop lent : côte pas vérifiée, pas de route proposée
@@ -7847,7 +7848,6 @@ function toucheTour(d) {   // boutons propres au tour ; vrai si traité
   if (d.lieu) { const q = rspot(d.lieu); fermer(); if (q && (q.pt || q.geo)) map.setView([q.lat, q.lon], 14, { animate:false }); else selectSpot(d.lieu); return true; }
   if (d.go !== undefined && G && G.T.mode === "etapes" && G.sel == null) { G.sel = 0; trace(); } return false;
 }
-{ const _rp = renderPanel; renderPanel = function () { _rp.apply(this, arguments); if (!TCO || TAB !== "routage" || RMODE !== "auto") return; const A = rspot(ROUTE.from), B = rspot(ROUTE.to); if (![A, B].some(s => s && isMed(s.lat, s.lon))) return; const p = document.getElementById("panel"); if (!p || p.querySelector(".gt-c")) return; const k = document.createElement("div"); k.className = "card gt-c"; k.innerHTML = `<h3>Tour de Corse</h3><p class="muted" style="margin:6px 0">Par étapes, avec vos heures de navigation par jour, ou sans arrêt depuis la Corse ou le continent.</p><button class="btn">Préparer le tour</button>`; k.querySelector("button").onclick = () => { S.q = "Tour de Corse"; S.man = A && isMed(A.lat, A.lon) ? { dep:A.id } : {}; S.luP = null; S.gt = S.R = null; ouvrir(); }; p.appendChild(k); }; }
 const box = document.createElement("div"); box.id = "sortie"; box.hidden = true; document.body.appendChild(box);
 const btn = document.createElement("button"); btn.id = "sortieBtn"; btn.hidden = true; btn.onclick = () => ouvrir(); document.getElementById("mapwrap").appendChild(btn); L.DomEvent.disableClickPropagation(btn);
 const pose = (html, plan) => { box.innerHTML = `<section class="so-p${plan ? " plan" : ""}" role="region" aria-label="Préparer une sortie">${html}</section>`; };
