@@ -1,0 +1,19 @@
+name: Compilation iPhone
+on: { push: { branches: [claude/essai-compilation-ios] } }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    strategy: { matrix: { sdk: [iphoneos, iphonesimulator] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm install && npm run sync && git status --short
+        working-directory: appli-iphone
+      - run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk ${{ matrix.sdk }} -configuration Debug CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning:.*|BoatWifi|BUILD" 
+        working-directory: appli-iphone
