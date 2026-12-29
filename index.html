@@ -2184,7 +2184,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.29l";
+const APP_VERSION = "2026.12.29m";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -5799,7 +5799,7 @@ const PORT_INFO = {
   "brest":{"t":"0298022002","im":["brest.jpg","Formationtiriad","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Autour_des_pontons_au_port_de_plaisance_%C3%A0_Brest.jpg"]},
   "douarnenez":{"t":"0298602630","m":"port.de.plaisance@mairie-douarnenez.fr","im":["douarnenez.jpg","LPLT","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Port_Douarnenez.JPG"]},
   "audierne":{"t":"0298750493","im":["audierne.jpg","Fafner","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Audierne_Port.jpg"]},
-  "concarneau":{"t":"0298975796"},
+  "concarneau":{"t":"0298975796","im":["concarneau.jpg","Moreau.henri","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:082_Concarneau_La_Ville_close_vue_du_Passage-Lanriec.JPG"]},
   "port-la-foret":{"t":"0298569845","m":"capitainerie@port-la-foret.fr","w":"https://portlaforet.fr/","p":"https://portlaforet.fr/nos-services/tarifs/","x":[44,22,2027],"im":["port-la-foret.jpg","Julien1978","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Port-la-For%C3%AAt_-_Port_de_plaisance.jpg"]},
   "lorient":{"t":"0297654825","w":"https://www.ports-paysdelorient.fr/ports/port-de-kernevel/","v":9,"p":"https://www.ports-paysdelorient.fr/wp-content/uploads/2023/10/kernevel-2026.pdf"},
   "port-louis":{"t":"0297825955","m":"portlouis@compagniedesportsdumorbihan.fr","w":"https://www.ports-paysdelorient.fr/ports/port-de-port-louis/","p":"https://www.ports-paysdelorient.fr/wp-content/uploads/2023/10/port-louis-2026.pdf","im":["port-louis.jpg","Jean-Pol GRANDMONT","CC BY 4.0","https://commons.wikimedia.org/wiki/File:0_Port-Louis_(3).JPG"]},
@@ -5879,7 +5879,7 @@ const PORT_INFO = {
   "saint-jean-de-luz-ciboure":{"t":"0559472681","im":["saint-jean-de-luz-ciboure.jpg","Harrieta171","CC BY 2.5","https://commons.wikimedia.org/wiki/File:Ciboure_port.jpg"]},
   "hendaye":{"t":"0559480610","w":"https://www.port-hendaye.fr/index.php","v":9,"im":["hendaye.jpg","Harrieta171","CC BY 2.5","https://commons.wikimedia.org/wiki/File:Hendaye_Plaisance.jpg"]},
   "banyuls-sur-mer":{"t":"0468881746","m":"port-banyuls@banyuls-sur-mer.com","im":["banyuls-sur-mer.jpg","Luc Viatour","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Banyuls_Ports_Luc_Viatour.jpg"]},
-  "argeles-sur-mer-port-argeles":{"t":"0468816327","m":"contact@port-argelessurmer.fr"},
+  "argeles-sur-mer-port-argeles":{"t":"0468816327","m":"contact@port-argelessurmer.fr","im":["argeles-sur-mer-port-argeles.jpg","Alan Mattingly","CC0","https://commons.wikimedia.org/wiki/File:Port_Argel%C3%A8s_-_digue_nord.jpg"]},
   "saint-cyprien":{"t":"0468210798","im":["saint-cyprien.jpg","BlueBreezeWiki","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:130604_Saint-Cyprien-01.jpg"]},
   "canet-en-roussillon":{"t":"0448226600","m":"capitainerie@sillages.fr","w":"https://port-de-canet.com/","p":"https://port-de-canet.com/tarifs-du-port/","r":"https://port-de-canet.com/demande-de-place/","im":["canet-en-roussillon.jpg","Ville de Canet-en-Roussillon","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Canet-Plage_-_Vue_a%C3%A9rienne_1.jpg"]},
   "port-barcares":{"t":"0468860735","w":"https://www.lebarcares.fr/vivre-au-barcares/le-port/","im":["port-barcares.jpg","Alan Mattingly","CC0","https://commons.wikimedia.org/wiki/File:Barques_catalanes_Le-Barcar%C3%A8s.jpg"]},
@@ -5887,29 +5887,29 @@ const PORT_INFO = {
   "gruissan":{"t":"0468752160","im":["gruissan.jpg","Alex699","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Et%C3%A9_2007_019.jpg"]},
   "cap-d-agde":{"t":"0467260020","m":"contact@port-capdagde.com","w":"https://port-capdagde.com/","p":"https://port-capdagde.com/documents/tarifs-port-principal.pdf","c":3300,"im":["cap-d-agde.jpg","Alex699","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Cap_d%27Agde_%C3%A9t%C3%A9_2007_201.jpg"]},
   "sete":{"t":"0467749897","im":["sete.jpg","Lundeux","CC BY-SA 2.5","https://commons.wikimedia.org/wiki/File:Sete_harbour.jpg"]},
-  "frontignan":{"t":"0467184490"},
+  "frontignan":{"t":"0467184490","im":["frontignan.jpg","E gargadennec","CC BY 2.5","https://commons.wikimedia.org/wiki/File:PORT_PLAISANCE_FRONTIGNAN.jpg"]},
   "carnon":{"t":"0467681078","im":["carnon.jpg","Frachet","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Carnon_Le_port.JPG"]},
   "la-grande-motte":{"t":"0467565006"},
   "port-camargue":{"t":"0466511045","w":"https://www.portcamargue.com/","p":"https://www.portcamargue.com/tarifs-escales.html","r":"https://www.portcamargue.com/demande-place-port.html","im":["port-camargue.jpg","Olivier Cleynen","CC BY 4.0","https://commons.wikimedia.org/wiki/File:Aerial_view_of_Port_Camargue.jpg"]},
-  "port-saint-louis-du-rhone-port-napoleon":{"t":"0442484121","m":"info@portnapoleon.fr"},
-  "carro":{"t":"0442807628"},
+  "port-saint-louis-du-rhone-port-napoleon":{"t":"0442484121","m":"info@portnapoleon.fr","im":["port-saint-louis-du-rhone-port-napoleon.jpg","jean-louis zimmermann","CC BY 2.0","https://commons.wikimedia.org/wiki/File:Port-Saint-Louis-du-Rh%C3%B4ne_port_de_plaisance.jpg"]},
+  "carro":{"t":"0442807628","im":["carro.jpg","Airair","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Carro_%E2%80%94_Le_port_vu_depuis_la_digue.jpg"]},
   "sausset-les-pins":{"t":"0442445501","im":["sausset-les-pins.jpg","Eponimm","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Sausset_les_pins_port.JPG"]},
   "marseille-vieux-port":{"t":"0491997560","im":["marseille-vieux-port.jpg","Margarita.lukjanska","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:2014_Marseille_Immeuble_42-66_quai_du_Port.JPG"]},
   "marseille-pointe-rouge":{"t":"0491997567"},
   "cassis":{"t":"0442183590","m":"portdecassis@cassis.fr","w":"https://www.portdecassis.com","v":9,"r":"https://www.portdecassis.com/fr/reserver-une-escale","im":["cassis.jpg","Jean-Christophe BENOIST","CC BY 3.0","https://commons.wikimedia.org/wiki/File:Cassis-Port.jpg"]},
   "bandol":{"t":"0494294264","w":"https://www.portbandol.fr/","v":9,"p":"https://www.portbandol.fr/tarifs/","im":["bandol.jpg","Jeanne Menjoulet","CC BY 2.0","https://commons.wikimedia.org/wiki/File:Bandol,_vieux_port_(11693335666).jpg"]},
   "sanary-sur-mer":{"t":"0494742095","m":"capitainerie@sanarysurmer.com","c":630,"im":["sanary-sur-mer.jpg","Binabik155","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Sanary-sur-Mer,_port2.jpg"]},
-  "le-brusc-six-fours":{"t":"0494106535"},
-  "saint-mandrier-sur-mer":{"w":"https://maribaytoulonplaisance.fr/"},
+  "le-brusc-six-fours":{"t":"0494106535","im":["le-brusc-six-fours.jpg","Manuel Gonzalès","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Le_Brusc.JPG"]},
+  "saint-mandrier-sur-mer":{"w":"https://maribaytoulonplaisance.fr/","im":["saint-mandrier-sur-mer.jpg","David Monniaux","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Saint-Mandrier-sur-Mer_P1150078.jpg"]},
   "toulon-vieille-darse":{"w":"https://maribaytoulonplaisance.fr/","im":["toulon-vieille-darse.jpg","Smiley.toerist","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Toulon_haven_2018_1.jpg"]},
   "hyeres-port-saint-pierre":{"t":"0494125440","w":"http://www.portshyeres.fr/","im":["hyeres-port-saint-pierre.jpg","jimmyweee","CC BY 2.0","https://commons.wikimedia.org/wiki/File:Port_of_Hy%C3%A8res_(8189586484).jpg"]},
-  "cavalaire-sur-mer":{"t":"0494641781"},
+  "cavalaire-sur-mer":{"t":"0494641781","im":["cavalaire-sur-mer.jpg","GuillaumeCappelli","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Pointu-Cavalaire-sur-Mer.jpg"]},
   "port-grimaud":{"t":"0494562988","im":["port-grimaud.jpg","Grimaud Tourisme","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:La_cit%C3%A9_lacustre_de_Port_Grimaud,_vue_du_ciel.jpg"]},
   "saint-tropez":{"t":"0494566870","m":"port@ville-sainttropez.fr","w":"https://www.portsainttropez.com/","v":9,"p":"https://www.portsainttropez.com/navigateurs/reservations-et-tarifs/","r":"https://www.portsainttropez.com/reservation-navires-de-moins-de-18-metres/","im":["saint-tropez.jpg","Niels Elgaard Larsen","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Saint-Tropez_Jet%C3%A9e_Nord_Lighthouse.jpg"]},
-  "sainte-maxime":{"t":"0494967425","m":"semaport@sema83.fr"},
-  "port-frejus":{"t":"0494826300","w":"https://www.portfrejus.fr/","p":"https://www.portfrejus.fr/tarifs-reservation/"},
+  "sainte-maxime":{"t":"0494967425","m":"semaport@sema83.fr","im":["sainte-maxime.jpg","Gossipguy","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Sainte-Maxime_(53).jpg"]},
+  "port-frejus":{"t":"0494826300","w":"https://www.portfrejus.fr/","p":"https://www.portfrejus.fr/tarifs-reservation/","im":["port-frejus.jpg","TxllxT","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Fr%C3%A9jus_-_Port_Fr%C3%A9jus_-_View_SE.jpg"]},
   "cannes-vieux-port":{"t":"0492987021","w":"https://www.igymarinas.com/marinas/igy-vieux-port-de-cannes/","im":["cannes-vieux-port.jpg","Xomex","CC BY 3.0","https://commons.wikimedia.org/wiki/File:Boats_in_Cannes_Harbour_-_panoramio.jpg"]},
-  "golfe-juan-vieux-port":{"t":"0493639625","m":"contact.golfe-juan@cote-azur.cci.fr","w":"https://leportdegolfejuan.com/","v":12,"p":"https://leportdegolfejuan.com/wp-content/uploads/sites/2/2026/12/GOLFE-JUAN-TARIFS_PORTUAIRES_N°6A.pdf","r":"https://leportdegolfejuan.com/plaisance/escale/"},
+  "golfe-juan-vieux-port":{"t":"0493639625","m":"contact.golfe-juan@cote-azur.cci.fr","w":"https://leportdegolfejuan.com/","v":12,"p":"https://leportdegolfejuan.com/wp-content/uploads/sites/2/2026/12/GOLFE-JUAN-TARIFS_PORTUAIRES_N°6A.pdf","r":"https://leportdegolfejuan.com/plaisance/escale/","im":["golfe-juan-vieux-port.jpg","Robert Guarino","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Port_de_Golfe-Juan.jpg"]},
   "antibes-port-vauban":{"t":"0492916000","im":["antibes-port-vauban.jpg","Abxbay","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Port_vauban_antibes_vue_nord_aerienne.JPG"]},
   "saint-laurent-du-var":{"w":"https://www.portsaintlaurent.com/"},
   "nice-port-lympia":{"t":"0492004214","im":["nice-port-lympia.jpg","Myrabella","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Nice_port.jpg"]},
@@ -5961,7 +5961,17 @@ const PORT_INFO = {
   "le-lavandou":{"im":["le-lavandou.jpg","Massimo Macconi","domaine public","https://commons.wikimedia.org/wiki/File:Marina,_Le_Levandou_(P5133727).jpg"]},
   "mandelieu-la-napoule":{"im":["mandelieu-la-napoule.jpg","Prosopee","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Mandelieu-la-Napoule_Canne_Marina.jpg"]},
   "saint-nazaire":{"im":["saint-nazaire.jpg","Ph. Saget","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:44_Port_Saint-Nazaire.JPG"]},
-  "andernos-les-bains":{"im":["andernos-les-bains.jpg","Franck-fnba","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Andernos_les_Bains_-_port_ostr%C3%A9icole_-_2017_avril1.jpg"]}
+  "andernos-les-bains":{"im":["andernos-les-bains.jpg","Franck-fnba","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Andernos_les_Bains_-_port_ostr%C3%A9icole_-_2017_avril1.jpg"]},
+  "porquerolles":{"im":["porquerolles.jpg","Baptiste Rossi","domaine public","https://commons.wikimedia.org/wiki/File:Port-Porquerolles.jpg"]},
+  "saint-raphael-santa-lucia":{"im":["saint-raphael-santa-lucia.jpg","TxllxT","CC BY-SA 4.0","https://commons.wikimedia.org/wiki/File:Saint-Rapha%C3%ABl_-_Boulevard_Raymond_Poincar%C3%A9_-_View_South_on_Port_Santa_Lucia.jpg"]},
+  "bormes-les-mimosas":{"im":["bormes-les-mimosas.jpg","Thérèse Gaigé","CC0","https://commons.wikimedia.org/wiki/File:Port_de_la_Favi%C3%A8re_(Bormes-les-Mimosas,_83)_-_01.jpg"]},
+  "narbonne-plage":{"im":["narbonne-plage.jpg","Florian Pépellin","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Port_de_plaisance_de_Narbonne-Plage.JPG"]},
+  "centuri":{"im":["centuri.jpg","Pierre Bona","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Centuri-marina-6.jpg"]},
+  "cargese":{"im":["cargese.jpg","Pierre Bona","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Cargese-marina.jpg"]},
+  "galeria":{"im":["galeria.jpg","Pierre Bona","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Galeria-port.jpg"]},
+  "giottani":{"im":["giottani.jpg","Pierre Bona","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Barrettali-Marine_de_giotta.jpg"]},
+  "santa-severa":{"im":["santa-severa.jpg","Pierre Bona","CC BY-SA 3.0","https://commons.wikimedia.org/wiki/File:Luri_Santa-Severa.jpg"]},
+  "cavallo":{"im":["cavallo.jpg","Sea-Seek","CC BY-SA 2.5","https://commons.wikimedia.org/wiki/File:Ile_de_Cavallo,_bay_view.jpg"]}
 };
 
 const PF_IMG = /(^|\.)github\.io$/.test(location.hostname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !window.Capacitor ? "" : "https://martan24.github.io/marwindApp/";   // l'appli iPhone lit les photos sur le site
