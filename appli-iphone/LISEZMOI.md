@@ -9,6 +9,11 @@ L'alarme d'ancre est un module écrit pour Marwind (`ios/App/App/AnchorAlarmPlug
 Un son muet tourne pendant la surveillance (mode d'arrière-plan « audio ») : à justifier à Apple lors d'une
 publication sur l'App Store. Tests de la décision : première ligne de `tests/main.swift`.
 
+Le module `BoatWifi`, écrit pour Marwind (`ios/App/App/BoatWifiPlugin.swift`), reçoit l'AIS de l'appareil du bord par le
+Wi-Fi du bateau, en TCP ou en UDP. Beaucoup d'appareils envoient leur UDP « à tous » (broadcast) : iOS ne le livre qu'aux
+applis ayant l'autorisation `com.apple.developer.networking.multicast`, à demander à Apple avec un compte payant.
+Sans elle, choisir TCP. Essai sans appareil : page Bateaux > « Voir un essai ».
+
 Sur le Mac (Xcode installé, Node.js 24+) :
 
 ```
