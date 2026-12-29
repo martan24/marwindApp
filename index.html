@@ -3017,7 +3017,7 @@ function hudFix(c) {
   }
 }
 async function hudData() {
-  if (!HUD.on || !map) return;
+  if (!map || !HUD.on && !(ACCUEIL && ACCUEIL.ouvert)) return;   // l'accueil montre aussi vent et marée
   const [lat, lon] = hudPoint(), key = lat.toFixed(1) + "," + lon.toFixed(1);
   if (HUD.tideKey !== key) { HUD.tideKey = key; HUD.tide = harmTide(lat, lon); }
   if (!HUD.busy && (HUD.metKey !== key || Date.now() - HUD.metAt > 30 * 60e3)) {
@@ -7208,34 +7208,40 @@ return { ui, calcul, aller, S };
        Un nouvel onglet ajouté à ALLTABS apparaît tout seul dans le dernier thème.
      - Le couper : mettre ACCUEIL_ACTIF à false (l'appli s'ouvre comme avant, avec ⋯ Plus). -->
 <style>
-  /* uniquement les cinq couleurs de la charte, à plat : marine #173C56, turquoise #54C3C5, brique #BC604B, écume #F4F7F6, gris brume #DCE9E8. La nuit : les mêmes, assombries */
-  #accueil { --ac-fond:#F4F7F6; --ac-txt:#173C56; --ac-case:#fff; --ac-enc:#173C56; --ac-doux:#4A6577; --ac-trait:#DCE9E8; --ac-acc:#BC604B; --ac-appui:#DCE9E8; --ac-mob:#BC604B; --ac-mobt:#fff; --ac-alerte:#B3412F; --ac-l1:#173C56; --ac-l2:#fff; --ac-l3:#54C3C5; --ac-l4:#BC604B; }
-  body.dk #accueil { --ac-fond:#0A1620; --ac-txt:#DCE7EC; --ac-case:#11232F; --ac-enc:#DCE7EC; --ac-doux:#9DB4C0; --ac-trait:#24506F; --ac-acc:#54C3C5; --ac-appui:#173246; --ac-mob:#B3412F; --ac-mobt:#fff; --ac-alerte:#F0A08C; --ac-l1:#fff; --ac-l2:#0A1620; --ac-l3:#54C3C5; --ac-l4:#BC604B; }
-  #accueil { position:fixed; inset:0; z-index:3900; background:var(--ac-fond); color:var(--ac-txt); display:flex; flex-direction:column; gap:10px; padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); font-family:Inter,system-ui,sans-serif; }
+  /* un thème = une couleur, partout : naviguer turquoise, météo et mer blanc, escales brique, mon espace gris brume */
+  #accueil { --ac-fond:#173C56; --ac-txt:#fff; --ac-bleu:#54C3C5; --ac-mob:#BC604B; --ac-mobt:#fff; --ac-l1:#fff; --ac-l2:#173C56; --ac-l3:#54C3C5; --ac-l4:#BC604B; --ac-alerte:#BC604B; --ac-eau:#54C3C5; --ac-trait:#DCE9E8; }
+  body.dk #accueil { --ac-fond:#0A1620; --ac-txt:#DCE7EC; --ac-mob:#B3412F; --ac-l2:#0A1620; --ac-alerte:#F0A08C; --ac-eau:#28686B; --ac-trait:#24506F; }
+  #accueil .nav { --f:#54C3C5; --t:#173C56; --a:#fff; } #accueil .mer { --f:#fff; --t:#173C56; --a:#54C3C5; } #accueil .esc { --f:#BC604B; --t:#fff; --a:#F4F7F6; } #accueil .moi { --f:#DCE9E8; --t:#173C56; --a:#BC604B; }
+  body.dk #accueil .nav { --f:#28686B; --t:#fff; --a:#54C3C5; } body.dk #accueil .mer { --f:#11232F; --t:#DCE7EC; } body.dk #accueil .esc { --f:#7A3F32; --t:#fff; --a:#E9B9AC; } body.dk #accueil .moi { --f:#1C3447; --t:#DCE7EC; --a:#E08E7A; }
+  #accueil { position:fixed; inset:0; z-index:3900; background:var(--ac-fond); color:var(--ac-txt); display:flex; flex-direction:column; gap:10px; padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); font-family:Inter,system-ui,sans-serif; }
   #accueil[hidden], #accueil [hidden] { display:none !important; }
   #accueil > * { width:100%; max-width:760px; margin-left:auto; margin-right:auto; flex:none; }
-  #accueil button { font-family:inherit; color:inherit; border:0; cursor:pointer; touch-action:manipulation; } #accueil :focus-visible { outline:3px solid var(--ac-txt); outline-offset:2px; }
-  #accueil .ac-s { flex:1 1 0; min-height:0; overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:10px; scrollbar-width:none; } #accueil .ac-s > * { flex:none; }
-  #accueil .ac-h { display:flex; align-items:center; gap:10px; min-height:40px; } #accueil .ac-h svg { width:42px; height:35px; } #accueil .ac-h b { font-size:18px; font-weight:800; letter-spacing:.06em; flex:1; } #accueil .ac-h time { font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
-  #accueil .ac-i { display:flex; gap:6px; } #accueil .hudt { padding:6px 7px 7px; } #accueil .hudt .hv { font-size:16.5px; } #accueil .ac-i:empty { display:none; }
-  #accueil .hudt, body.dk #accueil .hudt { background:var(--ac-case); color:var(--ac-enc); box-shadow:none; border:1px solid var(--ac-trait); border-radius:10px; } #accueil .hudt .hl, #accueil .hudt .hs { color:var(--ac-doux); } #accueil .hudt .hl i { background:var(--ac-acc); } #accueil .hudt.alert .hv { color:var(--ac-alerte); } #accueil .hudt .mwi { width:.85em; height:.85em; vertical-align:-.08em; stroke-width:2.6; }
-  /* un bloc par thème : la couleur est celle du bloc (--th), son titre --tt ; les tuiles restent claires, texte marine, pour le plein soleil */
-  #accueil .ac-s .ac-g { flex:1 0 auto; display:flex; flex-direction:column; gap:8px; }
-  #accueil .ac-th { flex:var(--rg,1) 0 auto; display:flex; flex-direction:column; gap:6px; background:var(--th); border-radius:12px; padding:7px; }
-  #accueil .ac-th.ia { padding:0; --ac-trait:#173C56; --tha:#54C3C5; } #accueil .ac-th.nav { --th:#173C56; --tt:#fff; --tha:#54C3C5; } #accueil .ac-th.mer { --th:#54C3C5; --tt:#173C56; --tha:#54C3C5; } #accueil .ac-th.esc { --th:#BC604B; --tt:#fff; --tha:#BC604B; } #accueil .ac-th.moi { --th:#DCE9E8; --tt:#173C56; --tha:#BC604B; } #accueil .ac-th.nav :focus-visible { outline-color:#54C3C5; }
-  body.dk #accueil .ac-th.nav { --th:#24506F; } body.dk #accueil .ac-th.mer { --th:#28686B; --tt:#fff; } body.dk #accueil .ac-th.esc { --th:#7A3F32; --tha:#E08E7A; } body.dk #accueil .ac-th.moi { --th:#1C3447; --tt:#DCE7EC; --tha:#E08E7A; } body.dk #accueil .ac-th.ia { --ac-trait:#54C3C5; }
-  #accueil .ac-th h2 { margin:0 3px; font-size:19px; line-height:1.1; font-weight:800; color:var(--tt); }
-  #accueil .ac-l { flex:1 0 auto; display:flex; flex-wrap:wrap; gap:7px; }
-  #accueil .ac-t { position:relative; flex:1 0 calc((100% - 14px) / 3); max-width:100%; min-width:0; min-height:59px; background:var(--ac-case); color:var(--ac-enc); border-radius:9px; padding:5px 4px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:14px; font-weight:700; line-height:1.15; text-align:center; overflow-wrap:anywhere; }
-  #accueil .ac-t:active { background:var(--ac-appui); } @media (hover:hover) { #accueil .ac-t:hover { background:var(--ac-appui); } } #accueil .ac-th.ia .ac-t { border:2px solid var(--ac-trait); border-radius:12px; }
-  #accueil .ac-t svg { width:30px; height:30px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; } #accueil .ac-t .a { stroke:var(--tha); } #accueil .ac-t .p { fill:currentColor; stroke:none; } #accueil .ac-t .ap { fill:var(--tha); stroke:none; }
-  #accueil .ac-t.on::after { content:""; position:absolute; top:10px; right:10px; width:12px; height:12px; border-radius:50%; background:#1E9E62; }
-  #accueil .ac-ia { flex-basis:calc((200% - 7px) / 3); flex-shrink:1; flex-direction:row; gap:12px; justify-content:flex-start; text-align:left; padding:8px 14px; font-size:18px; font-weight:800; } #accueil .ac-t.ac-ia svg { width:42px; height:42px; flex:none; } #accueil .ac-ia small { display:block; font-size:13px; font-weight:600; margin-top:3px; }
-  #accueil .ac-mob { min-height:52px; border-radius:10px; background:var(--ac-mob); color:var(--ac-mobt); font-size:19px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:10px; } #accueil .ac-mob svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; }
-  @media (max-height:740px) { #accueil .ac-t { min-height:56px; gap:3px; } #accueil .ac-t svg { width:26px; height:26px; } }
-  @media (min-width:700px) { #accueil .ac-s { flex:0 1 auto; } #accueil .ac-s .ac-g { flex:none; display:grid; grid-template-columns:1fr 1fr; gap:10px; } #accueil .ac-th.ia, #accueil .ac-th.moi { grid-column:1 / -1; } #accueil .ac-th.nav { grid-row:span 2; } #accueil .ac-th.moi .ac-t { flex-basis:calc((100% - 35px) / 6); } }
-  @media (min-width:700px) and (min-height:600px) { #accueil .ac-t { min-height:92px; gap:7px; } #accueil .ac-t svg { width:36px; height:36px; } }
-  @media (max-height:520px) and (orientation:landscape) { #accueil > * { max-width:none; } }
+  #accueil button { font-family:inherit; border:0; cursor:pointer; touch-action:manipulation; } #accueil :focus-visible { outline:3px solid var(--ac-txt); outline-offset:2px; }
+  #accueil svg { fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none; } #accueil .a { stroke:var(--a); } #accueil .p { fill:currentColor; stroke:none; } #accueil .ap { fill:var(--a); stroke:none; }
+  #accueil .ac-h { display:flex; align-items:center; gap:10px; min-height:44px; } #accueil .ac-h > svg { width:42px; height:35px; stroke:none; } #accueil .ac-h b { font-size:18px; font-weight:800; letter-spacing:.06em; flex:1; } #accueil .ac-h time { font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; }
+  #accueil .ac-ia { position:relative; min-height:44px; padding:0 14px; border-radius:22px; background:none; color:var(--ac-txt); box-shadow:inset 0 0 0 2px var(--ac-bleu); font-size:15px; font-weight:800; display:flex; align-items:center; gap:6px; --a:#54C3C5; } #accueil .ac-ia svg { width:22px; height:22px; } body.gratuit #accueil .ac-h .ac-ia { padding-right:36px; } body.gratuit #accueil .ac-h .ac-ia::after { top:10px !important; }
+  #accueil .ac-s { flex:1 1 0; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; display:grid; gap:10px; }
+  #accueil .ac-t { position:relative; background:var(--f); color:var(--t); border-radius:16px; padding:10px 12px; min-width:0; overflow:hidden; text-align:left; } #accueil .ac-t:active { filter:brightness(.92); }
+  #accueil .ac-n { font-size:20px; font-weight:800; line-height:1.15; display:block; } #accueil .ac-d { font-size:15px; font-weight:700; line-height:1.25; display:block; } #accueil .esc .ac-d { justify-self:start; width:fit-content; background:#fff; color:#173C56; border-radius:8px; padding:3px 8px; } body.dk #accueil .esc .ac-d { background:#0A1620; color:#DCE7EC; }
+  #accueil .ac-c.alerte .ac-d, #accueil .ac-c.alerte .ac-v1, #accueil .ac-z.mer.alerte .duo > span:first-child > * { color:var(--ac-alerte); }
+  #accueil .esc.alerte { --f:#fff; --t:#A04A36; --a:#BC604B; } #accueil .esc.alerte .ac-d { background:#A04A36; color:#fff; } body.dk #accueil .esc.alerte { --f:#B3412F; --t:#fff; --a:#fff; }
+  #accueil .ac-v1 { white-space:nowrap; font-size:44px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:-.02em; } #accueil .ac-v1 small { font-size:19px; font-weight:800; letter-spacing:0; }
+  #accueil .ac-bas { display:flex; gap:10px; } #accueil .ac-mob { flex:1; min-height:62px; border-radius:16px; background:var(--ac-mob); color:var(--ac-mobt); font-size:20px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:10px; } #accueil .ac-mob svg { width:28px; height:28px; stroke-width:1.9; } #accueil .ac-ret { flex:0 0 38%; min-height:62px; border-radius:16px; background:#fff; color:#173C56; font-size:19px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:8px; } body.dk #accueil .ac-ret { background:#24506F; color:#fff; } #accueil .ac-ret svg { width:24px; height:24px; stroke-width:2.4; }
+  /* version « tableau de bord » */
+  #accueil .tb { grid-template-columns:1fr 1fr; grid-template-rows:minmax(168px,1.9fr) repeat(2,minmax(84px,1fr)) minmax(64px,auto); }
+  #accueil .ac-c { display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:4px; text-align:center; } #accueil .ac-c > .ac-n { align-self:flex-start; }
+  #accueil .rose { position:relative; flex:1 1 0; min-height:0; width:100%; display:flex; align-items:center; justify-content:center; } #accueil .rose svg { position:absolute; inset:0; width:100%; height:100%; } #accueil .rose .ac-v1 { position:relative; display:flex; flex-direction:column; align-items:center; } #accueil .rose .ac-v1 small { font-size:16px; line-height:1; }
+  #accueil .onde { position:absolute; left:0; right:0; bottom:0; width:100%; height:56%; } #accueil .ac-m { align-items:flex-start; justify-content:flex-start; text-align:left; } #accueil .ac-m > * { position:relative; } #accueil .ac-m > .onde { position:absolute; } #accueil .ac-m .ac-d { margin-top:auto; background:var(--f); border-radius:8px; padding:2px 7px; margin-left:-3px; }
+  #accueil .ac-g2 { display:flex; flex-direction:column; justify-content:space-between; gap:4px; } #accueil .ac-g2 > svg { position:absolute; right:10px; top:10px; width:44px; height:44px; } body.gratuit #accueil .ac-g2[data-k=routage]::after { top:auto; bottom:10px; right:10px; } #accueil .ac-d i { font-style:normal; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #accueil .ac-g2 .ac-d { max-width:100%; } #accueil .ac-g2 .ac-n { font-size:22px; }
+  #accueil .tir { grid-column:1 / -1; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; } #accueil .tir button { position:relative; border-radius:14px; background:var(--f); color:var(--t); padding:7px 2px; min-height:64px; font-size:14px; font-weight:800; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; } #accueil .tir svg { width:28px; height:28px; }
+  /* version « quatre zones » */
+  #accueil .zo { grid-template-rows:repeat(3,minmax(132px,1fr)) minmax(72px,auto); } #accueil .ac-z { display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; padding:14px 16px; border-radius:20px; } #accueil .ac-z > * { position:relative; } #accueil .ac-z .ac-n { font-size:24px; } #accueil .ac-z .ac-d { font-size:16px; } #accueil .ac-z .ac-v1 { font-size:46px; } #accueil .ac-z .sc { position:absolute; right:0; bottom:0; height:100%; width:auto; max-width:62%; overflow:visible; } #accueil .ac-z .onde { position:absolute; height:34%; } #accueil .ac-z.mer { justify-content:flex-start; gap:6px; } #accueil .ac-z.mer .ac-v1 { font-size:42px; } #accueil .ac-z .vane { position:absolute; right:16px; top:12px; width:74px; height:74px; }
+  #accueil .ac-z.moi { flex-direction:row; align-items:center; } #accueil .ac-z.moi svg { width:34px; height:34px; } #accueil .duo { display:flex; gap:22px; align-items:flex-end; } #accueil .duo > span { display:flex; flex-direction:column; } 
+  /* un thème ouvert : grandes tuiles, en bas, près du pouce */
+  #accueil .th { align-content:end; grid-template-columns:1fr 1fr; grid-auto-rows:minmax(92px,auto); } #accueil .th h2 { grid-column:1 / -1; margin:0; font-size:28px; font-weight:800; align-self:end; } #accueil .th .ac-t { display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:8px; min-height:92px; } #accueil .th .ac-t svg { width:38px; height:38px; } #accueil .th .ac-t .ac-n { font-size:19px; overflow-wrap:anywhere; } #accueil .th .ac-t.on::after { content:""; position:absolute; top:12px; right:12px; width:14px; height:14px; border-radius:50%; background:#1E9E62; border:2px solid #fff; } #accueil .th .ac-pro { background:none; color:var(--ac-txt); box-shadow:inset 0 0 0 2px var(--ac-txt); font-size:18px; font-weight:800; justify-content:center; }
+  @media (max-height:700px) and (max-width:699px) { #accueil { gap:8px; } #accueil .ac-s { gap:8px; } #accueil .tb { grid-template-rows:minmax(150px,1.9fr) repeat(2,minmax(74px,1fr)) minmax(58px,auto); } #accueil .tir button { min-height:58px; } #accueil .zo { grid-template-rows:repeat(3,minmax(112px,1fr)) minmax(60px,auto); } #accueil .ac-z { padding:10px 14px; } #accueil .ac-z .ac-v1, #accueil .ac-z.mer .ac-v1 { font-size:34px; } #accueil .ac-z .onde { height:24%; } #accueil .ac-z.mer { gap:3px; } #accueil .ac-mob, #accueil .ac-ret { min-height:56px; } #accueil .th { grid-auto-rows:minmax(76px,auto); } #accueil .th .ac-t { min-height:76px; } #accueil .th .ac-t svg { width:30px; height:30px; } }
+  @media (min-width:700px) { #accueil .tb { grid-template-columns:repeat(4,1fr); grid-template-rows:minmax(100px,190px) minmax(100px,190px) 72px; flex:0 1 auto; } #accueil .tb .ac-c { grid-row:1 / span 2; } #accueil .tb [data-k=anc] { grid-column:3; } #accueil .zo { grid-template-columns:repeat(3,1fr); grid-template-rows:minmax(170px,360px) 72px; flex:0 1 460px; } #accueil .zo .moi { grid-column:1 / -1; } #accueil .ac-z .sc { height:56%; max-width:100%; } #accueil .zo .vane { display:none; } #accueil .th { grid-template-columns:repeat(4,1fr); flex:0 1 auto; } }
+  @media (max-height:520px) and (orientation:landscape) { #accueil { gap:7px; } #accueil > * { max-width:none; } #accueil .ac-s { gap:7px; } #accueil .tb { flex:1 1 0; grid-template-rows:1fr 1fr 48px; } #accueil .tir button { min-height:48px; flex-direction:row; gap:8px; } #accueil .zo { flex:1 1 0; grid-template-rows:1fr 48px; } #accueil .ac-z.moi { padding:4px 14px; } #accueil .ac-z.moi svg { width:28px; height:28px; } #accueil .zo .vane { display:none; } #accueil .ac-mob, #accueil .ac-ret { min-height:48px; } #accueil .ac-z .vane { top:12px; width:56px; height:56px; } }
   header .brand { cursor:pointer; }
   /* pages d'information : plein écran, sans carte */
   .pg-b { display:none; } body.page header, body.page #tabs, body.page #bnav, body.page #sheetClose, body.page #sheetH .grab { display:none !important; }
@@ -7280,40 +7286,81 @@ const TUILES = [
   ["account", "Compte", D.personne, onglet("account")],
   ["more", "Réglages", D.reglages, onglet("more")]
 ];
-// thèmes de l'accueil : [couleur, titre, tuiles dans l'ordre]. Ce qui n'est rangé nulle part va dans le dernier
+// thèmes de l'accueil : [couleur, titre, dessin, tuiles dans l'ordre]. Ce qui n'est rangé nulle part va dans le dernier
 const THEMES = [
-  ["nav", "Naviguer", ["suivi", "carte", "routage", "nav", "carnet", "bord", "ais"]],
-  ["mer", "Météo et mer", ["meteo", "marees", "fonds"]],
-  ["esc", "Escales et pêche", ["navily", "anc", "fish"]],
-  ["moi", "Mon espace", ["bateau", "social", "data", "account", "more"]]
+  ["nav", "Naviguer", FLECHE, ["suivi", "carte", "routage", "nav", "carnet", "bord", "ais"]],
+  ["mer", "Météo", D.vent, ["meteo", "marees", "fonds"]],
+  ["esc", "Escales", D.ancre, ["navily", "anc", "fish"]],
+  ["moi", "Moi", D.personne, ["bateau", "social", "data", "account", "more"]]
 ];
+const TITRES = { mer:"Météo et mer", esc:"Escales et pêche", moi:"Mon espace" };
+const VERSION = lsGet("marwind_accueil", "tb");   // "tb" tableau de bord, "zo" quatre zones
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const box = document.createElement("div"); box.id = "accueil"; box.hidden = true; box.setAttribute("role", "region"); box.setAttribute("aria-label", "Accueil"); document.body.appendChild(box);
+let theme = "";   // thème ouvert, ou "" : première page
 
 function tuiles() {
   const connus = new Set(TUILES.map(t => t[0]).concat("ia", "dev")), L = TUILES.filter(t => t[0] === "suivi" ? typeof PROG !== "undefined" && PROG && PROG.P : t[0] !== "bateau" || (typeof RV !== "undefined" && RV));
   for (const t of Object.keys(ALLTABS)) if (!connus.has(t) || (t === "dev" && isDev())) L.push([t, ALLTABS[t][1], D[MWI.E[ALLTABS[t][0].replace("\uFE0F", "")]] || D.menu, onglet(t)]);
   return L;
 }
-const tuile = ([k, n, d, , on]) => `<button class="ac-t${on && on() ? " on" : ""}" data-k="${k}"${on && on() ? ` aria-label="${n}, en marche"` : ""}>${svg(d)}<span>${n}</span></button>`;
-function themes(u) {
-  const T = tuiles(), ranges = new Set(THEMES.flatMap(t => t[2]));
-  return THEMES.map(([c, titre, cles], i) => {
-    const L = cles.map(k => T.find(t => t[0] === k)).filter(Boolean); if (i === THEMES.length - 1) L.push(...T.filter(t => !ranges.has(t[0])));
-    return `<section class="ac-th ${c}" style="--rg:${Math.ceil(L.length / 3)}" aria-label="${titre}"><h2>${titre}</h2><div class="ac-l">${L.map(t => tuile(t[0] === "account" && !u ? [t[0], "Connexion", ...t.slice(2)] : t)).join("")}${i === THEMES.length - 1 && window.PRO ? PRO.tuile(L.length) : ""}</div></section>`;
-  }).join("");
+const tuile = ([k, n, d, , on], c) => `<button class="ac-t ${c}${on && on() ? " on" : ""}" data-k="${k}"${on && on() ? ` aria-label="${n}, en marche"` : ""}>${svg(d)}<span class="ac-n">${n}</span></button>`;
+
+// ---------- chiffres en direct : les mêmes sources que le bandeau de la carte. Rien n'est inventé : sans donnée, un tiret ou une phrase ----------
+const fr = (v, n = 1) => v.toFixed(n).replace(".", ",");
+function vent() {
+  const M = window.INSTR ? INSTR.vent() : null; if (M) return { v:Math.round(M.v), d:M.d, r:Math.round(M.raf), bord:true };
+  const W = HUD.met; if (!W || !W.wind) return null; const i = nowIdx(W); return W.wind[i] == null ? null : { v:Math.round(W.wind[i]), d:W.dir[i], r:Math.round(W.gust[i]) };
+}
+function maree() {
+  const T = HUD.tide; if (!T || !T.vals) return null; const t = Date.now(), H = T.times.map(x => new Date(x).getTime()), h = ms => { let i = H.findIndex(x => x > ms); if (i < 1) i = 1; const f = Math.max(0, Math.min(1, (ms - H[i - 1]) / (H[i] - H[i - 1]))); return T.vals[i - 1] + (T.vals[i] - T.vals[i - 1]) * f; };
+  const nx = (T.ex || []).find(e => e.ms > t); return { v:h(t), up:nx ? nx.type === "haute" : h(t + 6e5) > h(t), nx, h, t };
+}
+function onde(M) {   // marée des 12 prochaines heures (et des 3 passées), le point est maintenant
+  const A = M.t - 3 * 36e5, P = []; for (let k = 0; k <= 60; k++) P.push(M.h(A + k * 9e5)); const a = Math.min(...P), z = Math.max(...P, a + .8), y = v => 62 - (v - a) / (z - a) * 50, L = P.map((v, k) => `${k * 5},${y(v).toFixed(1)}`).join(" L");
+  return `<svg class="onde" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${L} L300,100 L0,100Z" style="fill:var(--ac-eau);stroke:none"/><path d="M60,${y(M.v).toFixed(1)}V100" style="stroke:var(--t);stroke-width:2;stroke-dasharray:4 5;vector-effect:non-scaling-stroke"/><path d="M60,${y(M.v).toFixed(1)}h.01" style="stroke:var(--t);stroke-width:15;vector-effect:non-scaling-stroke"/></svg>`;
+}
+const bateauDir = () => { const G = HUD.gps; if (!G || Date.now() - G.t > 12e4) return null; const v = G.sog != null && !isNaN(G.sog) ? G.sog * 1.94384 : 0; return { v, cap:v > .5 && G.cog != null && !isNaN(G.cog) ? String(Math.round(G.cog) % 360).padStart(3, "0") + "°" : "" }; };
+let PP = { k:"", r:null }; function portProche() {   // seulement avec le GPS : sinon on ne sait pas où est le bateau
+  const G = HUD.gps; if (!G) return null; const k = G.lat.toFixed(2) + G.lon.toFixed(2); if (PP.k === k) return PP.r; let b = null; for (const s of SPOTS) if (s.kind === "port") { const d = distNM([G.lat, G.lon], [s.lat, s.lon]); if (!b || d < b.d) b = { n:s.name, d }; } PP = { k, r:b && b.d < 60 ? b : null }; return PP.r;
+}
+const D2 = v => String(v).padStart(2, "0"), hh = ms => { const d = new Date(ms); return D2(d.getHours()) + ":" + D2(d.getMinutes()); };
+const pm = M => M.nx ? (M.nx.type === "haute" ? "Pleine mer " : "Basse mer ") + hh(M.nx.ms) : "";
+const VIF = {   // chaque case se redessine seule, le bouton reste en place sous le doigt
+  vent() { const V = vent(); if (!V) return `<span class="ac-n">Vent</span><span class="ac-v1">—</span><span class="ac-d">Prévision en attente</span>`;
+    let g = ""; for (let k = 0; k < 36; k++) g += `<path d="M50 ${k % 9 ? 6 : 4}V${k % 9 ? 9 : 12}" transform="rotate(${k * 10} 50 50)"/>`;
+    return `<span class="ac-n">Vent ${dir8(V.d)}</span><span class="rose"><svg viewBox="0 0 100 100" aria-hidden="true"><g style="stroke-width:1.6;opacity:.45">${g}</g><path d="M50 27L39 3Q50 9 61 3Z" transform="rotate(${Math.round(V.d)} 50 50)" style="fill:var(--ac-eau);stroke:var(--t);stroke-width:2"/></svg><span class="ac-v1">${V.v}<small>nds</small></span></span><span class="ac-d">${V.bord ? "Mesuré, r" : "R"}afales ${V.r}</span>`; },
+  maree() { const M = maree(); return M ? `${onde(M)}<span class="ac-n">Marée</span><span class="ac-v1">${fr(M.v)}<small> m ${M.up ? "↗" : "↘"}</small></span><span class="ac-d">${pm(M)}</span>` : `<span class="ac-n">Marée</span><span class="ac-v1">—</span><span class="ac-d">Pas de station proche</span>`; },
+  carte() { const B = bateauDir(); return `<span class="ac-n">Carte</span><span class="ac-d">${B ? `${fr(B.v)} nds${B.cap ? ", cap " + B.cap : ""}` : "Voir ma position"}</span>`; },
+  routage() { const N = routePts() ? hudNext() : null, B = bateauDir(); return `<span class="ac-n">Route</span><span class="ac-d">${N && N.rest != null ? `Reste ${fr(N.rest)} milles${B && B.v > .5 ? "<br>Arrivée " + hh(Date.now() + N.rest / B.v * 36e5) : ""}` : N ? "Route prête" : "Tracer une route"}</span>`; },
+  anc() { const d = ANC.pt ? ancDist() : null; return `<span class="ac-n">Ancre</span><span class="ac-d">${ANC.alarm === "out" ? "L'ancre chasse !" : !ANC.pt ? "Alarme éteinte" : !ANC.on ? "En pause" : d == null ? "En veille" : `${Math.round(d)} m sur ${ANC.r}`}</span>`; },
+  navily() { const p = portProche(); return `<span class="ac-n">Ports</span><span class="ac-d">${p ? `À ${fr(p.d)} milles<i>${esc(p.n)}</i>` : "Trouver un abri"}</span>`; },
+  // quatre zones
+  znav() { const B = bateauDir(), N = routePts() ? hudNext() : null; return `<svg class="sc" viewBox="0 0 200 150" aria-hidden="true"><path d="M44 58C58 40 66 84 82 86S104 98 116 104" style="stroke-width:4;stroke-dasharray:3 11"/><circle cx="38" cy="66" r="6" style="stroke-width:4"/><path d="M122 112h64l-11 20h-43z" style="fill:var(--t);stroke:none"/><path d="M152 106V22C172 48 180 78 182 104Z" style="fill:var(--a);stroke:none"/><path d="M146 104V42C134 62 127 84 124 104Z" style="fill:var(--a);stroke:none"/><path d="M100 142q9-7 18 0t18 0 18 0 18 0 18 0 18 0" style="stroke-width:4"/></svg><span class="ac-n">Naviguer</span>${B ? `<span class="ac-v1">${fr(B.v)}<small> nds</small></span>` : ""}<span class="ac-d">${N && N.rest != null ? `Reste ${fr(N.rest)} milles` : B ? (B.cap ? "Cap " + B.cap : "À l'arrêt") : "Carte et route"}</span>`; },
+  zmer() { const V = vent(), M = maree(); return `${M ? onde(M) : ""}${V ? `<svg class="vane" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" style="stroke-width:4;opacity:.3"/><path d="M50 88L24 18Q50 34 76 18Z" transform="rotate(${Math.round(V.d)} 50 50)" style="fill:var(--ac-eau);stroke:var(--t);stroke-width:4"/></svg>` : ""}<span class="ac-n">Météo et mer</span><span class="duo"><span><span class="ac-v1">${V ? V.v : "—"}<small> nds</small></span><span class="ac-d">${V ? `${dir8(V.d)}, raf. ${V.r}` : "Vent"}</span></span><span><span class="ac-v1">${M ? fr(M.v) : "—"}<small> m ${M ? (M.up ? "↗" : "↘") : ""}</small></span><span class="ac-d">${M ? pm(M).replace("Pleine mer", "Pleine").replace("Basse mer", "Basse") : "Marée"}</span></span></span>`; },
+  zesc() { const p = portProche(), d = ANC.pt ? ancDist() : null; return `<svg class="sc" viewBox="0 0 200 150" aria-hidden="true"><path d="M-600 128h820v30H-600z" style="fill:var(--ac-eau);stroke:none"/><path d="M142 128l7-78h24l7 78z" style="fill:var(--a);stroke:none"/><path d="M147 74h28l2 19h-32z" style="fill:#173C56;stroke:none"/><path d="M150 32h22v18h-22z" style="fill:#173C56;stroke:none"/><path d="M146 32l15-14 15 14z" style="fill:var(--a);stroke:none"/><path d="M142 40L96 26v30zM180 40l20-7v18z" style="fill:#fff;stroke:none;opacity:.35"/><path d="M40 120h56l-9 15H49z" style="fill:var(--a);stroke:none"/><path d="M68 118V72" style="stroke:var(--a);stroke-width:4"/></svg><span class="ac-n">Escales</span>${ANC.on && d != null ? `<span class="ac-v1">${Math.round(d)}<small> m</small></span><span class="ac-d">${ANC.alarm === "out" ? "L'ancre chasse !" : "Ancre, rayon " + ANC.r + " m"}</span>` : p ? `<span class="ac-v1">${fr(p.d)}<small> milles</small></span><span class="ac-d">${esc(p.n)}</span>` : `<span class="ac-d">Ports, ancre, pêche</span>`}`; }
+};
+const vif = (k, cle, cls) => `<button class="ac-t ${cls}" ${cle} data-vif="${k}">${VIF[k]()}</button>`;
+function vivre() {
+  if (box.hidden) return; heure();
+  for (const b of box.querySelectorAll("[data-vif]")) { const k = b.dataset.vif, h = VIF[k]() + (b.dataset.ico || ""); if (b._h !== h) { b._h = h; b.innerHTML = h; } const V = k === "vent" || k === "zmer" ? vent() : null; b.classList.toggle("alerte", !!V && V.r >= 25 || (k === "anc" || k === "zesc") && ANC.alarm === "out"); }
 }
 function dessine() {
-  const u = authUser(), logo = document.querySelector("header .brand svg"), sortie = !!window.SORTIE;
-  box.innerHTML = `<div class="ac-h">${logo ? logo.outerHTML.replace(/fill="(#\w+)"/g, (m, c) => `style="fill:var(--ac-l${{ "#173C56":1, "#fff":2, "#54C3C5":3, "#BC604B":4 }[c]},${c})"`) : ""}<b>MARWIND</b>${window.PRO ? PRO.etiquette() : ""}<time></time></div><div class="ac-s"><div class="ac-i"></div>
-    <div class="ac-g"><div class="ac-th ia"><div class="ac-l">${sortie ? `<button class="ac-t ac-ia" data-k="sortie">${svg(D.ia)}<span>Demande IA<small>Décrivez votre sortie en une phrase</small></span></button>` : ""}<button class="ac-t" data-k="ia">${svg(D.question)}<span>Assistant</span></button></div></div>${themes(u)}</div></div>
-    <button class="ac-mob" data-k="mob">${svg(D.bouee)}${MOB.pt ? "Voir l'homme à la mer" : "Homme à la mer"}</button>`;
-  heure(); bandeau();
+  const u = authUser(), logo = document.querySelector("header .brand svg"), T = tuiles(), ico = d => `data-ico='${svg(d)}'`;
+  const bas = `<div class="ac-bas">${theme ? `<button class="ac-ret" data-retour>${svg('<path d="M15 5l-7 7 7 7"/>')}Retour</button>` : ""}<button class="ac-mob" data-k="mob">${svg(D.bouee)}${MOB.pt ? "Voir l'homme à la mer" : "Homme à la mer"}</button></div>`;
+  let c = "";
+  if (theme) {
+    const i = THEMES.findIndex(t => t[0] === theme), t = THEMES[i], ranges = new Set(THEMES.flatMap(x => x[3])), L = t[3].map(k => T.find(x => x[0] === k)).filter(Boolean); if (i === THEMES.length - 1) L.push(...T.filter(x => !ranges.has(x[0])));
+    if (theme === "nav" && window.SORTIE) L.push(["sortie", "Demande IA", D.ia]); if (theme === "moi") L.unshift(["ia", "Assistant", D.question]);
+    c = `<div class="ac-s th"><h2>${TITRES[theme] || t[1]}</h2>${L.map(x => tuile(x[0] === "account" && !u ? [x[0], "Connexion", ...x.slice(2)] : x, theme)).join("")}${theme === "moi" && window.PRO ? PRO.tuile(2) : ""}</div>`;
+  } else if (VERSION === "zo") c = `<div class="ac-s zo">${vif("znav", 'data-t="nav"', "ac-z nav")}${vif("zmer", 'data-t="mer"', "ac-z mer")}${vif("zesc", 'data-t="esc"', "ac-z esc")}<button class="ac-t ac-z moi" data-t="moi"><span class="ac-n">Mon espace</span>${svg(D.personne)}</button></div>`;
+  else c = `<div class="ac-s tb">${vif("vent", 'data-k="meteo"', "ac-c mer")}${vif("maree", 'data-k="marees"', "ac-c ac-m mer")}${vif("carte", 'data-k="carte" ' + ico(D.carte), "ac-g2 nav")}${vif("routage", 'data-k="routage" ' + ico(D.trace), "ac-g2 nav")}${vif("anc", 'data-k="anc" ' + ico(D.cercle), "ac-g2 esc")}${vif("navily", 'data-k="navily" ' + ico(D.ancre), "ac-g2 esc")}<div class="tir">${THEMES.map(t => `<button class="${t[0]}" data-t="${t[0]}" aria-label="${TITRES[t[0]] || t[1]} : toutes les fonctions">${svg(t[2])}${t[1]}</button>`).join("")}</div></div>`;
+  box.innerHTML = `<div class="ac-h">${logo ? logo.outerHTML.replace(/fill="(#\w+)"/g, (m, c) => `style="fill:var(--ac-l${{ "#173C56":1, "#fff":2, "#54C3C5":3, "#BC604B":4 }[c]},${c})"`) : ""}<b>MARWIND</b>${window.SORTIE ? `<button class="ac-ia" data-k="sortie" aria-label="Demande IA : décrivez votre sortie en une phrase">${svg(D.ia)}IA</button>` : ""}<time></time></div>${c}${bas}`;
+  vivre();
 }
 const heure = () => { const t = box.querySelector("time"); if (t) t.textContent = new Date().toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }); };
-const bandeau = () => { const z = box.querySelector(".ac-i"), h = document.getElementById("hud"); if (z && h) z.innerHTML = h.hidden ? "" : h.innerHTML; };   // mêmes chiffres que le bandeau de la carte
-new MutationObserver(() => { if (!box.hidden) bandeau(); }).observe(document.getElementById("hud"), { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:["hidden"] });
-setInterval(() => { if (!box.hidden) heure(); }, 5000);
+new MutationObserver(() => vivre()).observe(document.getElementById("hud"), { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:["hidden"] });
+setInterval(vivre, 5000);
 
 function page() {   // page entière dès qu'un onglet sans carte est ouvert
   const on = PAGES.has(TAB) && !left.classList.contains("hidden"); if (!on && document.body.classList.contains("page")) mvSync(); document.body.classList.toggle("page", on);
@@ -7329,11 +7376,11 @@ const retour = document.createElement("button"); retour.id = "acRetour"; retour.
 function ouvrir() {
   if (window.SORTIE) SORTIE.lache();
   if (window.SORTIE && SORTIE.S.ouvert) SORTIE.fermer(); qaOpen(false); METEO.pick = false; if (MV.open) MV.open(false); sheetSet("closed");
-  dessine(); box.hidden = false; document.getElementById("app").inert = true;
+  theme = ""; dessine(); box.hidden = false; vivre(); document.getElementById("app").inert = true;
 }
 function fermer() { box.hidden = true; document.getElementById("app").inert = false; setTimeout(() => { if (map) map.invalidateSize(); }, 60); }
 box.addEventListener("click", e => {
-  const h = e.target.closest("[data-h]"); if (h) { const k = h.dataset.h, o = document.querySelector(`#hud [data-h="${k}"]`); fermer(); if (o) o.click(); return; }
+  const h = e.target.closest("[data-t],[data-retour]"); if (h) { theme = h.dataset.t || ""; dessine(); return; }
   const b = e.target.closest("[data-k]"); if (!b) return; const k = b.dataset.k;
   if (k === "bateau") return RV.ouvrir(); if (k === "carnet") return RV.carnet.ouvrir();   // s'ouvrent par-dessus l'accueil
   fermer();
