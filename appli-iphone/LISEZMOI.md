@@ -4,11 +4,6 @@ Même `index.html` que le site, emballé avec Capacitor, plus le module
 `@capacitor-community/background-geolocation` : la trace GPS continue écran verrouillé.
 Le module `@capacitor/local-notifications` fait sonner le rappel de départ, même appli fermée.
 
-Le module `BoatWifi`, écrit pour Marwind (`ios/App/App/BoatWifiPlugin.swift`), reçoit l'AIS de l'appareil du bord par le
-Wi-Fi du bateau, en TCP ou en UDP. Beaucoup d'appareils envoient leur UDP « à tous » (broadcast) : iOS ne le livre qu'aux
-applis ayant l'autorisation `com.apple.developer.networking.multicast`, à demander à Apple avec un compte payant.
-Sans elle, choisir TCP. Essai sans appareil : page Bateaux > « Voir un essai ».
-
 Sur le Mac (Xcode installé, Node.js 24+) :
 
 ```
