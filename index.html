@@ -195,6 +195,10 @@
   #drawer.pf .body>.btn{margin:0 0 10px} .pfl{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--mist);font-size:15px;color:var(--navy)} .pfl b{text-align:right;overflow-wrap:anywhere} .pfl .link{font-size:15px}
   .pfe{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:15px;color:var(--navy)} .pfd{display:flex;gap:3px;margin-top:10px} .pfd div{flex:1;min-width:0;border-radius:7px;padding:6px 0;text-align:center} .pfd b,.pfd small{display:block;font-size:12px;white-space:nowrap}
   body.dk .pfx,body.dk .pfe,body.dk .pfl,body.dk .pta{color:#DCE7EC} body.dk .pfl,body.dk .pta{border-color:#2A4659} body.dk .pfs,body.dk .pta small{color:#9DB2BF}
+  .plv{display:block;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;background:#DCEFF3;cursor:pointer;margin-top:8px} .plv svg{display:block;width:100%;height:auto} .plv path{fill:none;stroke:#2A9A9D;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round} .plv .g1{stroke:#8C6A2B} .plv .g2{stroke:#6E8794;stroke-width:2.4} .plv .f{fill:rgba(110,135,148,.25)} .plv .pl{fill:#BC604B} .plv text{fill:#fff;font:700 11px Inter,system-ui,sans-serif}
+  #planG{position:fixed;inset:0;z-index:4800;display:flex;flex-direction:column;background:#173C56} .plt{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;color:#fff} .plt b{flex:1;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .plt button{min-width:48px;height:48px;padding:0 14px;border-radius:12px;border:0;background:#24506F;color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer} .plt button[aria-pressed=true]{background:#54C3C5;color:#0F2C41}
+  #planM{flex:1;min-height:0;background:#2C5A73} .pln{background:none;border:0} .pln span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;border-radius:6px;padding:2px 6px;font:700 13px/1.3 Inter,system-ui,sans-serif} .pln.po span{background:#173C56;color:#fff;box-shadow:0 0 0 1.5px #fff} .pln.nu span{background:#fff;color:#8A3B28;padding:0 4px;font-size:11px}
+  #planM .leaflet-control-container .leaflet-bottom{bottom:env(safe-area-inset-bottom)} #planM .leaflet-control-zoom a{width:48px;height:48px;line-height:48px}
   @media (max-width:799px){#drawer.pf{max-height:none;height:calc(100% - 6px)}}
   .wgn{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--navy)} body.dk .wgn{color:#DCE7EC} body.dk .wgp button{background:#24506F;color:#fff} body.dk .wgp button[aria-pressed=true]{background:#54C3C5;color:#0F2C41}
   #bordEssai{position:fixed;left:50%;top:calc(116px + env(safe-area-inset-top));transform:translateX(-50%);z-index:4500;background:#BC604B;color:#fff;border:0;border-radius:16px;padding:8px 14px;font:700 13px Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35)}
@@ -6078,6 +6082,56 @@ function portTideHtml(s) {
     </div>`;
 }
 function pfFermer() { SEL = null; renderDrawer(); renderPanel(); }
+// ================== PLAN DU PORT (pontons et places OpenStreetMap, photo aérienne IGN) ==================
+const PLANP = { c:{}, m:null };   // plans/<port>.json : { p:[[genre, nom, [lat,lon,…]]], b:[[lat,lon,nom]] } — genre 0 ponton flottant, 1 jetée ou ponton fixe, 2 digue ou quai (2 fermé si surface)
+async function planLit(id) {
+  if (PLANP.c[id]) return PLANP.c[id];
+  const r = await fetch(PF_IMG + "plans/" + id + ".json"); if (r.status === 404) return PLANP.c[id] = { p:[], b:[] }; if (!r.ok) throw 0;
+  const j = await r.json(); j.p.forEach(e => { const c = []; for (let i = 0; i < e[2].length; i += 2) c.push([e[2][i] / 1e6, e[2][i + 1] / 1e6]); e[2] = c; }); return PLANP.c[id] = j;
+}
+const planCadre = D => {   // cadre serré : on écarte les 3 % de points les plus éloignés
+  const f = D.p.filter(e => e[0] === 0), P = D.p.filter(e => e[0] < 2), L = (f.length > 5 ? f : P.length ? P : D.p).flatMap(e => e[2]).concat(D.b); if (!L.length) return null;
+  const q = (i, p) => { const v = L.map(c => c[i]).sort((x, y) => x - y), n = v.length; return n < 40 ? v[p ? n - 1 : 0] : v[Math.round((n - 1) * (p ? .97 : .03))]; };
+  return [q(0, 0), q(1, 0), q(0, 1), q(1, 1)];
+};
+const planNoms = D => { const v = new Map(); D.p.forEach(e => { if (e[1] && !v.has(e[1])) { const c = e[2], a = c[0], z = c[c.length - 1]; v.set(e[1], [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2]); } }); return [...v]; };
+function planSvg(D) {
+  const q = planCadre(D), W = 340, H = 220, M = 16, k = Math.cos(q[0] * Math.PI / 180), dx = Math.max((q[3] - q[1]) * k, 4e-4), dy = Math.max(q[2] - q[0], 3e-4), e = Math.min((W - 2 * M) / dx, (H - 2 * M) / dy);
+  const X = o => (W / 2 + (o - (q[1] + q[3]) / 2) * k * e).toFixed(1), Y = a => (H / 2 - (a - (q[0] + q[2]) / 2) * e).toFixed(1), pris = [];
+  const noms = planNoms(D).map(([n, c]) => { const x = +X(c[1]), y = +Y(c[0]), l = 9 + n.length * 7; if (n.length > 4 || x < 8 || x > W - 8 || y < 8 || y > H - 8 || pris.some(p => Math.abs(p[0] - x) < (p[2] + l) / 2 && Math.abs(p[1] - y) < 16)) return ""; pris.push([x, y, l]); return `<rect x="${x - l / 2}" y="${y - 8}" width="${l}" height="16" rx="5" fill="#173C56"/><text x="${x}" y="${y + 4}" text-anchor="middle">${esc(n)}</text>`; }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Plan des pontons">${D.p.map(e => { const a = e[2], z = a[a.length - 1], f = a.length > 3 && a[0][0] === z[0] && a[0][1] === z[1]; return `<path d="M${a.map(c => X(c[1]) + " " + Y(c[0])).join("L")}" class="g${e[0]}${f ? " f" : ""}"/>`; }).join("")}${D.b.map(b => `<circle cx="${X(b[1])}" cy="${Y(b[0])}" r="1.8" class="pl"/>`).join("")}${noms}</svg>`;
+}
+async function planPose(s) {
+  const pose = h => { const z = $("#pfPlan"); if (z && SEL === s.id) z.innerHTML = `<h3>Plan du port</h3>` + h; }, i = pfInfo(s), site = i.w ? `<a class="link" href="${esc(i.w)}" target="_blank" rel="noopener noreferrer">Voir le site du port</a>` : "";
+  let D; try { D = await planLit(s.id); } catch (e) { pose(`<p class="pfx">Plan indisponible sans internet.</p><button class="btn" onclick="planPose(SPOTS.find(x=>x.id===SEL))">Réessayer</button>`); return; }
+  if (!D.p.length && !D.b.length) { pose(`<p class="pfx">Pas de plan des pontons pour ce port.</p><button class="btn" onclick="planOuvre('${s.id}')">Voir la photo aérienne</button>${site}`); return; }
+  const n = planNoms(D).length, num = D.b.filter(b => b[2]).length;
+  pose(`<button class="plv" onclick="planOuvre('${s.id}')" aria-label="Agrandir le plan">${planSvg(D)}</button>
+    <p class="pfx">${num ? `<b>${num} places numérotées</b> sur ce plan.` : D.b.length ? `${D.b.length} places repérées, sans leur numéro.` : !D.p.some(e => e[0] < 2) ? "Digues et quais seulement : aucun ponton n'est dessiné pour ce port." : (D.k ? "Pontons et catways : les places se voient une par une" + (n ? ", avec le nom des pontons" : "") : n ? "Pontons avec leur nom" : "Pontons sans leur nom") + ". Les numéros de place ne sont pas connus."}</p>
+    <button class="btn" onclick="planOuvre('${s.id}')">Agrandir le plan</button>
+    <p class="pfs">Plan © les contributeurs OpenStreetMap, peut être incomplet. Ne remplace pas les cartes marines ni les consignes du port.</p>`);
+}
+function planOuvre(id) {
+  const s = SPOTS.find(x => x.id === id); if (!s) return; planFerme();
+  const D = PLANP.c[id] || { p:[], b:[] }, o = document.createElement("div"); o.id = "planG"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Plan du port " + s.name);
+  o.innerHTML = `<div class="plt"><b>${esc(s.name)}</b><button type="button" id="planPh" aria-pressed="true">Photo</button><button type="button" id="planX" aria-label="Fermer">✕</button></div><div id="planM"></div>`; document.body.appendChild(o);
+  const m = PLANP.m = L.map("planM", { zoomControl:false, maxZoom:21, minZoom:14 }), q = planCadre(D), R = L.canvas({ padding:.5 }), ph = L.tileLayer(TILEDEF.orthoign.url, { maxZoom:21, maxNativeZoom:18, attribution:"Photo © IGN" });
+  L.control.zoom({ position:"bottomright", zoomInTitle:"Agrandir", zoomOutTitle:"Réduire" }).addTo(m); m.attributionControl.setPrefix(false);
+  q ? m.fitBounds([[q[0], q[1]], [q[2], q[3]]], { padding:[24, 24], maxZoom:19 }) : m.setView([s.lat, s.lon], 17);
+  ph.addTo(m); const C = ["#54C3C5", "#F4C95D", "#C9D6D8"];
+  D.p.forEach(e => { const a = e[2], z = a[a.length - 1], f = a.length > 3 && a[0][0] === z[0] && a[0][1] === z[1], st = { renderer:R, color:C[e[0]], weight:e[0] === 0 ? 3 : 2, opacity:.95, fillOpacity:.3, interactive:false }; (f ? L.polygon : L.polyline)(a, st).addTo(m); });
+  m.attributionControl.addAttribution("Pontons © les contributeurs OpenStreetMap");
+  const T = L.layerGroup().addTo(m), P = L.layerGroup().addTo(m), mot = (c, t, k) => L.marker(c, { interactive:false, keyboard:false, icon:L.divIcon({ className:"pln " + k, html:`<span>${esc(t)}</span>`, iconSize:[0, 0] }) });
+  const noms = planNoms(D).sort((x, y) => x[0].length - y[0].length), pose = () => { T.clearLayers(); const pris = []; noms.forEach(([n, c]) => { const p = m.latLngToContainerPoint(c), l = 16 + n.length * 8; if (pris.some(q => Math.abs(q[0] - p.x) < (q[2] + l) / 2 && Math.abs(q[1] - p.y) < 23)) return; pris.push([p.x, p.y, l]); mot(c, n, "po").addTo(T); }); };
+  m.on("zoomend resize", pose); pose();
+  const places = () => { P.clearLayers(); const z = m.getZoom(), B = m.getBounds().pad(.1); D.b.forEach(b => { if (!B.contains([b[0], b[1]])) return; b[2] && z >= 18.5 ? mot([b[0], b[1]], b[2], "nu").addTo(P) : L.circleMarker([b[0], b[1]], { renderer:R, radius:z < 17 ? 1.5 : 3.5, color:"#fff", weight:1, fillColor:"#BC604B", fillOpacity:1, interactive:false }).addTo(P); }); };
+  if (D.b.length) { m.on("moveend zoomend", places); places(); }
+  $("#planX").onclick = planFerme; $("#planPh").onclick = e => { const on = m.hasLayer(ph); on ? m.removeLayer(ph) : ph.addTo(m); e.currentTarget.setAttribute("aria-pressed", String(!on)); };
+  setTimeout(() => m === PLANP.m && m.invalidateSize(), 60);
+}
+function planFerme() { if (PLANP.m) { PLANP.m.remove(); PLANP.m = null; } const o = document.getElementById("planG"); if (o) o.remove(); }
+document.addEventListener("keydown", e => { if (e.key === "Escape") planFerme(); });
+
 function renderDrawer() {
   const d = $("#drawer");
   if (!SEL) { d.classList.remove("open", "pf"); d.innerHTML = ""; return; }
@@ -6102,6 +6156,7 @@ function renderDrawer() {
       ${port ? `<div class="card"><h3>Places disponibles</h3>
         ${ligne("Places au total", i.c ? String(i.c).replace(/(\d)(?=\d{3}$)/, "$1 ") : "")}
         <p class="pfx">${i.n ? esc(i.n) + " " : ""}Ce port ne donne pas ses places libres en direct à l'appli. ${i.t || i.v ? `Demandez à la capitainerie${i.v ? " sur VHF canal " + i.v : ""}${i.t ? (i.v ? " ou" : "") + " au " + pfTel(i.t) : ""}.` : "Demandez à la capitainerie avant d'arriver."}</p></div>
+      <div class="card" id="pfPlan"><h3>Plan du port</h3></div>
       <div class="card"><h3>Prix d'une nuit</h3>
         ${i.x ? ligne("Bateau de 10 m, été", pfEur(i.x[0])) + ligne("Bateau de 10 m, hiver", pfEur(i.x[1])) + `<p class="pfs">Tarif ${i.x[2]} relevé sur la grille du port. Taxe de séjour et multicoque en plus.</p>` : `<p class="pfx">${i.p ? "Les prix dépendent de la longueur du bateau et de la saison." : "Tarif non trouvé : demandez-le au port."}</p>`}
         ${i.p ? ext(i.p, "Voir les tarifs du port") : ""}</div>
@@ -6120,7 +6175,7 @@ function renderDrawer() {
         <button class="btn" onclick="submitReview('${s.id}')">Enregistrer mon avis</button></div>
       <p class="pfs">Contacts et tarifs relevés en décembre 2026, à confirmer auprès du port. Données : sites des ports, Overture Maps, © les contributeurs OpenStreetMap.</p>
     </div>`;
-  d.scrollTop = 0; pfAbri(s);
+  d.scrollTop = 0; pfAbri(s); if (port && !s.osm) planPose(s);
 }
 async function pfAbri(s) {
   const pose = h => { const z = $("#pfAbri"); if (z && SEL === s.id) z.innerHTML = `<h3>État de l'abri</h3>` + h; };
