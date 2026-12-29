@@ -2,6 +2,7 @@
 
 Même `index.html` que le site, emballé avec Capacitor, plus le module
 `@capacitor-community/background-geolocation` : la trace GPS continue écran verrouillé.
+Le module `@capacitor/local-notifications` fait sonner le rappel de départ, même appli fermée.
 
 Sur le Mac (Xcode installé, Node.js 24+) :
 
