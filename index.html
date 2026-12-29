@@ -197,6 +197,7 @@
   body.dk .pfx,body.dk .pfe,body.dk .pfl,body.dk .pta{color:#DCE7EC} body.dk .pfl,body.dk .pta{border-color:#2A4659} body.dk .pfs,body.dk .pta small{color:#9DB2BF}
   @media (max-width:799px){#drawer.pf{max-height:none;height:calc(100% - 6px)}}
   .wgn{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--navy)} body.dk .wgn{color:#DCE7EC} body.dk .wgp button{background:#24506F;color:#fff} body.dk .wgp button[aria-pressed=true]{background:#54C3C5;color:#0F2C41}
+  #bordEssai{position:fixed;left:50%;top:calc(116px + env(safe-area-inset-top));transform:translateX(-50%);z-index:4500;background:#BC604B;color:#fff;border:0;border-radius:16px;padding:8px 14px;font:700 13px Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35)}
   .aisI{background:none;border:none} .aisI svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
   .wvparts{position:absolute;left:0;top:0;z-index:450;pointer-events:none}.windview .leaflet-tile-pane{filter:brightness(.55) saturate(.35)}.windview .leaflet-land-pane{filter:brightness(0);opacity:.38}.wvlegend{background:rgba(255,255,255,.95);color:var(--navy);font-size:10px;padding:6px 8px;border-radius:10px;width:230px;margin-left:56px!important;box-shadow:0 3px 12px rgba(23,60,86,.2)}.wvlegend button{background:var(--mist);color:var(--navy);border:none;border-radius:4px;cursor:pointer;padding:1px 6px}
   .curbtn{width:34px;height:34px;border-radius:6px;border:2px solid rgba(0,0,0,.2);background:#fff;color:#8AA0AE;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}.curbtn.on{background:#173C56;color:#fff}.curarrow{background:none;border:none}
@@ -2183,7 +2184,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.29k";
+const APP_VERSION = "2026.12.29l";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -2392,12 +2393,13 @@ let DEVOK = false;
 const AIS = { on:false, filt:"all", boats:new Map(), ws:null, rt:null, err:"", layer:null, n:0 };
 const AIS_T = { all:["Tous", "#e2e8f0"], cargo:["Cargos", "#f59e0b"], tank:["Tankers", "#ef4444"], pax:["Passagers", "#a78bfa"], fish:["Pêche", "#34d399"], leis:["Plaisance", "#38bdf8"], other:["Autres", "#94a3b8"] };
 function aisCls(t) { t = +t || 0; if (t === 30) return "fish"; if (t === 36 || t === 37) return "leis"; if (t >= 60 && t < 70) return "pax"; if (t >= 70 && t < 80) return "cargo"; if (t >= 80 && t < 90) return "tank"; return "other"; }
+const aisSos = id => /^97[024]\d{6}$/.test(id);   // balises de détresse : radeau (970), homme à la mer (972), EPIRB (974) ; jamais masquées par le filtre
 let AVN = 0, AVT = 0;
 function avReveal() { const n = Date.now(); AVN = n - AVT < 1500 ? AVN + 1 : 1; AVT = n; if (AVN >= 5) { AVN = 0; AUTH.reveal = true; accountUi(); } }
 function aisLoad() { try { const o = JSON.parse(localStorage.getItem("marwind_ais") || "{}"); AIS.on = !!o.on; AIS.filt = AIS_T[o.filt] ? o.filt : "all"; } catch (e) {} }
 function aisSave() { try { localStorage.setItem("marwind_ais", JSON.stringify({ on:AIS.on, filt:AIS.filt })); } catch (e) {} }
 function aisBox() { const b = map.getBounds().pad(.15); return { s:b.getSouth(), w:b.getWest(), n:b.getNorth(), e:b.getEast() }; }
-function aisPut(id, o) { const b = AIS.boats.get(id) || { id }; for (const k in o) if (o[k] != null && o[k] !== "") b[k] = o[k]; b.ts = Date.now(); AIS.boats.set(id, b); aisDrawSoon(); }
+function aisPut(id, o) { const b = AIS.boats.get(id) || { id, ts:Date.now() }; for (const k in o) if (o[k] != null && o[k] !== "") b[k] = o[k]; if (o.lat != null) b.ts = Date.now(); AIS.boats.set(id, b); aisDrawSoon(); }   // ts : âge de la position (un message « nom et type » ne la rajeunit pas)
 function aisMsg(m) {
   const mt = m.MessageType, M = m.Message || {}, md = m.MetaData || {};
   const P = M.PositionReport || M.StandardClassBPositionReport || M.ExtendedClassBPositionReport;
@@ -2408,7 +2410,7 @@ function aisMsg(m) {
 }
 function aisSub() { const w = AIS.ws; if (!w || w.readyState !== 1) return; const b = aisBox(); w.send(JSON.stringify({ BoundingBoxes:[[[b.s, b.w], [b.n, b.e]]] })); }
 function aisOpen() {
-  aisClose(); const r = relayUrl(); if (!r) { AIS.err = "Service indisponible"; if (TAB === "ais") aisUi(); return; }
+  aisClose(); if (BORD.mode) return; const r = relayUrl(); if (!r) { AIS.err = "Service indisponible"; if (TAB === "ais") aisUi(); return; }
   try { const w = new WebSocket(r.replace(/^http/, "ws") + "/ws"); AIS.ws = w;
     w.onopen = () => { AIS.err = ""; aisSub(); if (TAB === "ais") aisUi(); };
     w.onmessage = ev => { try { const m = JSON.parse(ev.data); if (m.error) { AIS.err = "Flux indisponible"; if (TAB === "ais") aisUi(); } else aisMsg(m); } catch (e) {} };
@@ -2425,15 +2427,15 @@ function aisIcon(b) {
 }
 function aisPop(b) {
   const cls = AIS_T[aisCls(b.type)][0], age = Math.max(0, Math.round((Date.now() - b.ts) / 60000));
-  return `<b>${esc(b.name || "MMSI " + b.id)}</b><br>${cls}${(b.sog != null) ? " · " + (+b.sog).toFixed(1) + " kt" : ""}${(b.cog != null && b.cog < 360) ? " · cap " + Math.round(b.cog) + "°" : ""}${b.dest ? "<br>→ " + esc(b.dest) : ""}<br><small>il y a ${age} min</small>`;
+  return `<b>${aisSos(b.id) ? "⚠️ Balise de détresse AIS<br>" : ""}${esc(b.name || "MMSI " + b.id)}</b><br>${cls}${(b.sog != null) ? " · " + (+b.sog).toFixed(1) + " kt" : ""}${(b.cog != null && b.cog < 360) ? " · cap " + Math.round(b.cog) + "°" : ""}${b.dest ? "<br>→ " + esc(b.dest) : ""}<br><small>il y a ${age} min</small>`;
 }
 let aisT = null;
 function aisDrawSoon() { if (!aisT) aisT = setTimeout(() => { aisT = null; aisDraw(); }, 700); }
 function aisDraw() {
   if (!AIS.layer) return; const now = Date.now(), vb = map.getBounds().pad(.1); let n = 0;
   for (const [id, b] of AIS.boats) {
-    const dead = now - b.ts > 15 * 60000 || b.lat == null || b.lon == null;
-    const show = !dead && AIS.on && (AIS.filt === "all" || aisCls(b.type) === AIS.filt) && vb.contains([b.lat, b.lon]);
+    const dead = now - b.ts > 15 * 60000;
+    const show = !dead && b.lat != null && b.lon != null && AIS.on && (AIS.filt === "all" || aisCls(b.type) === AIS.filt || aisSos(b.id)) && vb.contains([b.lat, b.lon]);
     if (dead) { if (b.mk) AIS.layer.removeLayer(b.mk); AIS.boats.delete(id); continue; }
     if (!show || n > 700) { if (b.mk) { AIS.layer.removeLayer(b.mk); b.mk = null; } continue; }
     n++; const ic = aisIcon(b);
@@ -2446,17 +2448,147 @@ function aisSync() { aisClose(); if (!AIS.on) { AIS.boats.forEach(b => { if (b.m
 function aisInit() {
   map.createPane("ais").style.zIndex = 640; AIS.layer = L.layerGroup().addTo(map);
   let t = null; map.on("moveend", () => { clearTimeout(t); t = setTimeout(() => { if (AIS.on) { aisSub(); aisDraw(); } }, 1200); });
-  setInterval(aisDraw, 30000); if (AIS.on) aisSync(); devVerify();
+  setInterval(aisDraw, 30000); bordInit(); if (AIS.on) aisSync(); devVerify();
+}
+// ---------------- AIS DU BORD : l'appareil AIS du bateau, par son Wi-Fi et sans internet ----------------
+// L'appareil envoie des phrases NMEA 0183 (!AIVDM…) en TCP ou en UDP. Une page web n'y a pas accès : c'est le module natif
+// BoatWifi (appli-iphone/ios/App/App/BoatWifiPlugin.swift) qui ouvre la connexion et transmet le texte. Le décodage se fait ici.
+// L'essai simulé fabrique de vraies phrases et passe par le même décodeur ; il ne redémarre jamais tout seul.
+// Réglages d'usine relevés dans les guides Logbook, Avalon et SeaIQ (décembre 2026) : marque, adresse, port.
+const BORD_APPAREILS = [["ACR", "192.168.4.1", 24000], ["Actisense", "192.168.4.1", 60001], ["AMEC", "192.168.1.1", 3333], ["B&G Zeus3", "192.168.76.1", 10110], ["CENKIN CP4", "10.10.100.254", 8899], ["Digital Yacht", "192.168.1.1", 2000], ["Easy TRX", "192.168.16.254", 8080], ["em-trak", "192.168.0.1", 2000], ["GoFree WIFI-1", "192.168.0.10", 10110], ["nke", "192.168.56.1", 50000], ["Ocean Signal", "192.168.4.1", 24000], ["Plastimo", "192.168.53.1", 40000], ["PredictWind DataHub", "10.10.10.1", 11102], ["Quark-elec", "192.168.1.100", 2000], ["ShipModul", "10.0.0.1", 10110], ["Vesper Marine", "192.168.15.1", 39150], ["Yacht Devices", "192.168.4.1", 1456]];
+const BORD_PORTS = [2000, 10110, 39150, 1456, 3333, 24000, 60001, 50000, 40000, 8080];   // essayés sur la borne Wi-Fi quand la marque est inconnue
+const BORD = { mode:"", cfg:null, etat:"", msg:"", n:0, vu:0, moi:"", parts:new Map(), rt:null, sim:null, hs:{}, seq:0, manuel:false, cherche:false };   // mode : "" | "wifi" | "essai"
+const bordMod = () => { try { const C = window.Capacitor; if (!C || !C.isNativePlatform() || !C.isPluginAvailable("BoatWifi")) return null; if (!BORD.mod) { BORD.mod = C.registerPlugin("BoatWifi"); BORD.mod.addListener("data", e => { const h = BORD.hs[e.id]; if (h) h.texte(e.text); }); BORD.mod.addListener("state", e => { const h = BORD.hs[e.id]; if (h) h.etat(e.state, e.reason || ""); }); } return BORD.mod; } catch (e) { return null; } };
+function bordOuvre(c, h) { const id = "b" + (++BORD.seq); BORD.hs[id] = h; bordMod().open({ id, host:c.host, port:c.port, proto:c.proto }).catch(e => h.etat("closed", (e && e.message) || "")); return id; }
+function bordCoupe(id) { if (!id || !BORD.hs[id]) return; delete BORD.hs[id]; const m = bordMod(); if (m) m.close({ id }).catch(() => {}); }
+// ---- décodage ----
+function nmeaOk(l) { const m = /^[!$]([^*]+)\*([0-9A-Fa-f]{2})/.exec(l); if (!m) return false; let x = 0; for (let i = 0; i < m[1].length; i++) x ^= m[1].charCodeAt(i); return x === parseInt(m[2], 16); }
+function bordLigne(l) {
+  const k = Math.max(l.lastIndexOf("!"), l.lastIndexOf("$")); if (k < 0) return false; l = l.slice(k).trim(); if (!/^[!$][A-Z0-9]{4,},/.test(l)) return false;
+  document.dispatchEvent(new CustomEvent("nmea", { detail:{ ligne:l, essai:BORD.mode === "essai" } }));   // toutes les phrases, pour l'onglet Instruments : somme de contrôle à vérifier par celui qui écoute
+  if (!l.includes("*")) return true; if (!nmeaOk(l)) return false;
+  const f = l.slice(1, l.indexOf("*")).split(","), t = f[0].slice(-3); if (t !== "VDM" && t !== "VDO") return true;
+  const tot = +f[1], num = +f[2]; let bits = f[5] || "", fill = +f[6] || 0;
+  if (tot > 1) {
+    const cle = f[0] + f[3] + f[4], P = num === 1 ? { t:Date.now(), n:1, d:bits } : BORD.parts.get(cle);
+    if (num === 1) { for (const [q, v] of BORD.parts) if (Date.now() - v.t > 10000) BORD.parts.delete(q); BORD.parts.set(cle, P); return true; }
+    if (!P || P.n !== num - 1 || Date.now() - P.t > 10000) { BORD.parts.delete(cle); return true; }
+    P.n = num; P.d += bits; if (num < tot) return true; BORD.parts.delete(cle); bits = P.d;
+  }
+  let b = ""; for (let i = 0; i < bits.length; i++) { let c = bits.charCodeAt(i) - 48; if (c > 40) c -= 8; if (c < 0 || c > 63) return true; b += c.toString(2).padStart(6, "0"); }
+  aisBits(fill ? b.slice(0, -fill) : b, t === "VDO"); return true;
+}
+function aisBits(b, moi) {
+  if (b.length < 40) return; const u = (d, n) => parseInt(b.substr(d, n) || "0", 2), s = (d, n) => { const v = u(d, n); return v >= 2 ** (n - 1) ? v - 2 ** n : v; };
+  const txt = (d, n) => { let r = ""; for (let i = d; i + 6 <= Math.min(d + n, b.length); i += 6) { const c = u(i, 6); if (!c) break; r += String.fromCharCode(c < 32 ? c + 64 : c); } return r.trim(); };
+  const T = u(0, 6), id = String(u(8, 30)).padStart(9, "0"); if (moi) { if (id !== BORD.moi) { BORD.moi = id; const q = AIS.boats.get(id); if (q) { if (q.mk) AIS.layer.removeLayer(q.mk); AIS.boats.delete(id); } } return; }
+  if (id === BORD.moi) return;   // notre propre bateau : déjà sur la carte avec le GPS du téléphone
+  const pos = (sog, lon, lat, cog, hdg) => { const lo = s(lon, 28) / 6e5, la = s(lat, 27) / 6e5, v = u(sog, 10), c = u(cog, 12), h = u(hdg, 9); return Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? { lat:la, lon:lo, sog:v < 1023 ? v / 10 : null, cog:c < 3600 ? c / 10 : null, hdg:h < 360 ? h : null } : null; };
+  if (T >= 1 && T <= 3 && b.length >= 137) { const p = pos(50, 61, 89, 116, 128); if (p) aisPut(id, p); }
+  else if ((T === 18 || T === 19) && b.length >= 133) { const p = pos(46, 57, 85, 112, 124); if (p) aisPut(id, p); if (T === 19 && b.length >= 271) aisPut(id, { name:txt(143, 120), type:u(263, 8) || null }); }
+  else if (T === 27 && b.length >= 94) { const lo = s(44, 18) / 600, la = s(62, 17) / 600, v = u(79, 6), c = u(85, 9); if (Math.abs(la) <= 90 && Math.abs(lo) <= 180) aisPut(id, { lat:la, lon:lo, sog:v < 63 ? v : null, cog:c < 360 ? c : null }); }
+  else if (T === 5 && b.length >= 240) aisPut(id, { name:txt(112, 120), type:u(232, 8) || null, dest:txt(302, 120) });
+  else if (T === 24 && b.length >= 48) aisPut(id, u(38, 2) === 0 ? { name:txt(40, 120) } : { type:u(40, 8) || null });
+}
+// Pour les autres parties de l'appli (Instruments) : événements « nmea » (une phrase) et « nmea-etat », et cet objet. Un seul lien vers l'appareil, partagé.
+const NMEA = { get etat() { return BORD.cherche || (BORD.mode === "wifi" && BORD.etat !== "ok") ? "recherche" : BORD.mode === "wifi" ? "connecte" : "coupe"; }, get dispo() { return !!bordMod(); }, regler() { if (typeof ACCUEIL !== "undefined") ACCUEIL.fermer(); goTab("ais"); navShow(); } };
+function bordDit() { const texte = BORD.cherche ? "Recherche de l'appareil du bord…" : BORD.mode !== "wifi" ? BORD.msg || "Aucun appareil du bord relié." : BORD.msg || (BORD.etat === "ok" ? `Connecté : ${BORD.cfg.nom}.` : BORD.etat === "muet" ? `Relié à ${BORD.cfg.nom}, en attente de messages.` : `Connexion à ${BORD.cfg.nom}…`), etat = NMEA.etat;
+  if (etat + texte !== BORD.dit) { BORD.dit = etat + texte; document.dispatchEvent(new CustomEvent("nmea-etat", { detail:{ etat, texte } })); } }
+// texte reçu, coupé n'importe où : on garde le bout de ligne pour la suite
+function bordFlux(cb) { let r = ""; return t => { r = (r + t).slice(-20000); const L = r.split(/[\r\n]+/); r = L.pop(); let n = 0; for (const l of L) if (bordLigne(l)) n++; if (n) cb(n); }; }
+// ---- connexion à l'appareil ----
+function bordRecu(n) { BORD.n += n; BORD.vu = Date.now(); if (BORD.etat !== "ok") { BORD.etat = "ok"; BORD.msg = ""; aisUi(); } }
+function bordConnecte(cfg) {
+  bordArret(); BORD.mode = "wifi"; BORD.cfg = cfg; BORD.n = 0; BORD.vu = 0; BORD.moi = ""; AIS.on = true; AIS.err = ""; aisSave();
+  try { localStorage.setItem("marwind_bord", JSON.stringify(cfg)); } catch (e) {} aisSync(); bordLien(); aisUi();
+}
+function bordLien() {
+  clearTimeout(BORD.rt); bordCoupe(BORD.id); if (BORD.mode !== "wifi" || !bordMod()) return;
+  BORD.etat = "attente"; BORD.ouvert = Date.now(); const re = () => { clearTimeout(BORD.rt); BORD.rt = setTimeout(bordLien, 8000); };
+  BORD.id = bordOuvre(BORD.cfg, { texte:bordFlux(bordRecu), etat:(e, raison) => {
+    if (e === "open") { BORD.etat = "muet"; BORD.msg = ""; BORD.ouvert = Date.now(); clearTimeout(BORD.rt); }
+    else { BORD.etat = "attente"; BORD.msg = raison === "denied" ? "L'iPhone bloque l'accès : Réglages > Confidentialité et sécurité > Réseau local > activez Marwind." : "Pas de réponse. Vérifiez que l'iPhone est sur le Wi-Fi du bateau et que l'appareil est allumé. Nouvel essai automatique."; if (e === "closed") bordCoupe(BORD.id); re(); }
+    aisUi(); } });
+}
+function bordArret() { clearTimeout(BORD.rt); bordCoupe(BORD.id); BORD.id = null; clearInterval(BORD.sim); BORD.sim = null; BORD.mode = ""; BORD.etat = ""; BORD.msg = ""; BORD.parts.clear(); aisVide(); const e = document.getElementById("bordEssai"); if (e) e.remove(); }
+function aisVide() { AIS.boats.forEach(b => { if (b.mk && AIS.layer) AIS.layer.removeLayer(b.mk); }); AIS.boats.clear(); AIS.n = 0; if (map) map.closePopup(); }
+function bordOublie() { bordArret(); BORD.cfg = null; try { localStorage.removeItem("marwind_bord"); } catch (e) {} aisSync(); aisUi(); }
+// cherche l'appareil sur le Wi-Fi où se trouve l'iPhone : réglages d'usine connus d'abord, puis la borne Wi-Fi sur les ports habituels
+async function bordCherche() {
+  const m = bordMod(); if (!m || BORD.cherche) return; if (BORD.mode) bordArret(); BORD.cherche = true; BORD.msg = ""; aisUi();
+  let ips = []; try { ips = (await m.addresses()).addresses || []; } catch (e) {}
+  const L = [], vus = new Set(), met = (nom, host, port, proto) => { const k = proto + host + ":" + port; if (!vus.has(k)) { vus.add(k); L.push({ nom, host, port, proto }); } };
+  met("Appareil du bord", "", 2000, "udp"); met("Appareil du bord", "", 10110, "udp");
+  for (const ip of ips) { const r = ip.replace(/\d+$/, ""); BORD_APPAREILS.forEach(([n, h, p]) => { if (h.startsWith(r) && h !== ip && /^\d+$/.test(h.slice(r.length))) met(n, h, p, "tcp"); }); for (const p of BORD_PORTS) if (r + "1" !== ip) met("Appareil du bord", r + "1", p, "tcp"); }
+  let trouve = null, muet = null, refus = false; const file = ips.length ? L.slice() : [];
+  const essai = c => new Promise(fin => { let id, fini = false, t = null; const stop = () => { if (fini) return; fini = true; clearTimeout(t); bordCoupe(id); fin(); }; t = setTimeout(stop, 7000);
+    id = bordOuvre(c, { texte:x => { if (/[!$][A-Z]{2}[A-Z]{3},/.test(x)) { trouve = trouve || c; stop(); } }, etat:(e, raison) => { if (e === "open") { if (c.proto === "tcp" && c.nom !== "Appareil du bord") muet = muet || c; } else if (raison === "denied") refus = true; /* la question d'iOS est peut-être à l'écran : on attend la fin du délai */ else if (c.proto === "tcp") stop(); } }); });
+  const ouvrier = async () => { while (file.length && !trouve && BORD.cherche) await essai(file.shift()); };
+  await Promise.all(Array.from({ length:8 }, ouvrier));
+  if (!BORD.cherche) return; BORD.cherche = false; const c = trouve || muet;
+  if (c) { if (c.nom === "Appareil du bord") { const k = BORD_APPAREILS.filter(a => a[1] === c.host && a[2] === c.port); if (k.length === 1) c.nom = k[0][0]; } setTimeout(() => { if (!BORD.mode) bordConnecte(c); }, 400); return; }   // un temps pour que l'appareil libère la place
+  BORD.manuel = !!ips.length; BORD.msg = !ips.length ? "L'iPhone n'est sur aucun Wi-Fi. Connectez-le d'abord au Wi-Fi du bateau." : refus ? "L'iPhone bloque l'accès : Réglages > Confidentialité et sécurité > Réseau local > activez Marwind, puis recommencez." : "Aucun appareil trouvé sur ce Wi-Fi. Vérifiez qu'il s'agit bien de celui du bateau, ou entrez l'adresse et le port indiqués dans la notice.";
+  aisUi();
+}
+function bordInit() {
+  try { const c = JSON.parse(localStorage.getItem("marwind_bord") || "null"); if (c && c.port) { BORD.cfg = c; if (bordMod()) { BORD.mode = "wifi"; bordLien(); } } } catch (e) {}
+  setInterval(() => { if (BORD.mode === "wifi" && !document.hidden) { const vu = Math.max(BORD.vu, BORD.ouvert || 0); if (Date.now() - vu > 60000) bordLien(); else if (BORD.etat === "ok" && Date.now() - BORD.vu > 20000) BORD.etat = "muet"; } bordEtat(); bordDit(); }, 5000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && BORD.mode === "wifi" && Date.now() - BORD.vu > 10000) bordLien(); });   // iOS a pu couper la connexion pendant la veille
+}
+// ---- essai simulé ----
+function aisPhrases(ch) { let b = ch.map(([v, n]) => typeof v === "string" ? [...v.padEnd(n / 6, "@").slice(0, n / 6)].map(c => (c.charCodeAt(0) & 63).toString(2).padStart(6, "0")).join("") : (v < 0 ? v + 2 ** n : v).toString(2).padStart(n, "0")).join(""); const fill = (6 - b.length % 6) % 6; b += "0".repeat(fill);
+  let p = ""; for (let i = 0; i < b.length; i += 6) { const v = parseInt(b.substr(i, 6), 2); p += String.fromCharCode(v < 40 ? v + 48 : v + 56); } const tot = Math.ceil(p.length / 56), q = tot > 1 ? BORD.seq++ % 10 : "";
+  return Array.from({ length:tot }, (_, i) => { const c = `AIVDM,${tot},${i + 1},${q},A,${p.substr(i * 56, 56)},${i === tot - 1 ? fill : 0}`; let x = 0; for (const k of c) x ^= k.charCodeAt(0); return `!${c}*${x.toString(16).toUpperCase().padStart(2, "0")}\r\n`; }).join(""); }
+function bordEssai() {
+  bordArret(); BORD.mode = "essai"; BORD.n = 0; BORD.moi = ""; AIS.on = true; AIS.err = ""; aisSync();
+  const u = USERPOS && Date.now() - USERPOS.t < 600000 ? USERPOS : null, c = u || { lat:map.getCenter().lat, lon:map.getCenter().lng }, k = Math.cos(c.lat * Math.PI / 180);
+  const F = [["ESSAI CARGO", 70, 2, 1.5, 245, 12], ["ESSAI TANKER", 80, -2.2, 2, 65, 10], ["ESSAI FERRY", 60, .8, -2, 20, 17], ["ESSAI PECHEUR", 30, -1, -1, 130, 4], ["ESSAI VOILIER", 36, 1, .6, 200, 5.5], ["ESSAI AU MOUILLAGE", 37, -.6, .9, 0, 0]].map((x, i) => ({ id:990000001 + i, nom:x[0], type:x[1], lat:c.lat + x[2] / 60, lon:c.lon + x[3] / 60 / k, cog:x[4], sog:x[5], a:x[1] >= 60 }));
+  const flux = bordFlux(bordRecu), Z = (n) => [0, n]; let i = 0;
+  const pas = () => { let t = ""; for (const s of F) { const d = s.sog * 2 / 3600 / 60, r = s.cog * Math.PI / 180; s.lat += d * Math.cos(r); s.lon += d * Math.sin(r) / k; const lo = Math.round(s.lon * 6e5), la = Math.round(s.lat * 6e5), v = Math.round(s.sog * 10), g = s.cog * 10;
+      t += aisPhrases(s.a ? [[1, 6], Z(2), [s.id, 30], Z(4), Z(8), [v, 10], Z(1), [lo, 28], [la, 27], [g, 12], [s.cog, 9], Z(31)] : [[18, 6], Z(2), [s.id, 30], Z(8), [v, 10], Z(1), [lo, 28], [la, 27], [g, 12], [s.cog, 9], Z(35)]);
+      if (i % 15 === 0) t += s.a ? aisPhrases([[5, 6], Z(2), [s.id, 30], Z(32), ["", 42], [s.nom, 120], [s.type, 8], Z(62), ["ESSAI", 120], Z(2)]) : aisPhrases([[24, 6], Z(2), [s.id, 30], Z(2), [s.nom, 120]]) + aisPhrases([[24, 6], Z(2), [s.id, 30], [1, 2], [s.type, 8], Z(120)]); }
+    i++; flux(t); };
+  const e = document.createElement("button"); e.id = "bordEssai"; e.textContent = "Essai : bateaux inventés ✕"; e.setAttribute("aria-label", "Arrêter l'essai : ces bateaux sont inventés"); e.onclick = () => { bordFinEssai(); }; document.body.appendChild(e);
+  pas(); BORD.sim = setInterval(pas, 2000); aisUi();
+}
+function bordFinEssai() { bordArret(); if (BORD.cfg && bordMod()) bordConnecte(BORD.cfg); else { AIS.on = false; aisSave(); aisSync(); } aisUi(); }
+// ---- page « Bateaux » ----
+function bordEtat() { const e = document.getElementById("bEtat"); if (!e) return; const c = BORD.cfg || {}, ou = c.host ? `${c.host}, port ${c.port}` : `port ${c.port}`;
+  const t = BORD.etat === "ok" ? `✅ Connecté : ${c.nom} (${ou}). ${BORD.n} message${BORD.n > 1 ? "s" : ""}, dernier il y a ${Math.max(0, Math.round((Date.now() - BORD.vu) / 1000))} s.` : BORD.etat === "muet" ? `⏳ Relié à ${c.nom} (${ou}), en attente de messages.` : `⏳ Connexion à ${c.nom} (${ou})…`; if (e.textContent !== t) e.textContent = t; }
+function bordCarte() {
+  const natif = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()), m = bordMod(), c = BORD.cfg || {}, P = 'class="muted" style="font-size:13px;line-height:1.45;margin:6px 0"', gris = 'style="background:#5E7A8C;margin-top:8px"';
+  let h = `<div class="card"><h3>📡 Appareil AIS du bord</h3>`;
+  if (BORD.mode === "essai") h += `<p ${P}>Essai en cours : ces bateaux sont <b>inventés</b>. Touchez-en un sur la carte pour voir sa fiche.</p><button class="btn" id="bFin">Arrêter l'essai</button>`;
+  else if (BORD.mode === "wifi") h += `<p id="bEtat" role="status" style="font-size:14px;line-height:1.45;margin:6px 0"></p>${BORD.msg ? `<p style="color:#C0392B;font-size:13px;line-height:1.45;margin:6px 0">${esc(BORD.msg)}</p>` : ""}<button class="btn" id="bOubli" ${gris}>Déconnecter</button>`;
+  else if (!m) h += `<p ${P}>${natif ? "Votre bateau a un appareil AIS avec Wi-Fi ? Marwind pourra s'y relier sans internet après la prochaine installation de l'appli iPhone depuis le Mac." : "Votre bateau a un appareil AIS avec Wi-Fi ? L'appli iPhone peut recevoir ses bateaux directement, sans internet. Un site web n'y a pas accès."}</p>`;
+  else h += `<p ${P}>1. Dans les réglages de l'iPhone, rejoignez le Wi-Fi du bateau.<br>2. Revenez ici et lancez la recherche. Si l'iPhone demande l'accès au réseau local, acceptez.</p>${BORD.msg ? `<p role="status" style="color:#C0392B;font-size:13px;line-height:1.45;margin:6px 0">${esc(BORD.msg)}</p>` : ""}
+    <button class="btn" id="bCherche" ${BORD.cherche ? "disabled" : ""}>${BORD.cherche ? "Recherche en cours…" : "🔍 Rechercher mon appareil"}</button>
+    ${BORD.manuel ? `<label class="flab" for="bMarque">Marque</label><select id="bMarque"><option value="">Autre appareil</option>${BORD_APPAREILS.map((a, i) => `<option value="${i}">${esc(a[0])}</option>`).join("")}</select>
+      <label class="flab" for="bProto">Type de connexion</label><select id="bProto"><option value="tcp">TCP (le plus courant)</option><option value="udp">UDP</option></select>
+      <div id="bAdr"><label class="flab" for="bHost">Adresse</label><input id="bHost" inputmode="decimal" autocomplete="off" placeholder="192.168.1.1" value="${esc(c.host || "")}"></div>
+      <label class="flab" for="bPort">Port</label><input id="bPort" inputmode="numeric" autocomplete="off" placeholder="2000" value="${c.port || ""}"><button class="btn" id="bVa" style="margin-top:8px">Connecter</button>` : `<button class="btn" id="bManuel" ${gris}>Entrer l'adresse à la main</button>`}`;
+  if (!BORD.mode && !BORD.cherche) h += `<button class="btn" id="bSim" ${gris}>🧪 Voir un essai avec des bateaux inventés</button>`;
+  return h + `</div>`;
 }
 function aisUi() {
-  if (TAB !== "ais") return; const off = !relayUrl();
-  $("#panel").innerHTML = `<div class="card">
-    <button class="btn" id="aOn" ${off ? "disabled" : ""} style="${AIS.on ? "background:#B3412F" : ""}">${off ? "Bientôt disponible" : AIS.on ? "Masquer les bateaux" : "🚢 Afficher les bateaux"}</button>
-    ${AIS.err && !off ? `<div style="color:#C0392B;font-size:12px;margin-top:6px">${esc(AIS.err)}</div>` : ""}
-    ${AIS.on && !AIS.err ? `<div class="row" style="margin-top:8px"><span class="muted">Bateaux visibles</span><b id="aisN">${AIS.n || 0}</b></div>` : ""}</div>
-    <div class="card"><div style="display:flex;flex-wrap:wrap;gap:6px">${Object.entries(AIS_T).map(([id, [l, c]]) => `<button class="mini" data-af="${id}" style="${AIS.filt === id ? "outline:2px solid " + c : ""}"><span style="color:${c}">●</span> ${l}</button>`).join("")}</div></div>`;
-  $("#aOn").onclick = () => { AIS.on = !AIS.on; AIS.err = ""; aisSave(); aisSync(); aisDraw(); aisUi(); };
-  $("#panel").querySelectorAll("[data-af]").forEach(b => b.onclick = () => { AIS.filt = b.dataset.af; aisSave(); aisDraw(); aisUi(); });
+  bordDit();
+  if (TAB !== "ais" || !$("#panel")) return; const off = !relayUrl() && !BORD.mode;
+  const a = document.activeElement; if (a && /^b(Host|Port|Proto|Marque)$/.test(a.id) && !BORD.mode) return;   // ne pas couper la saisie
+  $("#panel").innerHTML = bordCarte() + `<div class="card">${off ? `<p class="muted" style="font-size:13px;margin:0">Bateaux reçus par internet : bientôt disponible.</p>` : `
+    <button class="btn" id="aOn" style="${AIS.on ? "background:#B3412F" : ""}">${AIS.on ? "Masquer les bateaux" : "🚢 Afficher les bateaux"}</button>
+    ${AIS.err ? `<div style="color:#C0392B;font-size:12px;margin-top:6px">${esc(AIS.err)}</div>` : ""}
+    ${AIS.on && !AIS.err ? `<div class="row" style="margin-top:8px"><span class="muted">Bateaux visibles</span><b id="aisN">${AIS.n || 0}</b></div>` : ""}`}</div>
+    <div class="card"><div style="display:flex;flex-wrap:wrap;gap:6px">${Object.entries(AIS_T).map(([id, [l, c]]) => `<button class="mini" data-af="${id}" style="${AIS.filt === id ? "outline:2px solid " + c : ""}"><span style="color:${c}">●</span> ${l}</button>`).join("")}</div>
+    <p class="muted" style="font-size:12px;line-height:1.4;margin:10px 0 0">Information seulement : tous les bateaux n'ont pas l'AIS. Ne l'utilisez pas pour éviter une collision et gardez une veille visuelle.</p></div>`;
+  const clic = (id, f) => { const e = $("#" + id); if (e) e.onclick = f; };
+  clic("aOn", () => { AIS.on = !AIS.on; AIS.err = ""; aisSave(); aisSync(); aisDraw(); aisUi(); });
+  clic("bFin", bordFinEssai); clic("bOubli", bordOublie); clic("bCherche", bordCherche); clic("bSim", bordEssai); clic("bManuel", () => { BORD.manuel = true; aisUi(); });
+  const ma = $("#bMarque"), pr = $("#bProto"), adr = () => { $("#bAdr").style.display = pr.value === "udp" ? "none" : ""; };
+  if (ma) { ma.onchange = () => { const x = BORD_APPAREILS[ma.value]; if (x) { pr.value = "tcp"; $("#bHost").value = x[1]; $("#bPort").value = x[2]; adr(); } }; pr.value = (BORD.cfg || {}).proto || "tcp"; pr.onchange = adr; adr(); }
+  clic("bVa", () => { const host = $("#bHost").value.trim(), port = +$("#bPort").value, proto = pr.value, x = BORD_APPAREILS[ma.value];
+    if (!(Number.isInteger(port) && port > 0 && port < 65536) || (proto === "tcp" && !/^[\w.-]+$/.test(host))) { BORD.msg = "Vérifiez l'adresse et le port."; document.activeElement.blur(); aisUi(); return; }
+    document.activeElement.blur(); bordConnecte({ nom:x ? x[0] : "Appareil du bord", host:proto === "udp" ? "" : host, port, proto }); });
+  $("#panel").querySelectorAll("[data-af]").forEach(b => b.onclick = () => { AIS.filt = b.dataset.af; aisSave(); aisDraw(); aisUi(); }); bordEtat();
 }
 // ---- accès développeur vérifié côté serveur (jeton connu du seul propriétaire du relais) ----
 const devTok = () => { try { return localStorage.getItem("marwind_dtok") || ""; } catch (e) { return ""; } };
@@ -6225,7 +6357,7 @@ const TUTO_STEPS = {
     ["🎣 Carnet de pêche", "<b>📸 Photographiez une prise</b> : l'espèce est proposée automatiquement, la position et les conditions (marée, vent…) sont enregistrées. Retrouvez vos coins dans <b>Où retourner</b>."],
     ["🎯 Carte des coins de pêche", "Sur la <b>Carte</b>, touchez le bouton calques en haut à droite puis la vue <b>Pêche</b> : choisissez l'espèce, et l'heure avec la barre en bas de la carte.<br>Touchez un coin coloré pour savoir <b>pourquoi</b> il est bon. Respectez la réglementation (tailles, périodes, zones)."]
   ],
-  ais:[["🚢 Bateaux autour de vous", "Affichez en direct les navires équipés d'un émetteur AIS (cargos, pêcheurs, plaisance…). Filtrez par type, et touchez un bateau pour voir son nom, sa vitesse et sa destination."]],
+  ais:[["🚢 Bateaux autour de vous", "Affichez les navires équipés d'un émetteur AIS (cargos, pêcheurs, plaisance…). Filtrez par type, et touchez un bateau pour voir son nom, sa vitesse et sa destination.<br><br>Votre bateau a un appareil AIS avec Wi-Fi ? L'appli iPhone reçoit ses bateaux sans internet : connectez l'iPhone au Wi-Fi du bord, puis touchez <b>Rechercher mon appareil</b>."]],
   ia:[["🤖 Assistant", "Posez vos questions en langage courant : « où m'abriter ? », « quel créneau pour sortir demain ? »…<br>L'assistant connaît votre port, la météo, votre route et vos groupes. Les boutons proposent des questions toutes prêtes."]],
   account:[["👤 Mon compte", "Créez un compte pour sauvegarder vos prises et vos réglages.<br>Renseignez votre bateau, son <b>tirant d'eau</b> (utilisé par la carte des fonds) et votre port d'attache. Vous pouvez aussi exporter vos données."]],
   more:[["⚙️ Réglages", "Avec les étoiles ★ de <b>Ma barre</b>, choisissez jusqu'à 5 favoris pour la barre du bas et changez leur ordre avec ▲ ▼.<br>Le bouton <b>Didacticiel</b> relance ce guide."]]
