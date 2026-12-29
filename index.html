@@ -175,6 +175,7 @@
   table.wg .wgl{position:sticky;left:0;z-index:2;background:#fff;color:var(--navy);text-align:left;min-width:82px;padding-left:8px;font-weight:600}
   table.wg .wgj{text-align:left} table.wg .wgj span{position:sticky;left:98px;padding:0 6px}
   table.wg td.wgm{background:#173C56;color:#fff;text-align:left;padding:0;font-size:15px} table.wg .wgm>*{position:sticky;left:0;display:inline-block;padding:10px 8px}
+  table.wg .wgm small{font-size:14px;font-weight:600;color:#BFE6E6;margin-left:6px}
   table.wg .wgv{min-height:48px;border:0;background:none;color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
   .wga{display:inline-block}
   .wgp{display:flex;gap:6px;margin:0 0 10px} .wgp button{flex:1;min-height:48px;padding:0 6px;border:0;border-radius:12px;background:#DCE9E8;color:#173C56;font:700 15px Inter,system-ui,sans-serif;cursor:pointer} .wgp button[aria-pressed=true]{background:#173C56;color:#fff}
@@ -1292,13 +1293,15 @@ const WG_WAVE = [[0,[255,255,255]],[0.5,[205,230,255]],[1,[150,200,250]],[2,[105
 const WG_PER = [[0,[255,255,255]],[6,[225,240,225]],[10,[170,225,170]],[14,[240,225,110]],[18,[250,170,90]]];
 const wgStyle = (rgb) => { const l = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]; return `background:rgb(${rgb});color:${l < 140 ? "#fff" : "#0b1220"}`; };
 // w = modèle de vagues associé (aucun chez Open-Meteo pour UKMO)
+// k = maille du vent (documentation Open-Meteo). ICON et UKMO enchaînent plusieurs mailles, la plus fine d'abord : ses limites sur nos côtes ont été relevées le 29/12/2026
+const enFrance = (a, o) => a > 41 && a < 51.5 && o > -6 && o < 10;
 const WGM = [
-  { n:"AROME HD · Météo-France", m:"meteofrance_arome_seamless", w:"meteofrance_wave" },
-  { n:"ARPEGE · Météo-France", m:"meteofrance_arpege_europe", w:"meteofrance_wave" },
-  { n:"ICON · DWD", m:"icon_seamless", w:"ewam" },
-  { n:"IFS · ECMWF", m:"ecmwf_ifs025", w:"ecmwf_wam025" },
-  { n:"GFS · NOAA", m:"gfs_seamless", w:"ncep_gfswave025" },
-  { n:"UKMO · Met Office", m:"ukmo_seamless", w:null }
+  { n:"AROME HD · Météo-France", m:"meteofrance_arome_seamless", k:() => "1,5 km", w:"meteofrance_wave" },
+  { n:"ARPEGE · Météo-France", m:"meteofrance_arpege_europe", k:() => "11 km", w:"meteofrance_wave" },
+  { n:"ICON · DWD", m:"icon_seamless", k:(a, o) => !enFrance(a, o) ? "2 à 13 km" : a > 48.5 && o > -1.65 || a > 43.7 && o > 7.2 ? "2 puis 6,5 et 13 km" : "6,5 puis 13 km", w:"ewam" },
+  { n:"IFS · ECMWF", m:"ecmwf_ifs025", k:() => "25 km", w:"ecmwf_wam025" },
+  { n:"GFS · NOAA", m:"gfs_seamless", k:() => "13 km", w:"ncep_gfswave025" },
+  { n:"UKMO · Met Office", m:"ukmo_seamless", k:(a, o) => !enFrance(a, o) ? "2 à 10 km" : a > 45.6 ? "2 puis 10 km" : "10 km", w:null }
 ];
 const WGT = { key:"", air:null, mer:null, at:0, essai:0, busy:"", err:false, node:null, vu:"", sl:0 };
 const wgLibre = () => !(window.PRO && PRO.gratuit);   // version gratuite : un seul modèle, toutes les 3 heures
@@ -1328,7 +1331,8 @@ function wgTable() {
   const jours = []; idx.forEach(i => { const d = T[i].slice(0, 10), z = jours[jours.length - 1]; if (z && z.d === d) z.n++; else jours.push({ d, n:1 }); });
   const N = idx.length, tete = `<tr><th class="wgl"></th>${jours.map(x => `<th class="wgj" colspan="${x.n}"><span>${new Date(x.d + "T12:00").toLocaleDateString("fr-FR", { weekday:"short", day:"numeric" })}</span></th>`).join("")}</tr><tr><th class="wgl">Heure</th>${idx.map(i => `<th>${T[i].slice(11, 13)}h</th>`).join("")}</tr>`;
   const corps = WGM.map((M, n) => {
-    if (n && !libre) return `<tbody><tr><td class="wgm" colspan="${N + 1}"><button class="wgv" data-verrou aria-label="${esc(M.n)}, réservé à l'abonnement">${esc(M.n)} 🔒</button></td></tr></tbody>`;
+    const nom = `${esc(M.n)} <small>${M.k(METEO.point.lat, METEO.point.lon)}</small>`;
+    if (n && !libre) return `<tbody><tr><td class="wgm" colspan="${N + 1}"><button class="wgv" data-verrou aria-label="${esc(M.n)}, réservé à l'abonnement">${nom} 🔒</button></td></tr></tbody>`;
     const a = k => col(A, k, M.m), w = k => M.w ? col(B, k, M.w) : null, air = k => { const c = a(k); return i => c && c[i]; }, mer = k => { const c = w(k); return i => { const j = mi.get(T[i]); return c && j !== undefined ? c[j] : null; }; };
     const raf = a("wind_gusts_10m"), plu = a("precipitation"), V = v => wgStyle(wgPal(WG_WIND, v));
     const R = [
@@ -1336,7 +1340,7 @@ function wgTable() {
       ["Vagues m", mer("wave_height"), num(1), v => wgStyle(wgPal(WG_WAVE, v))], ["Période s", mer("wave_period"), num(0), v => wgStyle(wgPal(WG_PER, v))], ["Dir. vagues", mer("wave_direction"), fl],
       ["Air °C", air("temperature_2m"), num(0)], ["Nuages %", air("cloud_cover"), num(0), v => wgStyle([255 - v, 255 - v * .9, 255 - v * .8].map(Math.round))], ["Pluie mm", i => bloc(plu, i, v => v.reduce((x, y) => x + y, 0)), v => v > 0 ? num(1)(v) : "", v => v > 0 ? wgStyle([140, 200, 250]) : ""]];
     const L = R.map(([l, get, fmt, sty]) => { const v = idx.map(get); return v.every(x => x == null) ? "" : `<tr><td class="wgl">${l}</td>${v.map(x => x == null ? "<td></td>" : `<td${sty ? ` style="${sty(x)}"` : ""}>${fmt(x)}</td>`).join("")}</tr>`; }).join("");
-    return L && `<tbody><tr><td class="wgm" colspan="${N + 1}"><span>${esc(M.n)}</span></td></tr>${tete}${L}</tbody>`;   // modèle sans donnée ici : pas affiché
+    return L && `<tbody><tr><td class="wgm" colspan="${N + 1}"><span>${nom}</span></td></tr>${tete}${L}</tbody>`;   // modèle sans donnée ici : pas affiché
   }).join("");
   const d = document.createElement("div"); d.className = "wgscroll"; d.id = "wgScroll"; d.tabIndex = 0; d.setAttribute("role", "region"); d.setAttribute("aria-label", "Prévisions par modèle"); d.innerHTML = `<table class="wg">${corps}</table>`;
   d.onscroll = () => { if (d.isConnected) WGT.sl = d.scrollLeft; };
