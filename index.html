@@ -39,7 +39,10 @@
   #tabs button { flex: 1; padding: 11px 0; background: none; border: none; border-bottom: 3px solid transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
   #tabs button:hover { color: var(--navy); }
   #tabs button.active { color: var(--navy); border-bottom-color: var(--turq); background: none; }
-  .portlabel { background: rgba(255,255,255,.92); border: 1px solid var(--mist); color: var(--navy); font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 6px; box-shadow: 0 1px 3px rgba(23,60,86,.25); pointer-events: none; }
+  /* noms sur la carte : police simple, noire, sans bulle ; fin liseré blanc pour rester lisible sur le bleu foncé */
+  .leaflet-tooltip.portlabel { background:none; border:0; box-shadow:none; border-radius:0; padding:0; margin:0; color:#000; font:400 11px/12px Arial,Helvetica,sans-serif; white-space:nowrap; pointer-events:none; text-shadow:0 0 1px #fff,0 0 2px #fff,0 0 2px #fff,0 0 3px rgba(255,255,255,.8); }
+  .leaflet-tooltip.portlabel.pp { font-size:12px; line-height:13px; }
+  .spm { display:block; width:100%; height:100%; } .spm svg { display:block; width:100%; height:100%; overflow:visible; }
   .portlabel::before { display: none; }
   #map:not(.zoomed) .portlabel { display: none; }
   #panel { flex: 1; overflow-y: auto; padding: 12px; }
@@ -65,9 +68,8 @@
   /* ---- map ---- */
   #mapwrap { position: relative; flex: 1; min-width: 0; }
   #map { height: 100%; background: #0a1c33; }
-  .cityl { pointer-events:none; white-space:nowrap; color:#1e293b; font-weight:600; text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff; display:flex; align-items:center; gap:3px; transform:translate(-3px,-50%); }
-  .cityl i { width:5px; height:5px; border-radius:50%; background:#1e293b; box-shadow:0 0 0 1px #fff; flex:none; }
-  #map.satbase .cityl { color:#f8fafc; text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 0 3px #000; } #map.satbase .cityl i { background:#f8fafc; box-shadow:0 0 0 1px #000; }
+  .cityl { pointer-events:none; white-space:nowrap; color:#000; font-family:Arial,Helvetica,sans-serif; font-weight:400; text-shadow:0 0 1px #fff,0 0 2px #fff,0 0 2px #fff,0 0 3px rgba(255,255,255,.8); display:flex; align-items:center; gap:3px; transform:translate(-2px,-50%); }
+  .cityl i { width:4px; height:4px; border-radius:50%; background:#000; box-shadow:0 0 0 1px #fff; flex:none; }
   .trow { display:flex !important; align-items:center; gap:8px; margin:5px 0; font-size:13px; text-align:left; } .trow input { width:auto !important; flex:none; margin:0; }
   .dsel { display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; } .dsel label { display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--muted); } .dsel select { width:auto; min-width:120px; }
   .fishb { background:#0ea5e9; border:2px solid #fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:17px; box-shadow:0 1px 6px rgba(0,0,0,.55); }
@@ -81,7 +83,7 @@
   .bathyctl input[type=number] { width:58px; background:#fff; color:var(--navy); border:1px solid #C9DCDB; border-radius:6px; padding:2px 4px; }
   .bathyctl .lg { display:flex; align-items:center; gap:6px; font-size:11px; margin:2px 0; } .bathyctl .lg i { width:16px; height:10px; border-radius:2px; display:inline-block; }
   #map.soundmode { cursor:crosshair !important; }
-  .isolbl { font:700 10px sans-serif; color:#075985; text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 3px #fff; text-align:center; white-space:nowrap; pointer-events:none; }
+  .isolbl { font:400 10px Arial,Helvetica,sans-serif; color:#000; text-shadow:0 0 1px #fff,0 0 2px #fff,0 0 2px #fff,0 0 3px rgba(255,255,255,.8); text-align:center; white-space:nowrap; pointer-events:none; }
 
   #clearRoute { display:none; position:absolute; top:10px; right:10px; z-index:1000; background:var(--brick); color:#fff; border:none; border-radius:99px; padding:8px 15px; font:600 12px Inter,system-ui,sans-serif; cursor:pointer; box-shadow:0 3px 12px rgba(23,60,86,.3); }
   #zoomHint { position:absolute; left:10px; bottom:34px; z-index:1000; max-width:min(380px,calc(100% - 70px)); background:rgba(255,255,255,.96); border:1px solid var(--turq); color:var(--navy); font-size:12px; padding:7px 12px; border-radius:12px; display:none; pointer-events:none; box-shadow:0 3px 12px rgba(23,60,86,.18); }
@@ -269,7 +271,6 @@
   body.dk .bathyctl, body.dk #zoomHint, body.dk #manBanner, body.dk .wvlegend, body.dk .leaflet-popup-content-wrapper, body.dk .leaflet-popup-tip { background:rgba(14,30,43,.96); color:#C3D3DC; border-color:#1C3447; }
   body.dk .leaflet-bar a, body.dk .leaflet-control-layers, body.dk .curbtn { background:#11232F; color:#C3D3DC !important; border-color:#1C3447; }
   body.dk .leaflet-control-attribution { background:rgba(10,22,32,.75)!important; color:#6F8797!important; } body.dk .leaflet-control-attribution a { color:#9DB2BF!important; }
-  body.dk .portlabel { background:rgba(14,30,43,.92); color:#C3D3DC; border-color:#1C3447; }
   body.dk .leaflet-tile-pane { filter:brightness(.72); }
   body.dk [style*="color:#173C56"] { color:#C3D3DC !important; }
   body.dk [style*="background:#DCE9E8"] { background:#1C3447 !important; }
@@ -991,7 +992,6 @@ const sortAZ = () => SPOTS_AZ.sort((a, b) => FR_COLL.compare(a.name, b.name));
 // ---- lieux : « curated » (fiche complète) ou « osm » (OpenStreetMap : nom, position, contacts ; ni places, ni tarifs inventés) ----
 const isHarbour = (s) => s.kind === "port" || /Port|Marina/i.test(s.sub || "");
 const SUBL = (s) => s.sub || (s.kind === "port" ? "Marina" : "Mouillage");
-const spotIcon = (s) => s.kind === "port" ? ["#06b6d4", "⚓"] : s.osm ? (isHarbour(s) ? ["#22c55e", "⚓"] : s.sub === "Baie" ? ["#a78bfa", "◠"] : ["#f59e0b", "🌊"]) : ["#f59e0b", "🌊"];
 const spotLine = (s) => s.osm ? SUBL(s) : s.kind === "port" ? "Port" : "Mouillage";
 
 let GROUPS = [
@@ -2188,7 +2188,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.29q";
+const APP_VERSION = "2026.12.31a";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -4326,14 +4326,17 @@ function cityMinZoom(p) { return p >= 200000 ? 4 : p >= 50000 ? 7 : p >= 20000 ?
 function citiesSync() {
   if (!BATHY.cityG) return; BATHY.cityG.clearLayers();
   const z = map.getZoom(), b = map.getBounds().pad(0.05), boxes = []; let n = 0;
+  const vis = spotLayer && map.hasLayer(spotLayer);   // les ancres des ports et leurs noms passent avant les villes
+  if (vis) { LBL.cand.forEach(s => { if (!isHarbour(s)) return; const p = map.latLngToContainerPoint([s.lat, s.lon]); boxes.push([p.x - 8, p.y - 9, p.x + 8, p.y + 9]); }); declutterLabels(true, boxes); }
   for (const c of CITIES) {
     if (z < cityMinZoom(c.p) || !b.contains([c.la, c.lo])) continue;
-    const pt = map.latLngToContainerPoint([c.la, c.lo]), w = c.n.length * (c.p >= 50000 ? 8 : 7) + 12, h = 16, bx = [pt.x - 3, pt.y - h / 2, pt.x - 3 + w, pt.y + h / 2];
-    if (boxes.some(o => bx[0] < o[2] && bx[2] > o[0] && bx[1] < o[3] && bx[3] > o[1])) continue;   // pas de chevauchement : la plus grande ville l'emporte
-    boxes.push(bx); const fs = c.p >= 200000 ? 15 : c.p >= 50000 ? 13.5 : c.p >= 8000 ? 12.5 : 11.5;
+    const pt = map.latLngToContainerPoint([c.la, c.lo]), fs = c.p >= 200000 ? 14 : c.p >= 50000 ? 13 : 12, w = lblW(c.n, fs) + 9, h = 14, bx = [pt.x - 3, pt.y - h / 2, pt.x - 3 + w, pt.y + h / 2];
+    if (lblHit(boxes, bx)) continue;   // pas de chevauchement : la plus grande ville l'emporte
+    boxes.push(bx);
     L.marker([c.la, c.lo], { pane:"cities", interactive:false, keyboard:false, icon:L.divIcon({ className:"cityl", html:`<i></i><span style="font-size:${fs}px">${esc(c.n)}</span>`, iconSize:[0, 0] }) }).addTo(BATHY.cityG);
     if (++n >= 220) break;
   }
+  if (vis) declutterLabels(false, boxes);
 }
 function initBathy() {
   map.createPane("cities").style.zIndex = 265; BATHY.cityG = L.layerGroup().addTo(map);
@@ -4750,20 +4753,22 @@ function passUi() {   // ne redessine que la carte « À quelle heure ça passe 
 setInterval(() => { if (document.hidden || PC.tire || TAB !== "fonds" || !document.getElementById("psC")) return; if (PC.suit && Date.now() >= PC.z) passUi(); else passCurseur(); }, 20000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && TAB === "fonds" && document.getElementById("psC") && Date.now() - PC.vu > 6e4) passUi(); });
 
+const SPM_ANC = '<circle cx="14" cy="7" r="2.2"/><path d="M14 9.2V22M10 12.2h8M6.5 15.5a7.5 6.5 0 0 0 15 0"/>';
+const SPM_PORT = '<svg viewBox="0 0 28 28" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke="#fff" stroke-width="4.6">' + SPM_ANC + '</g><g stroke="#C2067F" stroke-width="2.3">' + SPM_ANC + '</g></svg>';
+const SPM_ANSE = '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="3.6" fill="#C2067F" stroke="#fff" stroke-width="1.3"/></svg>';
 function addSpotMarker(s) {
-  const [bg, em] = spotIcon(s);
-  const icon = L.divIcon({ className:"", html:
-    `<div style="width:22px;height:22px;border-radius:50%;border:2px solid #0f172a;box-shadow:0 1px 4px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-size:11px;background:${bg}">${em}</div>`,
-    iconSize:[22,22], iconAnchor:[11,11] });
+  // ports : une ancre seule, sans pastille ; anses et mouillages : un simple point. La zone tactile reste plus grande que le dessin.
+  const icon = L.divIcon({ className:"", html:'<span class="spm">' + (isHarbour(s) ? SPM_PORT : SPM_ANSE) + '</span>', iconSize:[28, 28], iconAnchor:[14, 14] });
   const m = L.marker([s.lat, s.lon], { icon });
   m.bindPopup(`<b>${esc(s.name)}</b><br><span style="font-size:12px">${esc(spotLine(s))}</span><br><a href="#" onclick="selectSpot('${s.id}');return false;"><b>Ouvrir la fiche →</b></a>`);
   m.on("click", () => { if (ROUTE.pick && RMODE === "auto") { setTimeout(() => m.closePopup(), 0); routePickAt(null, s.id); return; } selectSpot(s.id, false); });
   markers[s.id] = m; return m;
 }
 // noms des ports écrits seulement à partir de 1 cm = 1 km (sinon info-bulle au survol) : carte lisible, notamment dans le golfe du Morbihan
+const SANS_NOM = "Mouillage (sans nom)";   // jamais écrit sur la carte : n'apprend rien et prend de la place (visible au survol et dans la fiche)
 function setLabel(m, s) {
-  const perm = anchVisible(); if (m._perm === perm) return; m._perm = perm;
-  m.unbindTooltip(); m.bindTooltip(esc(s.name), perm ? { permanent:true, direction:"top", className:"portlabel", offset:[0, -12] } : { direction:"top", offset:[0, -12] });
+  const perm = anchVisible() && s.name !== SANS_NOM; if (m._perm === perm) return; m._perm = perm; m._dir = "right";
+  m.unbindTooltip(); m.bindTooltip(esc(s.name), perm ? { permanent:true, direction:"right", className:"portlabel" + (isHarbour(s) ? " pp" : ""), offset:[isHarbour(s) ? 11 : 6, 0], opacity:1 } : { direction:"top", offset:[0, -12] });
 }
 // seuls les marqueurs proches de l'écran existent dans la page : la carte reste fluide avec des milliers de lieux
 function syncMarkers() {
@@ -4775,18 +4780,20 @@ function syncMarkers() {
   const cap = map.getZoom() >= 12 ? 1500 : 600;
   if (cand.length > cap) { cand.sort((x, y) => (x.pri || 0) - (y.pri || 0)); cand.splice(cap).forEach(drop); }
   cand.forEach(s => { const m = markers[s.id] || addSpotMarker(s); setLabel(m, s); if (!spotLayer.hasLayer(m)) spotLayer.addLayer(m); });
-  declutterLabels(cand);
+  LBL.cand = cand; citiesSync();
 }
-// noms qui se chevauchent : on garde d'abord le lieu sélectionné, puis les ports (marinas, pêche…) avant les mouillages ; les autres restent lisibles au survol
-function declutterLabels(cand) {
-  const box = [], sel = typeof SEL !== "undefined" ? SEL : null;
-  const list = cand.filter(s => markers[s.id] && markers[s.id]._perm).sort((x, y) => (y.id === sel) - (x.id === sel) || (x.pri || 9) - (y.pri || 9));
-  list.forEach(s => {
-    const t = markers[s.id].getTooltip(), el = t && t.getElement(); if (!el) return;
-    const p = map.latLngToContainerPoint([s.lat, s.lon]), w = String(s.name || "").length * 6.6 + 16, h = 18;
-    const r = { x0:p.x - w / 2 - 3, x1:p.x + w / 2 + 3, y0:p.y - 12 - h - 2, y1:p.y - 10 };
-    const hit = box.some(b => r.x0 < b.x1 && r.x1 > b.x0 && r.y0 < b.y1 && r.y1 > b.y0);
-    el.style.visibility = hit ? "hidden" : ""; if (!hit) box.push(r);
+// noms qui se chevauchent : le lieu sélectionné, puis les ports, puis les villes (citiesSync), puis les anses ; à droite du point, sinon à gauche, sinon masqué (lisible au survol)
+var LBL = { cand:[], ctx:null };
+const lblHit = (B, r) => B.some(b => r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1]);
+function lblW(t, px) { if (!LBL.ctx) LBL.ctx = document.createElement("canvas").getContext("2d"); LBL.ctx.font = px + "px Arial,Helvetica,sans-serif"; return LBL.ctx.measureText(t).width; }
+function declutterLabels(ports, box) {
+  const sel = typeof SEL !== "undefined" ? SEL : null, first = s => isHarbour(s) || s.id === sel;
+  LBL.cand.filter(s => markers[s.id] && markers[s.id]._perm && first(s) === ports).sort((x, y) => (y.id === sel) - (x.id === sel) || (x.pri || 9) - (y.pri || 9)).forEach(s => {
+    const m = markers[s.id], t = m.getTooltip(), el = t && t.getElement(); if (!el) return;
+    const p = map.latLngToContainerPoint([s.lat, s.lon]), hb = isHarbour(s), d = hb ? 11 : 6, w = lblW(s.name, hb ? 12 : 11) + 2, h = 7;
+    const R = { right:[p.x + d, p.y - h, p.x + d + w, p.y + h], left:[p.x - d - w, p.y - h, p.x - d, p.y + h] }, dir = !lblHit(box, R.right) ? "right" : !lblHit(box, R.left) ? "left" : null;
+    el.style.visibility = dir ? "" : "hidden"; if (!dir) return; box.push(R[dir]);
+    if (m._dir !== dir) { m._dir = dir; t.options.direction = dir; t.options.offset = L.point(dir === "right" ? d : -d, 0); t.update(); }
   });
 }
 // ================== 🎯 CARTE DE PÊCHE : fonds colorés selon les chances de prise (bar, lieu, maquereau, dorade) ==================
@@ -5294,7 +5301,7 @@ function osmToSpots(els) {
     const lat = e.lat != null ? e.lat : e.center && e.center.lat, lon = e.lon != null ? e.lon : e.center && e.center.lon;
     if (typeof lat !== "number" || typeof lon !== "number") return;
     let name = (t.name || t["seamark:name"] || "").trim();
-    if (!name) { if (c.sub !== "Mouillage") return; name = "Mouillage (sans nom)"; }
+    if (!name) { if (c.sub !== "Mouillage") return; name = SANS_NOM; }
     const amen = [];
     if (yes(t.fuel) || t["seamark:small_craft_facility:category"] === "fuel_station") amen.push("Carburant");
     if (yes(t.drinking_water)) amen.push("Eau");
