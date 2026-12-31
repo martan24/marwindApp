@@ -1256,7 +1256,7 @@ async function showWindOnMap(auto) {
     if (METEO.grid && METEO.grid.ok) flashBanner("⚠️ Actualisation du vent impossible (" + METEO.gridErr.slice(0, 80) + ") : dernières flèches réelles conservées");   // on ne remplace jamais du réel par de la simulation
     else { METEO.grid = simGrid(m); flashBanner("⚠️ Vent réel indisponible (" + METEO.gridErr.slice(0, 90) + ") : flèches SIMULÉES, ne pas s'y fier"); }
   }
-  METEO.gridBusy = false;
+  METEO.gridBusy = false; if (!METEO.windAuto) return;   // vue vent quittée pendant le chargement
   drawWindArrows(); if (!auto || TAB === "meteo") renderPanel();
 }
 // diagnostic : interroge Open-Meteo depuis cet appareil et dit exactement ce qui est reçu
@@ -1282,7 +1282,7 @@ function windViewSync() {
   if (!METEO.windAuto || !METEO.grid || METEO.gridBusy || !METEO.grid.view) return;
   clearTimeout(windSyncT);
   windSyncT = setTimeout(() => {
-    const g = METEO.grid; if (!g || !g.view || METEO.gridBusy) return;
+    const g = METEO.grid; if (!METEO.windAuto || !g || !g.view || METEO.gridBusy) return;
     const inside = L.latLngBounds([g.view[0], g.view[1]], [g.view[2], g.view[3]]).contains(map.getBounds());
     if (!inside || Math.abs(map.getZoom() - g.zoom) >= 2) showWindOnMap(true);
   }, 900);
@@ -2188,7 +2188,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.29q";
+const APP_VERSION = "2026.12.31a";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -2906,7 +2906,7 @@ function mwLayers(bases, overs) {
 var MV_LIST = [["normal", "Normale", "carte du moment"], ["wind", "Vent", "force et sens"], ["depth", "Profondeurs", "couleurs + isobathes"], ["fish", "Pêche", "coins à poisson"]];
 var MV = { depth:false, passe:false, prevBase:null, saved:null, redraw:null, reglages:null, open:null, pan:false, bar:false, h:0, play:0 };   // h : heures d'avance affichées sur la carte
 // ---- barre des heures : une seule heure pour tout ce qui bouge sur la carte (vent, courant, marée sur les fonds, coins de pêche) ----
-function mvBarreOn() { return MV.bar || MV.h > 0 || WV.on || ZONE.on || (MV.passe && !!QP && QP.libre); }
+function mvBarreOn() { return MV.bar || WV.on || METEO.windAuto || ZONE.on || (MV.passe && !!QP && QP.libre); }
 let mvTb = 0;
 function mvHeure(h, fin) {
   MV.h = h; ZONE.h = h; BATHY.off = h; mvSync(); curDraw();
@@ -2915,7 +2915,7 @@ function mvHeure(h, fin) {
 }
 function mvSync() { METEO.hour = new Date().getHours() + MV.h; if (METEO.grid && METEO.windAuto) drawWindArrows(); }   // les prévisions commencent à minuit, heure locale
 function mvBarre() {
-  const b = document.getElementById("mvBar"); if (!b) return; const on = mvBarreOn(); b.hidden = !on; document.getElementById("mapwrap").classList.toggle("mvbar", on); if (!on) { clearInterval(MV.play); MV.play = 0; return; }
+  const b = document.getElementById("mvBar"); if (!b || MV.chg) return; const on = mvBarreOn(); b.hidden = !on; document.getElementById("mapwrap").classList.toggle("mvbar", on); if (!on) { clearInterval(MV.play); MV.play = 0; if (MV.h) mvHeure(0, true); return; }   // vue quittée : la barre disparaît et la carte revient à maintenant
   const t = new Date(Date.now() + MV.h * 36e5); b.querySelector("b").textContent = MV.h ? t.toLocaleString("fr-FR", { weekday:"short", hour:"2-digit" }) + " (+" + MV.h + " h)" : "Maintenant";
   b.querySelector("input").value = MV.h; const p = b.querySelector("[data-p]"); p.textContent = MV.play ? "⏸" : "▶️"; p.setAttribute("aria-label", MV.play ? "Arrêter le défilement" : "Faire défiler les heures"); b.querySelector("[data-n]").hidden = !MV.h;
 }
@@ -2933,7 +2933,11 @@ function mvDepthOff() {
   bathyBuild(); if (BATHY.open) bathyUi();
 }
 function mvSet(v) {
-  if (!map || v === mvCur()) { if (MV.redraw) MV.redraw(); return; }
+  if (!map || v === mvCur() && (v === "wind" || WV.on || !METEO.windAuto)) { if (MV.redraw) MV.redraw(); return; }   // vent encore en chargement : « Normale » doit pouvoir l'annuler
+  MV.chg = true; try { mvChange(v); } finally { MV.chg = false; }   // d'une vue à l'autre, l'heure choisie est gardée
+  if (MV.redraw) MV.redraw();
+}
+function mvChange(v) {
   if (WV.on || METEO.windAuto) clearWind();
   if (ZONE.on) zoneOff();
   mvDepthOff();
@@ -2947,7 +2951,6 @@ function mvSet(v) {
     MV.passe = true; MV.saved = { on:BATHY.on, iso:BATHY.iso }; MV.prevBase = wvPrevBase();
     BATHY.on = false; BATHY.iso = false; if (BASEL && BASEL.clair) setBase("clair"); bathyBuild(); QP.vue(true);
   }
-  if (MV.redraw) MV.redraw();
 }
 // ================== bandeau « en mer » : vent, marée, bateau (vitesse/cap GPS), prochain point ==================
 const HUD = { on:true, pos:null, gps:null, watch:null, met:null, metAt:0, metKey:"", tide:null, tideKey:"" };
