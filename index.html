@@ -2188,7 +2188,7 @@ function fishUi() {
 }
 
 // ============ Comptes, interface smartphone, espace développeur ============
-const APP_VERSION = "2026.12.29p";
+const APP_VERSION = "2026.12.29q";
 const DEV_HASH = "1400126a6ab3c49de3bc239c63c6f077ef4f0e8200044a9161ad8ebfd57ffe89";
 const SHA_K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
 function sha256Bytes(msg) {
@@ -4494,7 +4494,38 @@ const PORT_FONDS = {
   "argeles-sur-mer-port-argeles":{ t:"Tirant d'eau accepté : 2,40 m.", s:"Union des ports d'Occitanie", u:"https://www.ports-occitanie.com/les-ports-d-occitanie/argeles-sur-mer-port-de-plaisance/" },
   "port-camargue":{ t:"Tirant d'eau accepté : 4 m.", s:"Union des ports d'Occitanie", u:"https://www.ports-occitanie.com/les-ports-d-occitanie/le-grau-du-roi-port-camargue/" },
   "nice-port-lympia":{ t:"Tirant d'eau accepté : 7,60 m.", s:"Métropole Nice Côte d'Azur", u:"https://www.nicecotedazur.org/metropole/territoire/les-ports-dazur/" },
-  "saint-jean-cap-ferrat":{ t:"Tirant d'eau accepté : 3,50 m.", s:"Métropole Nice Côte d'Azur", u:"https://www.nicecotedazur.org/metropole/territoire/les-ports-dazur/" }
+  "saint-jean-cap-ferrat":{ t:"Tirant d'eau accepté : 3,50 m.", s:"Métropole Nice Côte d'Azur", u:"https://www.nicecotedazur.org/metropole/territoire/les-ports-dazur/" },
+  "croisic":{ d:-1.6, q:"seuil d'entrée à 1,60 m au-dessus du zéro des cartes", t:"Le seuil d'entrée est à 1,60 m au-dessus du zéro des cartes : à sec à marée basse. Le port donne l'accès à partir de 3,10 m de marée.", s:"Loire-Atlantique Nautisme, annuaire 2026", u:"https://www.loire-atlantique-nautisme.fr/sites/default/files/pdf/2026_annuaire_lecroisic_web.pdf" },
+  "treguier":{ d:2, q:"chenal dragué à 2 m", t:"Chenal dragué à 2 m, accessible à toute heure.", s:"Côtes-d'Armor Destination", u:"https://www.cotesdarmor.com/fr/fiche/equipements-de-loisirs/port-de-plaisance-de-treguier-treguier_TFOLOIBRE0220L00075/" },
+  "crouesty":{ d:1.8, q:"points les moins profonds du chenal d'entrée, relevés en décembre 2019", t:"Chenal d'entrée : moins de 2 m par endroits, environ 1,80 m sous le zéro des cartes. Relevé de décembre 2019, des bateaux y avaient touché le fond.", s:"association des plaisanciers du Crouesty, d'après la Compagnie des ports du Morbihan", u:"https://appc-crouesty.fr/wp-content/uploads/2020/02/Synth%C3%A8se-PPT-enqu%C3%AAte-talonnages.pdf" },
+  "la-cotiniere":{ d:-0.5, q:"bassin de plaisance (bassin 1) à 0,50 m au-dessus du zéro des cartes", t:"Le chenal est à 2,50 m sous le zéro des cartes, mais le bassin de plaisance (bassin 1) est à 0,50 m au-dessus : il assèche à marée basse. Entrée dangereuse par houle et vent d'ouest-sud-ouest.", s:"Département de la Charente-Maritime", u:"https://la.charente-maritime.fr/ports-plaisance/la-cotiniere" },
+  "saint-cast":{ t:"Bassin à 2 m sous le zéro des cartes, accessible 24 h sur 24 quel que soit le coefficient.", s:"Ville de Saint-Cast-le-Guildo", u:"https://villedesaintcastleguildo.fr/vie-economique-et-sociale/la-vie-economique/les-ports/" },
+  "saint-malo":{ t:"Le chenal de l'écluse du Naye, vers le bassin Vauban, est dragué à 4 m sous le zéro des cartes. Le port des Sablons a un seuil qui limite l'accès à marée basse : sa hauteur n'est pas indiquée.", s:"Grande commission nautique, mai 2024", u:"https://www.shom.fr/sites/default/files/2024-06/PV_GCN_Saint-Malo_23.05.2024_complet.pdf" },
+  "trinite":{ t:"Accessible à toute heure pour un tirant d'eau de moins de 3 m.", s:"Port de La Trinité-sur-Mer", u:"https://port-la-trinite-sur-mer.com/port-a-flot/" },
+  "port-haliguen":{ t:"Tirant d'eau accepté : 3 m. Accès permanent.", s:"Odyssea, réseau des villes portuaires", u:"http://www.odyssea.eu/data/?markerID=20453" },
+  "etel":{ t:"Tirant d'eau accepté : 3 m. L'entrée passe par une barre mobile : appelez le sémaphore d'Étel (VHF 13) avant d'entrer.", s:"Odyssea, réseau des villes portuaires", u:"http://www.odyssea.eu/data/?markerID=20489" },
+  "aber-wrach":{ t:"Port dragué à 2 m, accessible à toute heure.", s:"Nautisme en Finistère", u:"https://www.slideshare.net/slideshow/port-plaisance2/29219224" },
+  "benodet":{ t:"Accessible à toute heure de la marée. Aucune profondeur chiffrée publiée.", s:"Nautisme en Finistère", u:"https://www.slideshare.net/slideshow/port-plaisance2/29219224" },
+  "le-conquet":{ t:"Port d'échouage : il assèche à marée basse. Deux bouées en eau profonde pour les voiliers.", s:"Plaisance Haut-Finistère", u:"https://plaisancehautfinistere.bzh/port-du-conquet/" },
+  "port-morgat":{ t:"Tirant d'eau accepté aux pontons : 1,90 m. Le chenal d'accès est ensablé : appelez le port (VHF 9) avant d'entrer.", s:"Ville de Crozon", u:"https://www.crozon.bzh/port-de-morgat-et-du-fret/infos-usagers/" },
+  "pornichet":{ t:"Port en eau profonde : tirant d'eau accepté 2,50 m. Port d'échouage : tirant d'eau accepté 1,25 m, accès à partir de 3,80 m de marée.", s:"Loire-Atlantique Nautisme", u:"https://www.loire-atlantique-nautisme.fr/sites/default/files/mediatheque/contenus_froids/pornichet/REX_PortsdePornichet_2027_25_09_2026V2.pdf" },
+  "jard-sur-mer":{ t:"Port d'échouage, accessible de 2 h avant à 2 h après la pleine mer pour moins de 1,50 m de tirant d'eau.", s:"Vendée Grand Littoral", u:"https://www.vendeegrandlittoral.fr/medias/2022/09/brochure-ports_21x21cm-web.pdf" },
+  "dieppe-port-de-plaisance":{ t:"Accessible à toute heure, sans contrainte de marée, pour les visiteurs. Aucune profondeur chiffrée publiée.", s:"Dieppe-Normandie Tourisme", u:"https://www.dieppetourisme.com/bouger/faire-une-activite/port-de-plaisance-dieppe-fr-3027772/" },
+  "saint-valery-sur-somme":{ t:"Tirant d'eau accepté : 2,30 m. Il est conseillé d'être à la bouée ATSO environ 2 h 30 avant la pleine mer.", s:"Odyssea, réseau des villes portuaires", u:"http://www.odyssea.eu/data/?markerID=14413" },
+  "dunkerque-port-de-plaisance":{ t:"Port du Grand Large : tirant d'eau accepté 2 m.", s:"Odyssea, réseau des villes portuaires", u:"http://www.odyssea.eu/data/?markerID=5250" },
+  "dives-cabourg-port-guillaume":{ t:"Tirant d'eau accepté : 2 m.", s:"Odyssea, réseau des villes portuaires", u:"http://www.odyssea.eu/data/?markerID=5261" },
+  "port-en-bessin":{ t:"Avant-port accessible 6 heures de suite par marée. Tirant d'eau maximal : 4 m.", s:"Ports du Calvados, guide 2026", u:"https://www.portsducalvados.fr/wp-content/uploads/2025/11/GUIDE-PORT-EN-BESSIN-2026-V6.pdf" },
+  "la-teste-de-buch":{ t:"L'entrée du port assèche : 0,60 m au-dessus du zéro des cartes en 2016, avec un dragage prévu à 0,20 m. Le fond du port est encore plus haut.", s:"Autorité environnementale Nouvelle-Aquitaine", u:"https://www.mrae.developpement-durable.gouv.fr/IMG/pdf/p_2019_9072_a_aeu_dragage-port_latestedebuch_33_mrae_signe.pdf" },
+  "capbreton":{ t:"Objectif de dragage du chenal et du bassin : 1,50 m sous le zéro des cartes. La profondeur réelle peut être plus faible à cause du sable.", s:"Communauté de communes Maremne Adour Côte-Sud", u:"https://www.cc-macs.org/fileadmin/Contenus-web/6-Port-Capbreton/1-docs/enquete-publique/01_190372_RE_VF_AutorisationDragageCapbreton_RNT_CREOCEAN.pdf" },
+  "bayonne-anglet":{ t:"Port du Brise-Lames à Anglet : tirants d'eau de 1 à 2,50 m selon les places (étude de 2002).", s:"Comité départemental du tourisme Béarn Pays basque", u:"https://cdt64.media.tourinsoft.eu/upload/situation-et-evolution-des-zones-de-mouillages-dans-les-rivieres-et-ports-de-Fontarrabie-a-Capbreton-phase-1.pdf" },
+  "bandol":{ t:"Tirant d'eau accepté : 5 m.", s:"Odyssea, réseau des villes portuaires", u:"http://www.odyssea.eu/data/?markerID=355" },
+  "sanary-sur-mer":{ t:"Tirant d'eau accepté : 2,80 m.", s:"Ville de Sanary-sur-Mer", u:"https://www.sanarysurmer.com/nautisme/les-ports-2/" },
+  "bormes-les-mimosas":{ t:"Tirant d'eau accepté : 2,70 m.", s:"Odyssea, réseau des villes portuaires", u:"http://www.odyssea.eu/data/?markerID=360" },
+  "cavalaire-sur-mer":{ t:"Tirant d'eau accepté : 4 m.", s:"Odyssea, réseau des villes portuaires", u:"http://www.odyssea.eu/data/?markerID=369" },
+  "sainte-maxime":{ t:"Port privé : tirant d'eau accepté 3 m, fonds de 5 à 7 m à l'entrée.", s:"Odyssea, réseau des villes portuaires", u:"http://www.odyssea.eu/data/?markerID=429" },
+  "port-frejus":{ t:"Tirant d'eau accepté : de 2 à 3,50 m selon les places.", s:"Estérel Côte d'Azur", u:"https://www.esterel-cotedazur.com/en/cards/port-frejus/" },
+  "golfe-juan-vieux-port":{ t:"Tirant d'eau accepté : de 1 à 3 m selon les places.", s:"Ville de Vallauris Golfe-Juan", u:"https://www.vallauris-golfe-juan.fr/20757-les-plages-et-le-nautisme.htm" },
+  "centuri":{ t:"Tirant d'eau accepté : 2 m.", s:"Cap Corse Tourisme", u:"https://www.capcorse-tourisme.corsica/capicorsu/port-de-centuri-peche-zone-de-mouillage" }
 };
 const PASS_KNOWN = {};   // ports dont le passage est assez bien connu pour calculer les heures
 for (const k in PORT_FONDS) { const f = PORT_FONDS[k]; if (typeof f.d === "number") PASS_KNOWN[k] = { d:f.d, src:f.q + ", d'après " + f.s, u:f.u }; }
