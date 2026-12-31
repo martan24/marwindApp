@@ -6206,7 +6206,7 @@ async function planPose(s) {
   if (!D.p.length && !D.b.length) { pose(`<p class="pfx">Pas de plan des pontons pour ce port.</p><button class="btn" onclick="planOuvre('${s.id}')">Voir la photo aérienne</button>${site}`); return; }
   const n = planNoms(D).length, num = D.b.filter(b => b[2]).length;
   pose(`<button class="plv" onclick="planOuvre('${s.id}')" aria-label="Agrandir le plan">${planSvg(D)}</button>
-    <p class="pfx">${num ? `<b>${num} places numérotées</b> sur ce plan.` : D.b.length ? `${D.b.length} places repérées, sans leur numéro.` : !D.p.some(e => e[0] < 2) ? "Digues et quais seulement : aucun ponton n'est dessiné pour ce port." : (D.k ? "Pontons et catways : les places se voient une par une" + (n ? ", avec le nom des pontons" : "") : n ? "Pontons avec leur nom" : "Pontons sans leur nom") + ". Les numéros de place ne sont pas connus."}</p>
+    <p class="pfx">${num ? `<b>${num} places numérotées</b> sur ce plan. Les autres n'ont pas leur numéro.` : D.b.length ? `${D.b.length} places repérées, sans leur numéro.` : !D.p.some(e => e[0] < 2) ? "Digues et quais seulement : aucun ponton n'est dessiné pour ce port." : (D.k ? "Pontons et catways : les places se voient une par une" + (n ? ", avec le nom des pontons" : "") : n ? "Pontons avec leur nom" : "Pontons sans leur nom") + ". Les numéros de place ne sont pas connus."}</p>
     <button class="btn" onclick="planOuvre('${s.id}')">Agrandir le plan</button>
     <p class="pfs">Plan © les contributeurs OpenStreetMap, peut être incomplet. Ne remplace pas les cartes marines ni les consignes du port.</p>`);
 }
